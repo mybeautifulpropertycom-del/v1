@@ -6,6 +6,8 @@ type Inquiry = {
   email: string;
   phone: string;
   message: string;
+  preferredDate: string | null;
+  wantsFollowup: boolean;
 };
 export function validateInquiry(
   input: unknown,
@@ -26,6 +28,8 @@ export function validateInquiry(
     email: (value.email as string).trim().toLowerCase(),
     phone: (value.phone as string).trim(),
     message: ((value.message as string | undefined) ?? "").trim(),
+    preferredDate: null,
+    wantsFollowup: value.wantsFollowup === true,
   };
   if (value.preferredDate !== undefined) {
     if (!validViewingDate(value.preferredDate))
@@ -42,6 +46,7 @@ export function validateInquiry(
         error:
           "Adaugă un număr de telefon și limitează mesajul la 1.600 de caractere.",
       };
+    result.preferredDate = value.preferredDate;
     result.message = `Cerere de vizionare\nData preferată: ${viewingDateLabel(value.preferredDate)} (${value.preferredDate})\nOra și disponibilitatea vor fi confirmate de agent.${result.message ? `\n\n${result.message}` : ""}`;
   }
   // Keep optional contact requests compatible with the inbox's non-empty
@@ -52,7 +57,7 @@ export function validateInquiry(
     result.name.length < 2 ||
     result.name.length > 100 ||
     result.email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.email) ||
+    !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(result.email) ||
     result.phone.length > 30 ||
     result.message.length < 10 ||
     result.message.length > 2000

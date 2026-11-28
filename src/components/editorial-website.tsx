@@ -1,4 +1,5 @@
 "use client";
+import { InquiryEmailPreference } from "./inquiry-email-preference";
 import { presentationCopy, propertyInvitation } from "@/lib/presentation-copy";
 import { propertyExtraDetail, propertyTypeLabel } from "@/lib/model";
 import { PropertyMortgage } from "./property-mortgage";
@@ -208,7 +209,7 @@ export function EditorialWebsite({
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const extraDetail = propertyExtraDetail(property);
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || sent) return;
     if (isPreview) {
@@ -217,13 +218,16 @@ export function EditorialWebsite({
       );
       return;
     }
+    const wantsFollowup = new FormData(event.currentTarget).has(
+      "property-followup",
+    );
     setBusy(true);
     setStatus("");
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, slug: property.slug }),
+        body: JSON.stringify({ ...form, wantsFollowup, slug: property.slug }),
       });
       const data = await response.json();
       if (!response.ok)
@@ -233,7 +237,9 @@ export function EditorialWebsite({
         );
       setSent(true);
       setStatus(
-        "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
+        wantsFollowup && data?.emailsAvailable === false
+          ? "Mesajul a fost înregistrat. Emailul suplimentar este momentan indisponibil."
+          : "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
       );
     } catch (error) {
       setStatus(
@@ -436,7 +442,10 @@ export function EditorialWebsite({
           images={property.images.slice(0, SCROLL_GALLERY_CAPTIONS.length)}
           title={property.title}
         />
-        <section className="estate-details estate-pad estate-space" id="details">
+        <section
+          className="estate-details estate-pad estate-space"
+          id="details"
+        >
           <div className="estate-details-photo">
             {property.images[1] || property.images[0] ? (
               <>
@@ -774,6 +783,7 @@ export function EditorialWebsite({
                 />
               </label>
             </div>
+            {!isPreview && <InquiryEmailPreference disabled={busy || sent} />}
             <button
               type="submit"
               className="estate-button"

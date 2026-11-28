@@ -27,7 +27,7 @@ type Job = {
   lease_token: string;
   email_payload: LeadEmailPayload | null;
 };
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(
     /[&<>"']/g,
     (c) =>
@@ -36,6 +36,8 @@ const escapeHtml = (text: string) =>
       ]!,
   );
 
+export const emailAddressPattern = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
+
 export function leadEmailConfiguration(
   env: Partial<NodeJS.ProcessEnv> = process.env,
 ) {
@@ -43,10 +45,7 @@ export function leadEmailConfiguration(
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
   const senderEmail = env.RESEND_FROM_EMAIL?.trim() || PLATFORM_CONTACT_EMAIL;
-  if (
-    senderEmail.length > 254 ||
-    !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(senderEmail)
-  )
+  if (senderEmail.length > 254 || !emailAddressPattern.test(senderEmail))
     return null;
   if (!apiKey || !serviceKey || !supabaseUrl) return null;
   try {
@@ -65,6 +64,7 @@ export function leadEmailConfiguration(
       serviceKey,
       supabaseUrl,
       senderEmail,
+      siteOrigin: site.origin,
       inboxUrl: `${site.origin}/panou/mesaje`,
     };
   } catch {
@@ -97,19 +97,70 @@ export function leadEmailPayload(
   };
 }
 
-export async function runLeadEmailWorker(
-  options: { env?: Partial<NodeJS.ProcessEnv>; fetcher?: typeof fetch } = {},
+export type LeadEmailConfig = NonNullable<
+  ReturnType<typeof leadEmailConfiguration>
+>;
+export type LeadEmailWorkerOptions = {
+  env?: Partial<NodeJS.ProcessEnv>;
+  fetcher?: typeof fetch;
+};
+
+export function createLeadEmailDb(
+  config: Pick<LeadEmailConfig, "supabaseUrl" | "serviceKey">,
+  fetcher: typeof fetch = fetch,
 ) {
-  const config = leadEmailConfiguration(options.env);
-  if (!config) return { configured: false, processed: 0, sent: 0 };
-  const fetcher = options.fetcher || fetch;
-  const db = createClient(config.supabaseUrl, config.serviceKey, {
+  return createClient(config.supabaseUrl, config.serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) =>
         fetcher(input, { ...init, signal: AbortSignal.timeout(8000) }),
     },
   });
+}
+
+export async function sendLeadEmail(
+  apiKey: string,
+  idempotencyKey: string,
+  payload: LeadEmailPayload,
+  fetcher: typeof fetch,
+) {
+  let providerId: string | null = null;
+  let failure: string | null = null;
+  let retryable = true;
+  try {
+    const response = await fetcher("https://api.resend.com/emails", {
+      method: "POST",
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (response.ok) {
+      const result = await response.json();
+      if (typeof result.id === "string" && result.id.length < 200)
+        providerId = result.id;
+      else failure = "invalid_provider_response";
+    } else {
+      failure = `provider_http_${response.status}`;
+      retryable =
+        response.status === 429 ||
+        response.status >= 500 ||
+        response.status === 408;
+    }
+  } catch {
+    failure = "provider_unavailable";
+  }
+  return { providerId, failure, retryable };
+}
+
+export async function runLeadEmailWorker(options: LeadEmailWorkerOptions = {}) {
+  const config = leadEmailConfiguration(options.env);
+  if (!config) return { configured: false, processed: 0, sent: 0 };
+  const fetcher = options.fetcher || fetch;
+  const db = createLeadEmailDb(config, fetcher);
   const { data, error } = await db.rpc("claim_lead_emails", { batch_size: 2 });
   if (error) throw new Error("Lead notification queue unavailable.");
   const jobs = (data || []) as Job[];
@@ -131,35 +182,12 @@ export async function runLeadEmailWorker(
         if (saved.error || !saved.data) return false;
         payload = saved.data.email_payload as LeadEmailPayload;
       }
-      let providerId: string | null = null;
-      let failure: string | null = null;
-      let retryable = true;
-      try {
-        const response = await fetcher("https://api.resend.com/emails", {
-          method: "POST",
-          signal: AbortSignal.timeout(8000),
-          headers: {
-            Authorization: `Bearer ${config.apiKey}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": `lead-notification/${job.inquiry_id}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (response.ok) {
-          const result = await response.json();
-          if (typeof result.id === "string" && result.id.length < 200)
-            providerId = result.id;
-          else failure = "invalid_provider_response";
-        } else {
-          failure = `provider_http_${response.status}`;
-          retryable =
-            response.status === 429 ||
-            response.status >= 500 ||
-            response.status === 408;
-        }
-      } catch {
-        failure = "provider_unavailable";
-      }
+      const { providerId, failure, retryable } = await sendLeadEmail(
+        config.apiKey,
+        `lead-notification/${job.inquiry_id}`,
+        payload,
+        fetcher,
+      );
       const finished = await db.rpc("finish_lead_email", {
         job_id: job.inquiry_id,
         job_lease: job.lease_token,

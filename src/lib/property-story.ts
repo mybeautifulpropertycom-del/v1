@@ -138,7 +138,7 @@ function amenityText(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-function confirmedLifestyleAmenities(p: Listing) {
+function confirmedLifestyleAmenities(p: Pick<Listing, "amenities">) {
   return p.amenities
     .map(amenityText)
     .filter((value) => !/\b(?:fara|nu)\b/.test(value));
@@ -156,7 +156,9 @@ export function groundedPropertyIntroduction(p: Listing, text: string) {
 }
 
 // A ready-to-use introduction when the owner continues without AI.
-export function propertyLifestyleIntroduction(p: Listing): string {
+export function propertyLifestyleIntroduction(
+  p: Pick<Listing, "amenities" | "bedrooms" | "type">,
+): string {
   const amenities = confirmedLifestyleAmenities(p);
   if (p.type === "Land")
     return "Când te gândești la un teren, probabil ai în minte ceva ce ai vrea să existe aici peste câțiva ani. Unele lucruri devin mai clare abia când ajungi la fața locului și ai timp să privești împrejurimile, să parcurgi distanțele și să îți imaginezi cum ai folosi spațiul. La o vizită poți vedea ce se potrivește planurilor tale și ce ai vrea să afli mai departe.";

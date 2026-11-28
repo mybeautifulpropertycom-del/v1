@@ -1,4 +1,4 @@
-import { runLeadEmailWorker } from "@/lib/lead-notifications";
+import { runInquiryEmailWorkers } from "@/lib/inquiry-emails";
 import { safeEqual, workerSecret } from "@/lib/higgsfield-security";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
       )
     )
       return Response.json({ error: "Unauthorized." }, { status: 401 });
-    const result = await runLeadEmailWorker();
+    const result = await runInquiryEmailWorkers();
     return Response.json(result, {
       status: result.configured ? 200 : 503,
       headers: { "Cache-Control": "no-store" },

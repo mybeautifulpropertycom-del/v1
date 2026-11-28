@@ -2757,3 +2757,169 @@ test("public discovery filters published matches by exact or minimum bedrooms, c
     await discovery.close();
   }
 });
+
+test("inquiry sequences send confirmation for new leads, schedule opted-in follow-up after 16 hours and cancel when unavailable", async () => {
+  const database = await createTestDatabase();
+  try {
+    await database.exec(
+      await readFile(
+        new URL("../supabase/sql-editor-setup.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    await database.exec(
+      await readFile(
+        new URL(
+          "../supabase/sql-editor-inquiry-email-sequence.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    await database.query(
+      "insert into auth.users(id,email) values($1,'private-login@example.com')",
+      [agentA],
+    );
+    await database.exec(
+      "update profiles set name='Mara Ionescu',email='public@example.com',phone='+40 700 000 000'",
+    );
+    await database.query(
+      `insert into properties(id,owner_id,slug,title,description,location,price,area,images,status)
+      values($1,$2,'sequence-home','Apartamentul din Traian','O descriere suficient de lungă pentru publicare.','Strada Traian 15, București',120000,60,
+      array['https://example.com/photo.jpg'],'published')`,
+      [propertyA, agentA],
+    );
+
+    const submit = async (recipient: string, consent: boolean | null) =>
+      (
+        await database.query<{ result: string }>(
+          `select public.submit_property_inquiry_with_confirmation('sequence-home','Nume Client',$1,'0712345678',
+         'Aș dori să programez o vizionare', (timezone('UTC',now())::date + 1), $2) result`,
+          [recipient, consent],
+        )
+      ).rows[0].result;
+    await database.exec("set role anon");
+    assert.equal(await submit("contact@example.com", false), "received");
+    assert.equal(await submit("opted@example.com", true), "received");
+    assert.equal(await submit("cancel@example.com", true), "received");
+    assert.equal(await submit("withdrawn@example.com", true), "received");
+    assert.equal(
+      await submit("cross@example.com,other@example.com", true),
+      "invalid",
+    );
+    await assert.rejects(
+      database.exec("select * from inquiry_email_sequences"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      database.exec("select * from claim_inquiry_emails(5)"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      database.exec("select cancel_inquiry_followup(gen_random_uuid())"),
+      /permission denied/,
+    );
+
+    await database.exec("reset role; set role service_role");
+    const claim = () =>
+      database.query<{
+        inquiry_id: string;
+        recipient: string;
+        lease_token: string;
+        sequence_step: string;
+        cancel_token: string | null;
+        details: { property: { price: number }; contact: { email: string } };
+      }>("select * from claim_inquiry_emails(5)");
+    const initial = (await claim()).rows;
+    assert.equal(initial.length, 4);
+    assert.ok(initial.every((job) => job.sequence_step === "confirmation"));
+    assert.ok(
+      initial.every(
+        (job) => job.details.contact.email === "public@example.com",
+      ),
+    );
+    assert.equal((await claim()).rows.length, 0);
+    const finish = async (
+      job: (typeof initial)[number],
+      lease = job.lease_token,
+    ) =>
+      (
+        await database.query<{ ok: boolean }>(
+          "select finish_inquiry_email($1,$2,'provider-id',null,true) ok",
+          [job.inquiry_id, lease],
+        )
+      ).rows[0].ok;
+    assert.equal(await finish(initial[0], agentB), false);
+    for (const job of initial) assert.equal(await finish(job), true);
+    assert.equal((await claim()).rows.length, 0);
+    const scheduled = (
+      await database.query<{
+        recipient: string;
+        delay: string;
+        status: string;
+      }>(
+        "select recipient,(extract(epoch from available_at-confirmed_at)/3600)::int::text delay,status from inquiry_email_sequences order by recipient",
+      )
+    ).rows;
+    assert.equal(
+      scheduled.find((job) => job.recipient === "contact@example.com")?.status,
+      "sent",
+    );
+    assert.ok(
+      scheduled
+        .filter((job) => job.status === "pending")
+        .every((job) => job.delay === "16"),
+    );
+    assert.equal(scheduled.filter((job) => job.status === "pending").length, 3);
+    const canceled = initial.find(
+      (job) => job.recipient === "cancel@example.com",
+    )!;
+    await database.query("select cancel_inquiry_followup($1)", [
+      canceled.cancel_token,
+    ]);
+    await database.exec(
+      "update inquiry_email_sequences set available_at=now()-interval '1 minute' where recipient='opted@example.com'",
+    );
+    await database.exec(
+      "reset role; update properties set price=125000 where slug='sequence-home'; set role service_role",
+    );
+    const due = (await claim()).rows;
+    assert.deepEqual(
+      due.map((job) => job.recipient),
+      ["opted@example.com"],
+    );
+    assert.equal(due[0].sequence_step, "followup");
+    assert.equal(due[0].details.property.price, 125000);
+    assert.equal(await finish(due[0]), true);
+
+    await database.exec(
+      "reset role; update properties set status='draft' where slug='sequence-home'; set role service_role",
+    );
+    await database.exec(
+      "update inquiry_email_sequences set available_at=now()-interval '1 minute' where recipient='withdrawn@example.com'",
+    );
+    assert.equal((await claim()).rows.length, 0);
+    assert.deepEqual(
+      (
+        await database.query<{ recipient: string }>(
+          "select recipient from inquiry_email_sequences where status='canceled' order by recipient",
+        )
+      ).rows,
+      [
+        { recipient: "cancel@example.com" },
+        { recipient: "withdrawn@example.com" },
+      ],
+    );
+    await database.exec("reset role");
+    assert.equal(
+      (
+        await database.query<{ count: number }>(
+          "select count(*)::int count from lead_email_jobs where recipient='private-login@example.com'",
+        )
+      ).rows[0].count,
+      4,
+    );
+  } finally {
+    await database.close();
+  }
+});

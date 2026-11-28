@@ -22,6 +22,20 @@ globalThis.fetch = async (input, init) => {
     : input instanceof Request
       ? await input.clone().json()
       : {};
+  if (
+    url.pathname === "/rest/v1/rpc/submit_property_inquiry_with_confirmation"
+  ) {
+    if (body.property_slug === "legacy-inquiry") {
+      return Response.json({ code: "PGRST202" }, { status: 404 });
+    }
+    return Response.json("received");
+  }
+  if (
+    url.pathname === "/rest/v1/rpc/submit_property_inquiry" &&
+    body.property_slug === "legacy-inquiry"
+  ) {
+    return Response.json("received");
+  }
   if (url.pathname === "/rest/v1/rpc/get_unavailable_property_offer") {
     if (body.property_slug === "migration-not-installed") {
       return Response.json({ code: "PGRST202" }, { status: 404 });

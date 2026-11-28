@@ -35,3 +35,11 @@ Network failures, HTTP 408/429 and server errors retry with backoff, up to eight
 Database administrators can inspect `lead_email_jobs.status`, `attempts`, `last_error`, `provider_id`, and `sent_at`. Do not publicly expose this table: it contains buyer information. Application logs contain generic error codes only. A failed/unconfigured mail system does not discard the lead or clear its unread status. No real external email is sent by the automated tests.
 
 For a missing badge or inbox schema error, confirm `MBP_LEAD_NOTIFICATIONS_READY` was installed. For queued jobs that never send, check Vercel key/environment/redeploy, the Resend verified sending domain, `cron.job` entry `mbp-lead-email-worker`, and the Vault/CRON_SECRET match. Avoid replaying uncertain expired jobs manually without checking Resend for an existing send.
+
+## Emails to the person who submitted a request
+
+On an existing installation with lead notifications working, run **all** of [sql-editor-inquiry-email-sequence.sql](../supabase/sql-editor-inquiry-email-sequence.sql). Expect `MBP_INQUIRY_EMAIL_SEQUENCE_READY`. The existing Vercel worker and Supabase minute schedule handle both queues, using the same Resend sender and keys. If the existing schedule is absent, apply [configure-lead-notifications.sql](../supabase/configure-lead-notifications.sql). The existing form submission and owner notification work during a deployment before the new SQL is applied.
+
+A new contact or viewing request from a published property queues its transactional confirmation in the same transaction as the inquiry. The confirmation shows public listing details and the public contact information. A buyer who explicitly checks the optional follow-up receives a second email once it is due, 16 hours after Resend accepts the confirmation. The confirmation includes a link to stop the follow-up. A listing withdrawn before the follow-up is claimed cancels it. Only submissions through the new form RPC queue visitor emails. There is no historical backfill.
+
+Both steps use separate provider idempotency keys based on the inquiry ID. Their frozen payloads are cleared when there is no further retry. Inspect `inquiry_email_sequences` as an administrator for the stage, `confirmed_at`, `available_at`, `followup_sent_at` and failure details. Automated tests use mock provider responses.

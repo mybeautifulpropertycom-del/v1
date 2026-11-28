@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { runLeadEmailWorker } from "@/lib/lead-notifications";
+import { runInquiryEmailWorkers } from "@/lib/inquiry-emails";
 import { serverSupabase } from "@/lib/supabase";
 import { validateInquiry } from "@/lib/validation";
 export const runtime = "nodejs";
@@ -24,19 +24,37 @@ export async function POST(request: Request) {
         },
         { status: 503 },
       );
-    const { data, error } = await supabase.rpc("submit_property_inquiry", {
+    const inquiry = {
       property_slug: result.value.slug,
       sender_name: result.value.name,
       sender_email: result.value.email,
       sender_phone: result.value.phone,
       sender_message: result.value.message,
-    });
+    };
+    let submission = await supabase.rpc(
+      "submit_property_inquiry_with_confirmation",
+      {
+        ...inquiry,
+        viewing_date: result.value.preferredDate,
+        wants_followup: result.value.wantsFollowup,
+      },
+    );
+    // Preserve ordinary contact submissions during a deploy before the SQL migration.
+    const emailsAvailable = submission.error?.code !== "PGRST202";
+    if (!emailsAvailable)
+      submission = await supabase.rpc("submit_property_inquiry", inquiry);
+    const { data, error } = submission;
     if (error)
       return NextResponse.json(
         {
           error: "Mesajul nu a putut fi livrat. Contactează direct agentul.",
         },
         { status: 503 },
+      );
+    if (data === "invalid")
+      return NextResponse.json(
+        { error: "Verifică datele cererii și încearcă din nou." },
+        { status: 400 },
       );
     if (data !== "received")
       return NextResponse.json(
@@ -50,7 +68,7 @@ export async function POST(request: Request) {
       );
     after(async () => {
       try {
-        const delivery = await runLeadEmailWorker();
+        const delivery = await runInquiryEmailWorkers();
         if (!delivery.configured)
           console.warn(
             JSON.stringify({ event: "lead_notification_not_configured" }),
@@ -61,7 +79,10 @@ export async function POST(request: Request) {
         );
       }
     });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      ...(emailsAvailable ? {} : { emailsAvailable: false }),
+    });
   } catch {
     return NextResponse.json(
       { error: "Verifică mesajul și încearcă din nou." },

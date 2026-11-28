@@ -113,7 +113,12 @@ export function propertyFloorLabel(floor: number) {
   return String(floor);
 }
 
-export function propertyExtraDetail(property: PublicProperty) {
+export function propertyExtraDetail(
+  property: Pick<
+    PublicProperty,
+    "type" | "land_area" | "floor" | "total_floors"
+  >,
+) {
   if (hasLandArea(property.type) && property.land_area != null)
     return {
       label: "Suprafață teren",

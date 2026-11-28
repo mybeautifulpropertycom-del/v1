@@ -1,4 +1,5 @@
 "use client";
+import { InquiryEmailPreference } from "./inquiry-email-preference";
 import { presentationCopy } from "@/lib/presentation-copy";
 
 import { useEffect, useRef, useState } from "react";
@@ -71,7 +72,7 @@ export function ViewingDialog({
     };
   }, []);
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || sent) return;
     if (!selected || selected < localDateKey(new Date()) || selected > maxKey) {
@@ -90,13 +91,21 @@ export function ViewingDialog({
       );
       return;
     }
+    const wantsFollowup = new FormData(event.currentTarget).has(
+      "property-followup",
+    );
     setBusy(true);
     setStatus("");
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, slug, preferredDate: selected }),
+        body: JSON.stringify({
+          ...form,
+          wantsFollowup,
+          slug,
+          preferredDate: selected,
+        }),
       });
       const data = await response.json();
       if (!response.ok)
@@ -105,7 +114,9 @@ export function ViewingDialog({
         );
       setSent(true);
       setStatus(
-        `Cererea a ajuns la ${agentName || "agent"}. Vei fi contactat pentru confirmarea orei și disponibilității.`,
+        wantsFollowup && data.emailsAvailable === false
+          ? "Cererea a fost înregistrată. Emailul suplimentar este momentan indisponibil."
+          : `Cererea a ajuns la ${agentName || "agent"}. Vei fi contactat pentru confirmarea orei și disponibilității.`,
       );
     } catch (error) {
       setStatus(
@@ -251,6 +262,7 @@ export function ViewingDialog({
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
               />
             </label>
+            {!preview && <InquiryEmailPreference disabled={busy || sent} />}
             <p className="viewing-privacy">
               O conversație. O vizionare. Un nou început.
               <br />

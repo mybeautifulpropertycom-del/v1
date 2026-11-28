@@ -552,3 +552,17 @@ await writeFile(
   new URL("../supabase/sql-editor-romania.sql", import.meta.url),
   `-- Existing installations only: inspect the current schema first. Safe to rerun.\n-- Does not charge payments or modify paid receipts or active checkout sessions.\nbegin;\n${romaniaPackage.trim()}\ncommit;\nselect 'MBP_ROMANIA_READY' as status;\n`,
 );
+
+const inquiryEmailSequence = await readFile(
+  new URL("202611280001_inquiry_email_sequence.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-inquiry-email-sequence.sql", import.meta.url),
+  `-- Existing installations with lead notifications. Run the whole file. No previous inquiries are emailed.
+begin;
+${inquiryEmailSequence.trim()}
+commit;
+select 'MBP_INQUIRY_EMAIL_SEQUENCE_READY' as status;
+`,
+);
