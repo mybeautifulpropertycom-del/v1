@@ -35,8 +35,8 @@ export function GET(request: Request) {
   if (!tokenPattern.test(code)) return invalidLink();
   // GET only shows the form. Email scanners must not cancel a follow-up.
   return page(
-    "Oprește emailul suplimentar",
-    `<p>Poți opri mesajul suplimentar despre această proprietate. Cererea ta rămâne înregistrată.</p>
+    "Oprește mesajul de reamintire",
+    `<p>Poți opri mesajul de reamintire pentru vizionare. Cererea ta rămâne înregistrată.</p>
     <form method="post" action="/api/inquiries/opreste-email"><input type="hidden" name="cod" value="${code}"><button type="submit">Oprește emailul</button></form>`,
   );
 }
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     if (!error)
       return page(
         "Preferința ta a fost salvată",
-        "<p>Emailul suplimentar va fi oprit dacă este încă programat.</p>",
+        "<p>Mesajul de reamintire va fi oprit dacă este încă programat.</p>",
       );
   }
   return page(

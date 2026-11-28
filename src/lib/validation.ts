@@ -7,7 +7,6 @@ type Inquiry = {
   phone: string;
   message: string;
   preferredDate: string | null;
-  wantsFollowup: boolean;
 };
 export function validateInquiry(
   input: unknown,
@@ -29,7 +28,6 @@ export function validateInquiry(
     phone: (value.phone as string).trim(),
     message: ((value.message as string | undefined) ?? "").trim(),
     preferredDate: null,
-    wantsFollowup: value.wantsFollowup === true,
   };
   if (value.preferredDate !== undefined) {
     if (!validViewingDate(value.preferredDate))

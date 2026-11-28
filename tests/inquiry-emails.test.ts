@@ -4,7 +4,6 @@ import {
   inquiryEmailPayload,
   runInquiryEmailWorker,
 } from "../src/lib/inquiry-emails";
-import { validateInquiry } from "../src/lib/validation";
 import type { LeadEmailPayload } from "../src/lib/lead-notifications";
 
 const site = "https://urmatoarea-proprietate.ro";
@@ -83,28 +82,31 @@ test("buyer confirmation uses a viewing or contact subject and lists all verifie
   assert.ok(!contact.text.includes("Data preferată"));
 });
 
-test("follow-ups reflect the offer and only use amenities indicated by the listing", () => {
-  const followupJob = { ...job, sequence_step: "followup" as const };
-  const rented = inquiryEmailPayload(followupJob, site);
-  assert.match(rented.subject, /^De ce să închiriezi/);
-  assert.match(rented.text, /cafea pe balcon/);
-  assert.doesNotMatch(rented.text, /piscină/);
-  const sold = inquiryEmailPayload(
-    {
-      ...followupJob,
-      details: {
-        ...job.details,
-        property: {
-          ...job.details.property,
-          transaction: "sale",
-          amenities: [],
-        },
-      },
-    },
+test("the viewing reminder includes the requested date and public contact details", () => {
+  const reminder = inquiryEmailPayload(
+    { ...job, sequence_step: "followup" },
     site,
   );
-  assert.match(sold.subject, /^De ce să cumperi/);
-  assert.doesNotMatch(sold.text, /balcon/i);
+  assert.equal(
+    reminder.subject,
+    "Detalii despre cererea ta de vizionare pentru Apartamentul din Traian <test>",
+  );
+  for (const value of [
+    "Data preferată pentru vizionare",
+    "Strada Traian 15, București",
+    "Mara Ionescu",
+    "+40 700 000 000",
+    "public@example.com",
+  ])
+    assert.ok(reminder.text.includes(value), value);
+  assert.doesNotMatch(
+    reminder.text,
+    /De ce să|Vezi proprietatea|Dotări și facilități|Balcon|Preț/,
+  );
+  assert.doesNotMatch(
+    reminder.html,
+    /<test>|Vezi proprietatea|Dotări și facilități|Preț/,
+  );
 });
 
 test("inquiry delivery uses one frozen Resend payload and a distinct key for each stage", async () => {
@@ -157,17 +159,29 @@ test("inquiry delivery uses one frozen Resend payload and a distinct key for eac
   assert.equal(sends[2].key, `inquiry-followup/${job.inquiry_id}`);
 });
 
-test("only an explicit boolean opt-in enables a follow-up", () => {
-  const form = {
-    slug: "abc",
-    name: "Test User",
-    email: "buyer@example.com",
-    phone: "",
-    message: "A message for this property",
+test("a frozen legacy promotional follow-up is retired without calling Resend", async () => {
+  let calls = 0;
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls += 1;
+    if (url.includes("/rpc/claim_inquiry_emails"))
+      return Response.json([
+        {
+          ...job,
+          sequence_step: "followup",
+          consented_at: "2026-11-27T01:15:00Z",
+          email_payload: { subject: "De ce să cumperi" },
+        },
+      ]);
+    if (url.includes("/rpc/finish_inquiry_email")) {
+      assert.equal(
+        JSON.parse(String(init?.body)).failure_code,
+        "followup_replaced",
+      );
+      return Response.json(true);
+    }
+    assert.fail(`Unexpected request to ${url}`);
   };
-  for (const value of [undefined, false, "true", 1, true]) {
-    const result = validateInquiry({ ...form, wantsFollowup: value });
-    assert.ok(result.ok);
-    assert.equal(result.value.wantsFollowup, value === true);
-  }
+  assert.equal((await runInquiryEmailWorker({ env, fetcher })).sent, 0);
+  assert.equal(calls, 2);
 });

@@ -1,5 +1,4 @@
 "use client";
-import { InquiryEmailPreference } from "./inquiry-email-preference";
 import { presentationCopy } from "@/lib/presentation-copy";
 
 import { useEffect, useRef, useState } from "react";
@@ -91,9 +90,6 @@ export function ViewingDialog({
       );
       return;
     }
-    const wantsFollowup = new FormData(event.currentTarget).has(
-      "property-followup",
-    );
     setBusy(true);
     setStatus("");
     try {
@@ -102,7 +98,6 @@ export function ViewingDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
-          wantsFollowup,
           slug,
           preferredDate: selected,
         }),
@@ -114,9 +109,7 @@ export function ViewingDialog({
         );
       setSent(true);
       setStatus(
-        wantsFollowup && data.emailsAvailable === false
-          ? "Cererea a fost înregistrată. Emailul suplimentar este momentan indisponibil."
-          : `Cererea a ajuns la ${agentName || "agent"}. Vei fi contactat pentru confirmarea orei și disponibilității.`,
+        `Cererea a ajuns la ${agentName || "agent"}. Vei fi contactat pentru confirmarea orei și disponibilității.`,
       );
     } catch (error) {
       setStatus(
@@ -262,12 +255,13 @@ export function ViewingDialog({
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
               />
             </label>
-            {!preview && <InquiryEmailPreference disabled={busy || sent} />}
             <p className="viewing-privacy">
               O conversație. O vizionare. Un nou început.
               <br />
               Datele tale vor fi folosite de {agentName || "agent"} pentru a te
               contacta în legătură cu această proprietate.
+              {!preview &&
+                " Vei primi pe email confirmarea cererii și o reamintire pentru vizionare."}
             </p>
           </div>
           <fieldset className="viewing-calendar" disabled={busy || sent}>

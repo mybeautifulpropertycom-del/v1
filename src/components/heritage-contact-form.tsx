@@ -2,7 +2,6 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
-import { InquiryEmailPreference } from "./inquiry-email-preference";
 import { presentationCopy } from "@/lib/presentation-copy";
 
 export function HeritageContactForm({
@@ -40,16 +39,13 @@ export function HeritageContactForm({
       return;
     }
     sending.current = true;
-    const wantsFollowup = new FormData(event.currentTarget).has(
-      "property-followup",
-    );
     setBusy(true);
     setFeedback(null);
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, wantsFollowup, slug }),
+        body: JSON.stringify({ ...form, slug }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || data?.success !== true)
@@ -59,10 +55,7 @@ export function HeritageContactForm({
         );
       setSent(true);
       setFeedback({
-        text:
-          wantsFollowup && data?.emailsAvailable === false
-            ? "Mesajul a fost înregistrat. Emailul suplimentar este momentan indisponibil."
-            : "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
+        text: "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
         error: false,
       });
     } catch (error) {
@@ -161,7 +154,6 @@ export function HeritageContactForm({
           />
         </label>
       </div>
-      {!preview && <InquiryEmailPreference disabled={busy || sent} />}
       <button type="submit" className="heritage-button" disabled={busy || sent}>
         {busy
           ? "Se trimite…"

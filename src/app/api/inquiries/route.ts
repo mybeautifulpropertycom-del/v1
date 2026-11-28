@@ -31,15 +31,17 @@ export async function POST(request: Request) {
       sender_phone: result.value.phone,
       sender_message: result.value.message,
     };
+    const viewing = { ...inquiry, viewing_date: result.value.preferredDate };
     let submission = await supabase.rpc(
-      "submit_property_inquiry_with_confirmation",
-      {
-        ...inquiry,
-        viewing_date: result.value.preferredDate,
-        wants_followup: result.value.wantsFollowup,
-      },
+      "submit_property_inquiry_with_viewing_reminder",
+      viewing,
     );
-    // Preserve ordinary contact submissions during a deploy before the SQL migration.
+    // Older databases can still save the inquiry and send its confirmation.
+    if (submission.error?.code === "PGRST202")
+      submission = await supabase.rpc(
+        "submit_property_inquiry_with_confirmation",
+        { ...viewing, wants_followup: false },
+      );
     const emailsAvailable = submission.error?.code !== "PGRST202";
     if (!emailsAvailable)
       submission = await supabase.rpc("submit_property_inquiry", inquiry);

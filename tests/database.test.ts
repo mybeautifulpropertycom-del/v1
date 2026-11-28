@@ -2758,7 +2758,7 @@ test("public discovery filters published matches by exact or minimum bedrooms, c
   }
 });
 
-test("inquiry sequences send confirmation for new leads, schedule opted-in follow-up after 16 hours and cancel when unavailable", async () => {
+test("inquiry sequences send confirmation for new leads, schedule a viewing reminder after 16 hours and cancel when unavailable", async () => {
   const database = await createTestDatabase();
   try {
     await database.exec(
@@ -2790,19 +2790,49 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
       [propertyA, agentA],
     );
 
-    const submit = async (recipient: string, consent: boolean | null) =>
+    await database.exec(`select submit_property_inquiry_with_confirmation(
+      'sequence-home','Nume Client','legacy-promo@example.com','0712345678',
+      'Aș dori detalii despre proprietate',null,true
+    );
+    update inquiry_email_sequences set sequence_step='followup',email_payload='{"subject":"De ce să cumperi"}'
+      where recipient='legacy-promo@example.com';`);
+    const reminderMigration = await readFile(
+      new URL(
+        "../supabase/sql-editor-viewing-request-reminder.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    for (let i = 0; i < 2; i += 1)
+      assert.equal(
+        (await database.exec(reminderMigration)).at(-1)?.rows[0].status,
+        "MBP_VIEWING_REQUEST_REMINDER_READY",
+      );
+
+    const submit = async (recipient: string, viewing = true) =>
       (
         await database.query<{ result: string }>(
-          `select public.submit_property_inquiry_with_confirmation('sequence-home','Nume Client',$1,'0712345678',
-         'Aș dori să programez o vizionare', (timezone('UTC',now())::date + 1), $2) result`,
-          [recipient, consent],
+          `select public.submit_property_inquiry_with_viewing_reminder('sequence-home','Nume Client',$1,'0712345678',
+         'Aș dori să primesc detalii', case when $2 then timezone('UTC',now())::date + 1 end) result`,
+          [recipient, viewing],
         )
       ).rows[0].result;
     await database.exec("set role anon");
     assert.equal(await submit("contact@example.com", false), "received");
-    assert.equal(await submit("opted@example.com", true), "received");
-    assert.equal(await submit("cancel@example.com", true), "received");
-    assert.equal(await submit("withdrawn@example.com", true), "received");
+    assert.equal(await submit("viewer@example.com"), "received");
+    assert.equal(await submit("cancel@example.com"), "received");
+    assert.equal(await submit("withdrawn@example.com"), "received");
+    assert.equal(
+      (
+        await database.query<{
+          result: string;
+        }>(`select submit_property_inquiry_with_confirmation(
+        'sequence-home','Nume Client','legacy-form@example.com','0712345678',
+        'Aș dori să programez o vizionare',timezone('UTC',now())::date + 1,true
+      ) result`)
+      ).rows[0].result,
+      "received",
+    );
     assert.equal(
       await submit("cross@example.com,other@example.com", true),
       "invalid",
@@ -2828,15 +2858,26 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
         lease_token: string;
         sequence_step: string;
         cancel_token: string | null;
+        consented_at: string | null;
         details: { property: { price: number }; contact: { email: string } };
       }>("select * from claim_inquiry_emails(5)");
     const initial = (await claim()).rows;
-    assert.equal(initial.length, 4);
-    assert.ok(initial.every((job) => job.sequence_step === "confirmation"));
+    assert.equal(initial.length, 5);
+    assert.ok(
+      initial.every(
+        (job) =>
+          job.sequence_step === "confirmation" && job.consented_at === null,
+      ),
+    );
     assert.ok(
       initial.every(
         (job) => job.details.contact.email === "public@example.com",
       ),
+    );
+    assert.equal(
+      initial.find((job) => job.recipient === "legacy-form@example.com")
+        ?.cancel_token,
+      null,
     );
     assert.equal((await claim()).rows.length, 0);
     const finish = async (
@@ -2878,7 +2919,7 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
       canceled.cancel_token,
     ]);
     await database.exec(
-      "update inquiry_email_sequences set available_at=now()-interval '1 minute' where recipient='opted@example.com'",
+      "update inquiry_email_sequences set available_at=now()-interval '1 minute' where recipient='viewer@example.com'",
     );
     await database.exec(
       "reset role; update properties set price=125000 where slug='sequence-home'; set role service_role",
@@ -2886,7 +2927,7 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
     const due = (await claim()).rows;
     assert.deepEqual(
       due.map((job) => job.recipient),
-      ["opted@example.com"],
+      ["viewer@example.com"],
     );
     assert.equal(due[0].sequence_step, "followup");
     assert.equal(due[0].details.property.price, 125000);
@@ -2907,6 +2948,7 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
       ).rows,
       [
         { recipient: "cancel@example.com" },
+        { recipient: "legacy-promo@example.com" },
         { recipient: "withdrawn@example.com" },
       ],
     );
@@ -2917,7 +2959,7 @@ test("inquiry sequences send confirmation for new leads, schedule opted-in follo
           "select count(*)::int count from lead_email_jobs where recipient='private-login@example.com'",
         )
       ).rows[0].count,
-      4,
+      6,
     );
   } finally {
     await database.close();

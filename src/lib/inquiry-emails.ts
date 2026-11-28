@@ -16,7 +16,6 @@ import {
   type PublicProperty,
 } from "./model";
 import { PLATFORM_CONTACT_EMAIL, PLATFORM_NAME } from "./platform-brand";
-import { propertyLifestyleIntroduction } from "./property-story";
 import { viewingDateLabel } from "./viewing-date";
 
 type Listing = Pick<
@@ -53,6 +52,7 @@ type InquiryEmailJob = {
   inquiry_id: string;
   recipient: string;
   preferred_date: string | null;
+  consented_at: string | null;
   cancel_token: string | null;
   sequence_step: "confirmation" | "followup";
   status: string;
@@ -95,7 +95,7 @@ export function inquiryEmailPayload(
   const title = property.title.trim() || propertyTypeLabel(property.type);
   const subject = (
     followup
-      ? `De ce să ${property.transaction === "rent" ? "închiriezi" : "cumperi"} ${title}`
+      ? `Detalii despre cererea ta de vizionare pentru ${title}`
       : viewing
         ? "Am primit cererea de vizionare"
         : "Am primit mesajul dumneavoastră"
@@ -108,9 +108,10 @@ export function inquiryEmailPayload(
   const reply = viewing
     ? "Veți fi contactat pentru confirmarea orei și a disponibilității."
     : "Persoana de contact poate răspunde folosind datele pe care le-ați lăsat.";
+  const propertyReference = address ? `de la adresa ${address}` : `„${title}”`;
   const intro = followup
-    ? propertyLifestyleIntroduction(property)
-    : `${receipt} pentru proprietatea ${address ? `de la adresa ${address}` : `„${title}”`}. ${reply}`;
+    ? `Revenim cu detaliile cererii de vizionare pentru proprietatea ${propertyReference}. Pentru a discuta ora și disponibilitatea, puteți lua legătura cu persoana de contact.`
+    : `${receipt} pentru proprietatea ${propertyReference}. ${reply}`;
   const extra = propertyExtraDetail(property);
   const facts: [string, string][] = [
     ["Tipul proprietății", propertyTypeLabel(property.type)],
@@ -152,8 +153,9 @@ export function inquiryEmailPayload(
       : contact.role === "agent"
         ? "Contact agent imobiliar"
         : "Date de contact";
-  const preferredDate =
-    !followup && job.preferred_date ? viewingDateLabel(job.preferred_date) : "";
+  const preferredDate = job.preferred_date
+    ? viewingDateLabel(job.preferred_date)
+    : "";
   const url = new URL(publicPath(property), siteOrigin).href;
   const cancelUrl =
     job.cancel_token && !followup
@@ -166,18 +168,20 @@ export function inquiryEmailPayload(
     "Bună ziua,",
     intro,
     preferredDate && `Data preferată pentru vizionare: ${preferredDate}`,
-    [title, ...listedFacts.map(([label, value]) => `${label}: ${value}`)].join(
-      "\n",
-    ),
-    amenities.length > 0 &&
+    !followup &&
+      [
+        title,
+        ...listedFacts.map(([label, value]) => `${label}: ${value}`),
+      ].join("\n"),
+    !followup &&
+      amenities.length > 0 &&
       ["Dotări și facilități", ...amenities.map((value) => `• ${value}`)].join(
         "\n",
       ),
     [contactTitle, ...contactRows].join("\n"),
-    `Vezi proprietatea: ${url}`,
+    !followup && `Vezi proprietatea: ${url}`,
     "Vă mulțumim!",
-    cancelUrl &&
-      `Oprește emailul suplimentar despre această proprietate: ${cancelUrl}`,
+    cancelUrl && `Oprește mesajul de reamintire pentru vizionare: ${cancelUrl}`,
     PLATFORM_NAME,
   ]
     .filter(Boolean)
@@ -187,18 +191,22 @@ export function inquiryEmailPayload(
     <h1 style="font-size:26px;line-height:1.25">${escapeHtml(subject)}</h1>
     <p>Bună ziua,</p><p>${escapeHtml(intro)}</p>
     ${preferredDate ? `<p><strong>Data preferată pentru vizionare</strong> · ${escapeHtml(preferredDate)}</p>` : ""}
-    <div style="background:#f7f7f1;padding:18px;border-radius:8px">
+    ${
+      followup
+        ? ""
+        : `<div style="background:#f7f7f1;padding:18px;border-radius:8px">
       <h2 style="font-size:20px;margin:0 0 12px">${escapeHtml(title)}</h2>
       <table cellpadding="5" cellspacing="0" width="100%" style="font-size:15px">
         ${listedFacts.map(([label, value]) => `<tr><th scope="row" align="left">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("")}
       </table>
       ${amenities.length ? `<h3 style="font-size:16px">Dotări și facilități</h3><ul>${amenities.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul>` : ""}
-    </div>
+    </div>`
+    }
     <h2 style="font-size:20px">${contactTitle}</h2>
     <p>${contactRows.map(escapeHtml).join("<br>")}</p>
-    <p><a href="${escapeHtml(url)}" style="display:inline-block;background:#253c30;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px">Vezi proprietatea</a></p>
+    ${followup ? "" : `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#253c30;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px">Vezi proprietatea</a></p>`}
     <p>Vă mulțumim!</p>
-    ${cancelUrl ? `<p style="font-size:13px"><a href="${escapeHtml(cancelUrl)}" style="color:#253c30">Oprește emailul suplimentar despre această proprietate</a></p>` : ""}
+    ${cancelUrl ? `<p style="font-size:13px"><a href="${escapeHtml(cancelUrl)}" style="color:#253c30">Oprește mesajul de reamintire pentru vizionare</a></p>` : ""}
     </div>`;
   return {
     from: `${PLATFORM_NAME} <${senderEmail}>`,
@@ -226,6 +234,24 @@ export async function runInquiryEmailWorker(
   const jobs = (data || []) as InquiryEmailJob[];
   const results = await Promise.all(
     jobs.map(async (job) => {
+      if (
+        job.sequence_step === "followup" &&
+        (job.consented_at || !job.preferred_date)
+      ) {
+        // Do not deliver frozen promotional emails left in the queue during rollout.
+        const skipped = await db.rpc("finish_inquiry_email", {
+          job_id: job.inquiry_id,
+          job_lease: job.lease_token,
+          delivered_id: null,
+          failure_code: "followup_replaced",
+          retryable: false,
+        });
+        if (skipped.error || skipped.data !== true)
+          console.warn(
+            JSON.stringify({ event: "inquiry_email_acknowledgement_failed" }),
+          );
+        return false;
+      }
       let payload = job.email_payload;
       if (!payload) {
         payload = inquiryEmailPayload(

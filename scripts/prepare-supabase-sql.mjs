@@ -566,3 +566,17 @@ commit;
 select 'MBP_INQUIRY_EMAIL_SEQUENCE_READY' as status;
 `,
 );
+
+const viewingRequestReminder = await readFile(
+  new URL("202611280002_viewing_request_reminder.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-viewing-request-reminder.sql", import.meta.url),
+  `-- Existing installations with MBP_INQUIRY_EMAIL_SEQUENCE_READY. Run the whole file.
+begin;
+${viewingRequestReminder.trim()}
+commit;
+select 'MBP_VIEWING_REQUEST_REMINDER_READY' as status;
+`,
+);

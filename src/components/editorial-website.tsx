@@ -1,5 +1,4 @@
 "use client";
-import { InquiryEmailPreference } from "./inquiry-email-preference";
 import { presentationCopy, propertyInvitation } from "@/lib/presentation-copy";
 import { propertyExtraDetail, propertyTypeLabel } from "@/lib/model";
 import { PropertyMortgage } from "./property-mortgage";
@@ -218,16 +217,13 @@ export function EditorialWebsite({
       );
       return;
     }
-    const wantsFollowup = new FormData(event.currentTarget).has(
-      "property-followup",
-    );
     setBusy(true);
     setStatus("");
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, wantsFollowup, slug: property.slug }),
+        body: JSON.stringify({ ...form, slug: property.slug }),
       });
       const data = await response.json();
       if (!response.ok)
@@ -237,9 +233,7 @@ export function EditorialWebsite({
         );
       setSent(true);
       setStatus(
-        wantsFollowup && data?.emailsAvailable === false
-          ? "Mesajul a fost înregistrat. Emailul suplimentar este momentan indisponibil."
-          : "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
+        "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
       );
     } catch (error) {
       setStatus(
@@ -783,7 +777,6 @@ export function EditorialWebsite({
                 />
               </label>
             </div>
-            {!isPreview && <InquiryEmailPreference disabled={busy || sent} />}
             <button
               type="submit"
               className="estate-button"

@@ -23,12 +23,32 @@ globalThis.fetch = async (input, init) => {
       ? await input.clone().json()
       : {};
   if (
+    url.pathname ===
+    "/rest/v1/rpc/submit_property_inquiry_with_viewing_reminder"
+  ) {
+    if (
+      ["legacy-inquiry", "confirmation-only-inquiry"].includes(
+        body.property_slug,
+      )
+    ) {
+      return Response.json({ code: "PGRST202" }, { status: 404 });
+    }
+    if ("wants_followup" in body)
+      return Response.json(
+        { message: "Unexpected follow-up flag" },
+        { status: 400 },
+      );
+    return Response.json("received");
+  }
+  if (
     url.pathname === "/rest/v1/rpc/submit_property_inquiry_with_confirmation"
   ) {
     if (body.property_slug === "legacy-inquiry") {
       return Response.json({ code: "PGRST202" }, { status: 404 });
     }
-    return Response.json("received");
+    return Response.json(
+      body.wants_followup === false ? "received" : "invalid",
+    );
   }
   if (
     url.pathname === "/rest/v1/rpc/submit_property_inquiry" &&
