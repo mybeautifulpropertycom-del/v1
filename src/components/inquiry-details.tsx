@@ -196,8 +196,8 @@ export function InquiryDetails({
             </label>
           </div>
           <small>
-            <Clock3 size={14} /> Ora României. Folosește datele de contact
-            pentru a confirma ora cu clientul.
+            <Clock3 size={14} /> Folosește datele de contact ale clientului
+            pentru a confirma ora.
           </small>
           {scheduleError && (
             <p className="form-error" role="alert">
