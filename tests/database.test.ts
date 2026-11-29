@@ -946,7 +946,8 @@ test("contact forms route to the correct owner, limit repeat sends, and hide mes
   );
   await asAgent(agentA);
   assert.equal(
-    (await db.query("select * from public.inquiries")).rows.length,
+    (await db.query("select * from public.inquiries where not is_demo")).rows
+      .length,
     3,
   );
 });
@@ -2162,7 +2163,7 @@ test("lead notifications are private, owner-scoped, durable and fenced against d
     await database.exec("reset role");
     const lead = (
       await database.query<{ id: string; read_at: string | null }>(
-        "select id,read_at from public.inquiries",
+        "select id,read_at from public.inquiries where not is_demo",
       )
     ).rows[0];
     assert.equal(lead.read_at, null);
@@ -3103,6 +3104,149 @@ test("agent CRM captures requested days, saves appointments with their stage, an
       database.exec("update inquiries set crm_stage='lost'"),
       /permission denied/,
     );
+  } finally {
+    await database.close();
+  }
+});
+
+test("test clients are created only once on first publication and lost CRM removal preserves the message", async () => {
+  const database = await createTestDatabase();
+  try {
+    const sql = (path: string) =>
+      readFile(new URL(`../supabase/${path}`, import.meta.url), "utf8");
+    const current = await sql("sql-editor-setup.sql");
+    const migration = await sql(
+      "migrations/202611290002_test_client_and_crm_removal.sql",
+    );
+    await database.exec(current.replace(migration.trim(), ""));
+    const addUser = (id: string, email: string) =>
+      database.query("insert into auth.users(id,email) values($1,$2)", [
+        id,
+        email,
+      ]);
+    await addUser(agentB, "existing@example.com");
+    const installer = await sql("sql-editor-test-client-and-crm-removal.sql");
+    assert.equal(
+      (await database.exec(installer)).at(-1)?.rows[0].status,
+      "MBP_TEST_CLIENT_AND_CRM_REMOVAL_READY",
+    );
+    const owner = "33333333-3333-4333-8333-333333333333";
+    await addUser(agentA, "new-agent@example.com");
+    await addUser(owner, "new-owner@example.com");
+    await database.query(
+      `update profiles set name='Contact public',phone='+40 700 000 000',
+      profile_role=case when id=$1 then 'owner' else 'agent' end`,
+      [owner],
+    );
+    const insertListing = (actor: string, slug: string, status = "draft") =>
+      database.query<{ id: string }>(
+        `insert into properties(owner_id,slug,title,description,location,price,currency,area,area_unit,images,amenities,status)
+       values($1,$2,$2,'O descriere suficient de lungă pentru publicare.','Strada Traian 15, București',120000,'EUR',60,'sqm',
+       array['https://example.com/photo.jpg'],array['Balcon','Lift'],$3) returning id`,
+        [actor, slug, status],
+      );
+    await insertListing(agentB, "existing-account-first-listing", "published");
+    const first = (await insertListing(agentA, "prima-proprietate")).rows[0].id;
+    assert.equal(
+      (await database.query("select id from inquiries")).rows.length,
+      0,
+    );
+    await database.query(
+      "update properties set status='published' where id=$1",
+      [first],
+    );
+    await insertListing(agentA, "a-doua-proprietate", "published");
+    const ownerProperty = (
+      await insertListing(owner, "prima-proprietate-proprietar", "published")
+    ).rows[0].id;
+    type DemoRow = {
+      id: string;
+      owner_id: string;
+      property_id: string;
+      name: string;
+      email: string;
+      phone: string;
+      message: string;
+      read_at: string | null;
+      crm_stage: string;
+      crm_removed_at: string | null;
+      tomorrow: boolean;
+    };
+    const examples = () =>
+      database.query<DemoRow>(`select *,viewing_requested_on=timezone('Europe/Bucharest',now())::date+1 tomorrow
+      from inquiries where is_demo order by owner_id`);
+    const snapshot = (await examples()).rows;
+    assert.equal(snapshot.length, 2);
+    const agentExample = snapshot.find((row) => row.owner_id === agentA)!;
+    const ownerExample = snapshot.find((row) => row.owner_id === owner)!;
+    assert.equal(agentExample.property_id, first);
+    assert.equal(ownerExample.property_id, ownerProperty);
+    for (const row of snapshot) {
+      assert.equal(row.name, "Client Test");
+      assert.equal(row.email, "client@test.ro");
+      assert.equal(row.phone, "0740 100 100");
+      assert.equal(row.read_at, null);
+      assert.equal(row.crm_stage, "new");
+      assert.equal(row.tomorrow, true);
+      assert.match(row.message, /Strada Traian 15.*București/);
+      assert.match(row.message, /120000 EUR/);
+      assert.match(row.message, /Balcon, Lift/);
+    }
+    assert.equal(
+      (await database.query("select inquiry_id from lead_email_jobs")).rows
+        .length,
+      0,
+    );
+    assert.equal(
+      (await database.query("select inquiry_id from inquiry_email_sequences"))
+        .rows.length,
+      0,
+    );
+    assert.equal(
+      (await database.exec(installer)).at(-1)?.rows[0].status,
+      "MBP_TEST_CLIENT_AND_CRM_REMOVAL_READY",
+    );
+    const asActor = (id: string) =>
+      database.exec(
+        `reset role; set role authenticated; set app.user_id='${id}';`,
+      );
+    const archive = async (id: string) =>
+      (
+        await database.query<{ removed: boolean }>(
+          "select remove_lost_crm_inquiry($1) removed",
+          [id],
+        )
+      ).rows[0].removed;
+    const moveTo = (id: string, stage: string) =>
+      database.query("select update_agent_inquiry($1,$2)", [id, stage]);
+    await asActor(owner);
+    await assert.rejects(archive(ownerExample.id), /AGENT_REQUIRED/);
+    await asActor(agentA);
+    assert.equal(await archive(agentExample.id), false);
+    assert.equal(await archive(ownerExample.id), false);
+    await moveTo(agentExample.id, "lost");
+    await moveTo(agentExample.id, "followup");
+    assert.equal(await archive(agentExample.id), false);
+    await moveTo(agentExample.id, "lost");
+    assert.equal(await archive(agentExample.id), true);
+    await assert.rejects(moveTo(agentExample.id, "followup"), {
+      code: "23514",
+    });
+    const archived = (await examples()).rows[0];
+    assert.ok(archived.crm_removed_at);
+    assert.equal(archived.message, agentExample.message);
+    await database.query("delete from inquiries where id=$1", [
+      agentExample.id,
+    ]);
+    await database.exec("reset role");
+    await database.query("update properties set status='draft' where id=$1", [
+      first,
+    ]);
+    await database.query(
+      "update properties set status='published' where id=$1",
+      [first],
+    );
+    assert.equal((await examples()).rows.length, 1);
   } finally {
     await database.close();
   }

@@ -4878,6 +4878,8 @@ fieldset.editor-content {
 }
 .inquiry-card.inquiry-unread { border-left: 3px solid #ba3636; }
 .lead-new-label { display: inline-block; margin-block: 6px; padding: 2px 7px; border-radius: 5px; color: #a82f2f; background: #fcecec; font-size: 10px; font-weight: 600; }
+.inquiry-demo-label { display: inline-block; border-radius: 5px; padding: 2px 7px; background: #e9edf5; color: #414e68; font-size: 10px; font-weight: 650; }
+.inquiry-card-head .inquiry-demo-label { margin: 5px 5px 5px 0; }
 .lead-mark-read { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; background: #f2f5ee; color: #3b563d; border-radius: 5px; font-size: 11px; }
 .lead-mark-read:disabled { opacity: .6; cursor: wait; }
 

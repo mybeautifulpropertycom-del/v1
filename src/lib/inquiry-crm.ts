@@ -17,10 +17,12 @@ export type Inquiry = {
   message: string;
   created_at: string;
   read_at: string | null;
+  is_demo?: boolean;
 };
 
 export type AgentInquiry = Inquiry & {
   crm_stage: InquiryStage;
+  crm_removed_at?: string | null;
   viewing_requested_on: string | null;
   viewing_scheduled_on: string | null;
   viewing_scheduled_time: string | null;

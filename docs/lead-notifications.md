@@ -30,6 +30,8 @@ The inbox action remains after the contact details and message, grouped with the
 
 Existing installations with the inquiry email sequence can enable the agent workspace by running [sql-editor-agent-inquiries-crm.sql](../supabase/sql-editor-agent-inquiries-crm.sql). Expect `MBP_AGENT_INQUIRIES_CRM_READY`. Agents can open Mesaje, Calendar, or CRM. The three tabs share the same inquiry history. Viewing requests appear on their preferred dates, and saving the appointment moves the same lead to the scheduled stage. Times are in Europe/Bucharest. The agent contacts the client to confirm the time. Owner profiles use the standard inbox.
 
+The [test-client and CRM removal installer](../supabase/sql-editor-test-client-and-crm-removal.sql) enrolls new profiles. Their first publication creates one unread example with a preferred viewing date of the following day. It bypasses both email queues. Removing a lost lead from the CRM preserves the message in the inbox.
+
 ## Delivery semantics and troubleshooting
 
 Private outbox rows are not readable or writable by anonymous users or agents. Service-only workers claim rows with `FOR UPDATE SKIP LOCKED`, a two-minute lease, and a fresh fencing token. The exact Resend payload is persisted before sending. Retries use `lead-notification/<inquiry UUID>` as the stable idempotency key; provider acknowledgement is committed only under the matching lease.

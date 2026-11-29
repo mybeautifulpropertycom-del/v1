@@ -18,7 +18,6 @@ import {
 } from "@/lib/inquiry-crm";
 import { safePhone } from "@/lib/model";
 import { viewingDateLabel } from "@/lib/viewing-date";
-import { DeleteAction } from "./delete-action";
 import { trapDialogFocus } from "./website-dialog-focus";
 
 function openSchedulePicker(event: MouseEvent<HTMLInputElement>) {
@@ -40,7 +39,6 @@ export function InquiryDetails({
   onClose,
   onSave,
   onRead,
-  onDelete,
 }: {
   lead: AgentInquiry;
   title: string;
@@ -50,7 +48,6 @@ export function InquiryDetails({
   onClose: () => void;
   onSave: (day: string, time: string) => void;
   onRead: () => void;
-  onDelete: () => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const request = inquiryRequest(lead);
@@ -95,6 +92,7 @@ export function InquiryDetails({
           <p>
             {inquiryStages.find((stage) => stage.id === lead.crm_stage)?.label}
             {!lead.read_at && " · Necitit"}
+            {lead.is_demo && " · Demonstrativ"}
           </p>
           <h2 id="agent-inquiry-title">{lead.name}</h2>
         </div>
@@ -127,12 +125,12 @@ export function InquiryDetails({
           )}
         </div>
         <div className="agent-lead-contacts">
-          <a href={`mailto:${lead.email}`}>
+          <a href={lead.is_demo ? undefined : `mailto:${lead.email}`}>
             <Mail size={16} />
             {lead.email}
           </a>
           {lead.phone && (
-            <a href={`tel:${safePhone(lead.phone)}`}>
+            <a href={lead.is_demo ? undefined : `tel:${safePhone(lead.phone)}`}>
               <Phone size={16} />
               {lead.phone}
             </a>
@@ -209,8 +207,8 @@ export function InquiryDetails({
           </button>
         </form>
       </div>
-      <footer className="agent-lead-dialog-footer">
-        {!lead.read_at && (
+      {!lead.read_at && (
+        <footer className="agent-lead-dialog-footer">
           <button
             type="button"
             className="lead-mark-read"
@@ -219,14 +217,8 @@ export function InquiryDetails({
           >
             <Check size={15} /> Marchează ca citit
           </button>
-        )}
-        <DeleteAction
-          label={`Șterge mesajul de la ${lead.name}`}
-          confirmation={`Ștergi mesajul de la ${lead.name}? Datele de contact și mesajul vor fi eliminate definitiv. Acțiunea nu poate fi anulată.`}
-          onDelete={onDelete}
-          disabled={busy}
-        />
-      </footer>
+        </footer>
+      )}
     </dialog>
   );
 }

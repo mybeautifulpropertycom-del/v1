@@ -14,6 +14,8 @@ export type TestLead = {
   viewing_requested_on?: string | null;
   viewing_scheduled_on?: string | null;
   viewing_scheduled_time?: string | null;
+  crm_removed_at?: string | null;
+  is_demo?: boolean;
 };
 
 export const owner = "11111111-1111-4111-8111-111111111111";
@@ -112,6 +114,19 @@ export async function workspace(
         property_id: lead.property_id === id ? null : lead.property_id,
       }));
       return route.fulfill({ json: result });
+    }
+    if (url.pathname === "/rest/v1/rpc/remove_lost_crm_inquiry") {
+      const { inquiry_id } = route.request().postDataJSON();
+      const lead = leads.find(
+        (item) =>
+          item.id === inquiry_id &&
+          item.crm_stage === "lost" &&
+          item.crm_removed_at === null,
+      );
+      if (!lead || profile.profile_role !== "agent")
+        return route.fulfill({ json: false });
+      lead.crm_removed_at = new Date().toISOString();
+      return route.fulfill({ json: true });
     }
     if (url.pathname === "/rest/v1/rpc/update_agent_inquiry") {
       const { inquiry_id, new_stage, scheduled_day, scheduled_time } = route

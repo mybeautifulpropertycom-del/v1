@@ -256,3 +256,72 @@ test("clicking or tapping the date and time fields opens their native selectors"
     }
   }
 });
+
+test("the example client appears in all three agent tabs and can only be removed from the lost column", async ({
+  page,
+}) => {
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const testClient = {
+    ...lead,
+    name: "Client Test",
+    email: "client@test.ro",
+    phone: "0740 100 100",
+    message:
+      "Bună ziua! Aș vrea să programez o vizionare. Adresă: Strada Traian 15, București",
+    viewing_requested_on: tomorrow.toISOString().slice(0, 10),
+    is_demo: true,
+    crm_removed_at: null,
+  };
+  await workspace(page, {}, [testClient], false, "agent");
+  await page.goto("/panou/mesaje");
+  await expect(page.locator(".inbox-unread-badge")).toHaveText("01");
+  await expect(page.locator(".inquiry-card")).toContainText("Client Test");
+  await expect(page.locator(".inquiry-card")).toContainText("Strada Traian 15");
+  await expect(page.getByRole("link", { name: "client@test.ro" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("tab", { name: "Calendar" }).click();
+  const agenda = page.getByRole("region", { name: "Agenda zilei" });
+  await agenda.getByRole("button", { name: /Client Test/ }).click();
+  const detail = page.getByRole("dialog", { name: "Client Test" });
+  await expect(detail.getByLabel("Data", { exact: true })).toHaveValue(
+    testClient.viewing_requested_on,
+  );
+  await expect(detail.getByRole("button", { name: /Șterge/ })).toHaveCount(0);
+  await detail
+    .getByRole("button", { name: "Închide detaliile solicitării" })
+    .click();
+  await page.getByRole("tab", { name: "CRM" }).click();
+  const card = page
+    .locator(".agent-crm-card")
+    .filter({
+      has: page.getByRole("button", {
+        name: "Deschide solicitarea de la Client Test",
+      }),
+    });
+  await expect(card.getByText("Demonstrativ")).toBeVisible();
+  const stage = card.getByRole("combobox");
+  const remove = card.getByRole("button", {
+    name: "Șterge din CRM solicitarea de la Client Test",
+  });
+  await expect(remove).toHaveCount(0);
+  await stage.selectOption("lost");
+  await expect(remove).toBeVisible();
+  await stage.selectOption("followup");
+  await expect(
+    page
+      .getByRole("region", { name: "Follow-up", exact: true })
+      .getByText("Client Test", { exact: true }),
+  ).toBeVisible();
+  await expect(remove).toHaveCount(0);
+  await stage.selectOption("lost");
+  await expect(remove).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await remove.click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".inquiry-card")).toContainText("Client Test");
+  await page.getByRole("tab", { name: "CRM" }).click();
+  await expect(card).toHaveCount(0);
+});

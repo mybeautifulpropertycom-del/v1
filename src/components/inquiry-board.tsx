@@ -26,6 +26,7 @@ import {
 } from "@/lib/inquiry-crm";
 import { safePhone } from "@/lib/model";
 import { viewingDateLabel } from "@/lib/viewing-date";
+import { DeleteAction } from "./delete-action";
 
 export function InquiryBoard({
   leads,
@@ -33,12 +34,14 @@ export function InquiryBoard({
   busy,
   onOpen,
   onMove,
+  onRemove,
 }: {
   leads: AgentInquiry[];
   titles: Map<string, string>;
   busy: string | null;
   onOpen: (lead: AgentInquiry) => void;
   onMove: (lead: AgentInquiry, stage: InquiryStage) => void;
+  onRemove: (id: string) => Promise<void>;
 }) {
   const context = useId();
   const [dragId, setDragId] = useState<string | null>(null);
@@ -80,6 +83,11 @@ export function InquiryBoard({
                   busy={busy !== null}
                   onOpen={() => onOpen(lead)}
                   onMove={(stage) => onMove(lead, stage)}
+                  onRemove={
+                    lead.crm_stage === "lost" && lead.crm_removed_at === null
+                      ? () => onRemove(lead.id)
+                      : undefined
+                  }
                 />
               ))}
             </InquiryColumn>
@@ -136,12 +144,14 @@ function InquiryBoardCard({
   busy,
   onOpen,
   onMove,
+  onRemove,
 }: {
   lead: AgentInquiry;
   title: string;
   busy: boolean;
   onOpen: () => void;
   onMove: (stage: InquiryStage) => void;
+  onRemove?: () => Promise<void>;
 }) {
   const drag = useDraggable({ id: lead.id, disabled: busy });
   const request = inquiryRequest(lead);
@@ -176,9 +186,12 @@ function InquiryBoardCard({
         </button>
       </div>
       <small className="agent-crm-listing">{title}</small>
-      {(!lead.read_at || scheduled || request.date) && (
+      {(!lead.read_at || scheduled || request.date || lead.is_demo) && (
         <div className="agent-crm-tags">
           {!lead.read_at && <span className="agent-crm-new">Nou</span>}
+          {lead.is_demo && (
+            <span className="inquiry-demo-label">Demonstrativ</span>
+          )}
           {scheduled ? (
             <span className="confirmed">
               {scheduled.split("-").reverse().join(".")} ·{" "}
@@ -197,11 +210,14 @@ function InquiryBoardCard({
         <p className="agent-crm-message">{request.message}</p>
       )}
       <div className="agent-crm-contact">
-        <a href={`mailto:${lead.email}`} title={lead.email}>
+        <a
+          href={lead.is_demo ? undefined : `mailto:${lead.email}`}
+          title={lead.email}
+        >
           <Mail size={14} /> <span>{lead.email}</span>
         </a>
         {lead.phone && (
-          <a href={`tel:${safePhone(lead.phone)}`}>
+          <a href={lead.is_demo ? undefined : `tel:${safePhone(lead.phone)}`}>
             <Phone size={14} /> <span>{lead.phone}</span>
           </a>
         )}
@@ -221,6 +237,14 @@ function InquiryBoardCard({
         </select>
         <ChevronDown size={14} aria-hidden="true" />
       </div>
+      {onRemove && (
+        <DeleteAction
+          label={`Șterge din CRM solicitarea de la ${lead.name}`}
+          confirmation={`Ștergi din CRM solicitarea de la ${lead.name}? Mesajul rămâne în inbox.`}
+          onDelete={onRemove}
+          disabled={busy}
+        />
+      )}
     </article>
   );
 }

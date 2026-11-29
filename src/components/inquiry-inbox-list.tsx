@@ -31,6 +31,9 @@ export function InquiryInboxList({
           <div className="inquiry-card-head">
             <div>
               <h3>{item.name}</h3>
+              {item.is_demo && (
+                <span className="inquiry-demo-label">Demonstrativ</span>
+              )}
               {!item.read_at && <span className="lead-new-label">Nou</span>}
               <small>{inquiryPropertyTitle(item, titles)}</small>
             </div>
@@ -55,12 +58,14 @@ export function InquiryInboxList({
                 {busy === item.id ? "Se salvează…" : "Marchează ca citit"}
               </button>
             )}
-            <a href={`mailto:${item.email}`}>
+            <a href={item.is_demo ? undefined : `mailto:${item.email}`}>
               <Mail size={14} />
               {item.email}
             </a>
             {item.phone && (
-              <a href={`tel:${safePhone(item.phone)}`}>
+              <a
+                href={item.is_demo ? undefined : `tel:${safePhone(item.phone)}`}
+              >
                 <Phone size={14} />
                 {item.phone}
               </a>

@@ -56,14 +56,27 @@ export function AgentInquiries({
         return;
       const request = ++version.current;
       const items: AgentInquiry[] = [];
+      let selection = `${fields},is_demo,crm_removed_at`;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await db
-          .from("inquiries")
-          .select(fields)
-          .eq("owner_id", profile.id)
-          .order("created_at", { ascending: false })
-          .order("id", { ascending: false })
-          .range(offset, offset + pageSize - 1);
+        const readPage = () =>
+          db
+            .from("inquiries")
+            .select(selection)
+            .eq("owner_id", profile.id)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(offset, offset + pageSize - 1)
+            .overrideTypes<AgentInquiry[], { merge: false }>();
+        let result = await readPage();
+        if (
+          selection !== fields &&
+          result.error &&
+          ["42703", "PGRST204"].includes(result.error.code)
+        ) {
+          selection = fields;
+          result = await readPage();
+        }
+        const { data, error } = result;
         if (!active || request !== version.current || writing.current) return;
         if (error) {
           if (["42703", "PGRST204"].includes(error.code)) onUnavailable();
@@ -71,7 +84,7 @@ export function AgentInquiries({
           setLoading(false);
           return;
         }
-        const page = data as AgentInquiry[];
+        const page = data || [];
         items.push(...page);
         if (page.length < pageSize) break;
       }
@@ -83,7 +96,10 @@ export function AgentInquiries({
         const id = new URLSearchParams(window.location.search).get(
           "solicitare",
         );
-        if (id && items.some((lead) => lead.id === id)) {
+        if (
+          id &&
+          items.some((lead) => lead.id === id && !lead.crm_removed_at)
+        ) {
           setTab("crm");
           setOpened({ id, scheduling: false });
         }
@@ -108,8 +124,9 @@ export function AgentInquiries({
   const normalized = (s: string) =>
     s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ro-RO");
   const term = normalized(query.trim());
+  const activeLeads = leads.filter((lead) => !lead.crm_removed_at);
   const filtered = term
-    ? leads.filter((lead) =>
+    ? activeLeads.filter((lead) =>
         normalized(
           [
             lead.name,
@@ -120,8 +137,8 @@ export function AgentInquiries({
           ].join(" "),
         ).includes(term),
       )
-    : leads;
-  const current = leads.find((lead) => lead.id === opened?.id);
+    : activeLeads;
+  const current = activeLeads.find((lead) => lead.id === opened?.id);
   function open(lead: AgentInquiry, scheduling = false) {
     setScheduleError("");
     setOpened({ id: lead.id, scheduling });
@@ -233,6 +250,28 @@ export function AgentInquiries({
     });
   }
 
+  async function removeFromCrm(id: string) {
+    const db = getSupabase();
+    if (!db) return;
+    await updateLead(id, async () => {
+      const { data, error } = await db.rpc("remove_lost_crm_inquiry", {
+        inquiry_id: id,
+      });
+      if (error || data !== true)
+        throw new Error(
+          "Solicitarea nu a putut fi ștearsă din CRM. Verifică dacă este încă în «Client pierdut».",
+        );
+      setLeads((items) =>
+        items.map((item) =>
+          item.id === id
+            ? { ...item, crm_removed_at: new Date().toISOString() }
+            : item,
+        ),
+      );
+      notify("Solicitarea a fost ștearsă din CRM.");
+    });
+  }
+
   return (
     <div className="agent-inquiries">
       <div className="page-heading compact workspace-tab-heading">
@@ -319,7 +358,7 @@ export function AgentInquiries({
           />
         ) : tab === "calendar" ? (
           <InquiryCalendar
-            leads={leads}
+            leads={activeLeads}
             titles={titles}
             selected={selectedDay}
             onSelect={setSelectedDay}
@@ -332,6 +371,7 @@ export function AgentInquiries({
             busy={busy}
             onOpen={open}
             onMove={move}
+            onRemove={removeFromCrm}
           />
         )}
       </div>
@@ -348,7 +388,6 @@ export function AgentInquiries({
             void save(current, { scheduled_day: day, scheduled_time: time })
           }
           onRead={() => void markRead(current.id)}
-          onDelete={() => remove(current.id)}
         />
       )}
     </div>

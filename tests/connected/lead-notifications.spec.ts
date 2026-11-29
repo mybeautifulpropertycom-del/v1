@@ -15,7 +15,7 @@ test("unread badge refreshes, read status survives reload, and deleting a lead r
 }) => {
   const state = await workspace(page, {}, [lead]);
   await page.goto("/panou");
-  await expect(page.locator(".inbox-unread-badge")).toHaveText("1");
+  await expect(page.locator(".inbox-unread-badge")).toHaveText("01");
   await page
     .getByRole("link", { name: "Mesaje, 1 mesaje necitite", exact: true })
     .click();
@@ -37,7 +37,7 @@ test("unread badge refreshes, read status survives reload, and deleting a lead r
     name: "New Buyer",
   });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.locator(".inbox-unread-badge")).toHaveText("1");
+  await expect(page.locator(".inbox-unread-badge")).toHaveText("01");
   await expect(page.locator(".inquiry-card")).toHaveCount(2);
   page.once("dialog", (dialog) => dialog.accept());
   await page

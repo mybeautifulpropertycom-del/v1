@@ -594,3 +594,17 @@ commit;
 select 'MBP_AGENT_INQUIRIES_CRM_READY' as status;
 `,
 );
+
+const testClientAndCrmRemoval = await readFile(
+  new URL("202611290002_test_client_and_crm_removal.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-test-client-and-crm-removal.sql", import.meta.url),
+  `-- Existing installations with MBP_AGENT_INQUIRIES_CRM_READY. Run the whole file.
+begin;
+${testClientAndCrmRemoval.trim()}
+commit;
+select 'MBP_TEST_CLIENT_AND_CRM_REMOVAL_READY' as status;
+`,
+);

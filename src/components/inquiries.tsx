@@ -39,7 +39,7 @@ function InquiryInbox() {
       const version = ++requestVersion.current;
       const { data, error } = await supabase
         .from("inquiries")
-        .select("id,property_id,name,email,phone,message,created_at,read_at")
+        .select("*")
         .eq("owner_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(100);

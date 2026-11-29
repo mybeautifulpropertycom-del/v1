@@ -103,7 +103,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <span>{label}</span>
               {href === "/panou/mesaje" && unreadCount > 0 && (
                 <span className="inbox-unread-badge" aria-hidden="true">
-                  {unreadCount > 99 ? "99+" : unreadCount}
+                  {unreadCount > 99
+                    ? "99+"
+                    : String(unreadCount).padStart(2, "0")}
                 </span>
               )}
             </Link>

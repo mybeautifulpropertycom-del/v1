@@ -186,15 +186,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           "Proprietatea nu a putut fi actualizată. Reîncarcă pagina.",
         );
       const property = data as Property;
+      const previous = stateRef.current!.properties.find((p) => p.id === id);
       commit({
         ...stateRef.current!,
         properties: stateRef.current!.properties.map((p) =>
           p.id === id ? property : p,
         ),
       });
+      if (property.status === "published" && previous?.status !== "published")
+        void refreshUnread();
       return property;
     },
-    [commit],
+    [commit, refreshUnread],
   );
   async function saveProfile(profile: Profile) {
     const current = stateRef.current!;
@@ -288,6 +291,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     };
     if (!supabase) await writeDemo(next);
     commit(next);
+    if (
+      supabase &&
+      nextProperty.status === "published" &&
+      existing?.status !== "published"
+    )
+      void refreshUnread();
     return nextProperty;
   }
 

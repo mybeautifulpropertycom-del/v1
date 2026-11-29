@@ -43,6 +43,7 @@ create index if not exists lead_email_jobs_due on public.lead_email_jobs(availab
 create or replace function public.enqueue_lead_email() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+  if coalesce((to_jsonb(new)->>'is_demo')::boolean,false) then return new; end if;
   insert into public.lead_email_jobs(inquiry_id,recipient,details)
   select new.id,coalesce(u.email,''),jsonb_build_object(
     'agentName',p.name,'propertyTitle',coalesce(l.title,'Property inquiry'),
