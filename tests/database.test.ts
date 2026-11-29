@@ -2965,3 +2965,145 @@ test("inquiry sequences send confirmation for new leads, schedule a viewing remi
     await database.close();
   }
 });
+
+test("agent CRM captures requested days, saves appointments with their stage, and isolates agent and owner accounts", async () => {
+  const database = await createTestDatabase();
+  try {
+    const readSql = (file: string) =>
+      readFile(new URL(`../supabase/${file}`, import.meta.url), "utf8");
+    await database.exec(await readSql("sql-editor-setup.sql"));
+    const upgrade = await readSql("sql-editor-agent-inquiries-crm.sql");
+
+    await database.query(
+      "insert into auth.users(id,email) values($1,'crm-agent@example.com'),($2,'crm-owner@example.com')",
+      [agentA, agentB],
+    );
+    await database.query(
+      `update profiles set name='Nume Public',phone='+40 700 000 000',
+      profile_role=case when id=$1 then 'agent' else 'owner' end`,
+      [agentA],
+    );
+    await database.query(
+      `insert into properties(id,owner_id,slug,title,description,location,price,area,images,status)
+      values($1,$2,'crm-agent-home','Apartamentul agentului','O descriere suficient de lungă pentru publicare.','Strada Traian 15, București',120000,60,
+      array['https://example.com/photo.jpg'],'published'),
+      ($3,$4,'crm-owner-home','Apartamentul proprietarului','O descriere suficient de lungă pentru publicare.','Strada Traian 20, București',120000,60,
+      array['https://example.com/photo.jpg'],'published')`,
+      [propertyA, agentA, propertyB, agentB],
+    );
+
+    await database.exec("set role anon");
+    const submit = (slug: string, email: string, viewing: boolean) =>
+      database.query<{ status: string }>(
+        `select submit_property_inquiry_with_viewing_reminder($1,'Nume Client',$2,'0712345678','Doresc să primesc detalii',
+        case when $3 then timezone('Europe/Bucharest',now())::date + 1 end) status`,
+        [slug, email, viewing],
+      );
+    assert.equal(
+      (await submit("crm-agent-home", "crm-viewer@example.com", true)).rows[0]
+        .status,
+      "received",
+    );
+    assert.equal(
+      (await submit("crm-agent-home", "crm-contact@example.com", false)).rows[0]
+        .status,
+      "received",
+    );
+    assert.equal(
+      (await submit("crm-owner-home", "crm-owner-contact@example.com", false))
+        .rows[0].status,
+      "received",
+    );
+    await assert.rejects(
+      database.exec("select update_agent_inquiry(gen_random_uuid(),'lost')"),
+      /permission denied/,
+    );
+    await database.exec("reset role");
+
+    type Lead = {
+      id: string;
+      email: string;
+      crm_stage: string;
+      requested: string | null;
+    };
+    const leads = () =>
+      database.query<Lead>(
+        "select id,email,crm_stage,viewing_requested_on::text requested from inquiries order by email",
+      );
+    const original = (await leads()).rows;
+    const viewer = original.find(
+      (lead) => lead.email === "crm-viewer@example.com",
+    )!;
+    const contact = original.find(
+      (lead) => lead.email === "crm-contact@example.com",
+    )!;
+    const ownerLead = original.find(
+      (lead) => lead.email === "crm-owner-contact@example.com",
+    )!;
+    assert.match(viewer.requested!, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(contact.requested, null);
+    assert.ok(original.every((lead) => lead.crm_stage === "new"));
+
+    await database.query(
+      "update inquiries set viewing_requested_on=null where id=$1",
+      [viewer.id],
+    );
+    for (let i = 0; i < 2; i += 1)
+      assert.equal(
+        (await database.exec(upgrade)).at(-1)?.rows[0].status,
+        "MBP_AGENT_INQUIRIES_CRM_READY",
+      );
+    assert.equal(
+      (await leads()).rows.find((lead) => lead.id === viewer.id)?.requested,
+      viewer.requested,
+    );
+
+    const asActor = (actor: string) =>
+      database.exec(
+        `reset role; set role authenticated; set app.user_id='${actor}';`,
+      );
+    const move = (id: string, next: string) =>
+      database.query<{
+        result: { crm_stage: string; viewing_scheduled_time: string };
+      }>("select update_agent_inquiry($1,$2) result", [id, next]);
+    const schedule = (id: string, day: string | null, time: string | null) =>
+      database.query<{
+        result: {
+          crm_stage: string;
+          viewing_scheduled_on: string;
+          viewing_scheduled_time: string;
+        };
+      }>("select update_agent_inquiry($1,null,$2,$3) result", [id, day, time]);
+    await asActor(agentB);
+    await assert.rejects(move(ownerLead.id, "followup"), /AGENT_REQUIRED/);
+    await asActor(agentA);
+    await assert.rejects(move(ownerLead.id, "lost"), /INQUIRY_NOT_FOUND/);
+    await assert.rejects(move(viewer.id, "scheduled"), /APPOINTMENT_REQUIRED/);
+    await assert.rejects(
+      schedule(viewer.id, viewer.requested, null),
+      /INVALID_INQUIRY_CHANGE/,
+    );
+    assert.deepEqual(
+      (await schedule(viewer.id, viewer.requested, "16:15")).rows[0].result,
+      {
+        id: viewer.id,
+        crm_stage: "scheduled",
+        viewing_scheduled_on: viewer.requested,
+        viewing_scheduled_time: "16:15:00",
+      },
+    );
+    const moved = (await move(viewer.id, "followup")).rows[0].result;
+    assert.equal(moved.crm_stage, "followup");
+    assert.equal(moved.viewing_scheduled_time, "16:15:00");
+    assert.equal(
+      (await move(contact.id, "closed")).rows[0].result.crm_stage,
+      "closed",
+    );
+    await assert.rejects(
+      database.exec("update inquiries set crm_stage='lost'"),
+      /permission denied/,
+    );
+  } finally {
+    await database.close();
+  }
+});

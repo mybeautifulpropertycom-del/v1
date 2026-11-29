@@ -24,7 +24,11 @@ The inbox action remains after the contact details and message, grouped with the
 - New cards have a red accent and a `New` label. Explicit **Mark as read** removes that lead from the badge; simply opening the inbox does not silently clear other leads.
 - Counts and the open inbox refresh every 30 seconds while the tab is visible and immediately when returning to it. No Supabase Realtime publication configuration is needed.
 - Delete and mark-read actions refresh the badge. Read state survives browser/device changes and is protected by the authenticated owner ID in SQL.
-- The inbox retains its existing most-recent-100 limit. The unread badge counts all unread leads.
+- The standard inbox shows the most recent 100 messages. The unread badge counts all unread leads.
+
+## Agent calendar and CRM
+
+Existing installations with the inquiry email sequence can enable the agent workspace by running [sql-editor-agent-inquiries-crm.sql](../supabase/sql-editor-agent-inquiries-crm.sql). Expect `MBP_AGENT_INQUIRIES_CRM_READY`. The CRM loads the agent's inquiry history. Viewing requests appear on their preferred dates, and saving the appointment moves the same lead to the scheduled stage. Times are in Europe/Bucharest. The agent contacts the client to confirm the time. Owner profiles use the standard inbox.
 
 ## Delivery semantics and troubleshooting
 

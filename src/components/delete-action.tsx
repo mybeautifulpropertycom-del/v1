@@ -5,16 +5,18 @@ export function DeleteAction({
   label,
   confirmation,
   onDelete,
+  disabled = false,
 }: {
   label: string;
   confirmation: string;
   onDelete: () => Promise<void>;
+  disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
   async function remove() {
-    if (pending.current || !window.confirm(confirmation)) return;
+    if (disabled || pending.current || !window.confirm(confirmation)) return;
     pending.current = true;
     setBusy(true);
     setError("");
@@ -35,7 +37,7 @@ export function DeleteAction({
         type="button"
         className="delete-action"
         aria-label={label}
-        disabled={busy}
+        disabled={busy || disabled}
         onClick={remove}
       >
         <Trash2 size={14} />

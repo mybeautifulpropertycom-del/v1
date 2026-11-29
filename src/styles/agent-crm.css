@@ -1,0 +1,788 @@
+.agent-inquiries {
+  --crm-ink: #25372c;
+  --crm-muted: #59665b;
+  --crm-line: #dce2d9;
+  --crm-paper: #fff;
+  --crm-soft: #f1f3ed;
+  min-width: 0;
+  color: var(--crm-ink);
+}
+.agent-inquiries .page-heading {
+  margin-bottom: 22px;
+}
+.agent-inquiries .page-heading p {
+  color: var(--crm-muted);
+}
+.agent-inquiries-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.agent-inquiries-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  background: var(--crm-soft);
+}
+.agent-inquiries-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 102px;
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--crm-muted);
+  background: transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.agent-inquiries-tabs button[aria-selected="true"] {
+  color: #fff;
+  background: #293e31;
+}
+.agent-inquiries-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 290px);
+  min-height: 45px;
+  padding: 0 12px;
+  border: 1px solid var(--crm-line);
+  border-radius: 9px;
+  background: var(--crm-paper);
+  color: var(--crm-muted);
+}
+.agent-inquiries-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--crm-ink);
+  font: inherit;
+  font-size: 14px;
+}
+.agent-inquiries-search:focus-within {
+  outline: 2px solid #4d6b53;
+  outline-offset: 2px;
+}
+.agent-inquiries-search input:focus {
+  outline: none;
+}
+.agent-inquiries :is(button, a, select, input, [tabindex]):focus-visible {
+  outline: 2px solid #476951;
+  outline-offset: 2px;
+}
+.agent-inquiries-search input:focus-visible {
+  outline: none;
+}
+.agent-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.agent-calendar-panel,
+.agent-calendar-agenda {
+  min-width: 0;
+  border: 1px solid var(--crm-line);
+  border-radius: 16px;
+  background: var(--crm-paper);
+  box-shadow: 0 5px 16px #25372c09;
+}
+.agent-calendar-panel {
+  padding: clamp(14px, 2vw, 25px);
+}
+.agent-calendar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.agent-calendar-heading h2 {
+  margin: 4px 0 0;
+  font-size: clamp(21px, 2vw, 29px);
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.agent-calendar-heading h2::first-letter {
+  text-transform: uppercase;
+}
+.agent-calendar-zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+.agent-calendar-navigation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.agent-calendar-navigation button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 39px;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--crm-ink);
+}
+.agent-calendar-navigation .agent-calendar-today {
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.agent-calendar-navigation button:hover {
+  background: var(--crm-soft);
+}
+.agent-calendar-weekdays,
+.agent-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.agent-calendar-weekdays {
+  padding-bottom: 7px;
+  text-align: center;
+  color: var(--crm-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.agent-calendar-day {
+  display: flex;
+  min-width: 0;
+  min-height: clamp(55px, 5vw, 80px);
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--crm-line);
+  border-radius: 7px;
+  background: #fbfcf9;
+  color: var(--crm-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.agent-calendar-day[data-neighbour="true"] {
+  color: #687468;
+  background: #f5f7f2;
+}
+.agent-calendar-day:hover,
+.agent-calendar-day[aria-pressed="true"] {
+  border-color: #6e8771;
+  background: #edf3e9;
+}
+.agent-calendar-day[aria-current="date"] .agent-calendar-day-number {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  margin: -3px -2px;
+  border-radius: 50%;
+  color: white;
+  background: #293e31;
+}
+.agent-calendar-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.agent-calendar-marker {
+  min-width: 16px;
+  border-radius: 5px;
+  padding: 1px 3px;
+  text-align: center;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.agent-inquiries .request {
+  background: #f6e8d3;
+  color: #754c21;
+}
+.agent-inquiries .confirmed {
+  background: #e3efe1;
+  color: #31563a;
+}
+.agent-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 15px;
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+.agent-calendar-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agent-calendar-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.agent-calendar-legend .request {
+  background: #c78c45;
+}
+.agent-calendar-legend .confirmed {
+  background: #597d5b;
+}
+.agent-calendar-agenda {
+  padding: 17px;
+}
+.agent-agenda-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.agent-agenda-heading h2 {
+  font-size: 16px;
+  font-weight: 750;
+}
+.agent-agenda-heading h2::first-letter {
+  text-transform: uppercase;
+}
+.agent-agenda-empty {
+  padding: 17px 12px;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  color: var(--crm-muted);
+  font-size: 13px;
+}
+.agent-agenda-list {
+  display: grid;
+  gap: 7px;
+}
+.agent-agenda-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--crm-line);
+  border-radius: 8px;
+  background: #fbfcf9;
+  color: var(--crm-ink);
+  text-align: left;
+}
+.agent-agenda-item:hover {
+  border-color: #869584;
+  background: var(--crm-soft);
+}
+.agent-agenda-time {
+  flex: none;
+  border-radius: 5px;
+  padding: 4px 5px;
+  font-size: 11px;
+  font-weight: 750;
+}
+.agent-agenda-person {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.agent-agenda-person strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.agent-agenda-person small {
+  margin-top: 3px;
+  color: var(--crm-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.agent-agenda-pending {
+  margin-top: 19px;
+  border-top: 1px solid var(--crm-line);
+  padding-top: 14px;
+}
+.agent-agenda-pending h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.agent-agenda-pending .agent-agenda-list {
+  max-height: 320px;
+  overflow: auto;
+  padding: 3px;
+}
+.agent-board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(178px, 1fr));
+  align-items: start;
+  gap: 10px;
+  padding: 2px 2px 12px;
+  width: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.agent-crm-column {
+  min-height: 330px;
+  padding: 9px;
+  border: 1px solid var(--crm-line);
+  border-radius: 12px;
+  background: #eff2ec;
+  scroll-snap-align: start;
+  --stage-dot: #506c85;
+}
+.agent-crm-column[data-stage="scheduled"] {
+  --stage-dot: #53775a;
+}
+.agent-crm-column[data-stage="followup"] {
+  --stage-dot: #aa6e2b;
+}
+.agent-crm-column[data-stage="closed"] {
+  --stage-dot: #3e7159;
+}
+.agent-crm-column[data-stage="lost"] {
+  --stage-dot: #a95555;
+}
+.agent-crm-column[data-over="true"] {
+  outline: 2px solid #69866b;
+  outline-offset: -2px;
+  background: #e6efe3;
+}
+.agent-crm-column header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 2px 5px;
+}
+.agent-crm-column header > span {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--stage-dot);
+}
+.agent-crm-column h2 {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+.agent-crm-column header small {
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: white;
+  font-size: 11px;
+  font-weight: 750;
+}
+.agent-crm-column-cards {
+  display: grid;
+  gap: 9px;
+}
+.agent-crm-empty {
+  margin-top: 6px;
+  padding: 14px 6px;
+  border: 1px dashed #c5cfc2;
+  border-radius: 8px;
+  color: var(--crm-muted);
+  text-align: center;
+  font-size: 12px;
+}
+.agent-crm-card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dce3d9;
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 2px 7px #25372c10;
+}
+.agent-crm-card[data-dragging="true"] {
+  opacity: 0.45;
+}
+.agent-crm-drag-preview {
+  width: 190px;
+  box-shadow: 0 7px 24px #25372c36;
+}
+.agent-crm-drag-preview small {
+  display: block;
+  font-size: 12px;
+}
+.agent-crm-card-top,
+.agent-crm-card-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.agent-crm-card-top {
+  justify-content: space-between;
+}
+.agent-crm-card-name,
+.agent-crm-drag-handle {
+  padding: 0;
+  background: transparent;
+  color: #293e31;
+}
+.agent-crm-card-name {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.agent-crm-card-name:hover strong {
+  text-decoration: underline;
+}
+.agent-crm-card-name svg,
+.agent-crm-contact svg {
+  flex: none;
+}
+.agent-crm-drag-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 31px;
+  width: 23px;
+  border-radius: 5px;
+  cursor: grab;
+  touch-action: none;
+  color: #526559;
+}
+.agent-crm-drag-handle:hover {
+  background: #eef2ed;
+}
+.agent-crm-listing {
+  display: block;
+  color: var(--crm-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.agent-crm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.agent-crm-tags span {
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 10px;
+  font-weight: 750;
+}
+.agent-crm-new {
+  background: #f8e7e5;
+  color: #8f3932;
+}
+.agent-crm-message {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 7px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--crm-muted);
+  overflow-wrap: anywhere;
+}
+.agent-crm-contact {
+  display: grid;
+  gap: 3px;
+  margin: 9px 0;
+}
+.agent-crm-contact a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #345443;
+  font-size: 12px;
+}
+.agent-crm-contact a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-crm-contact a:hover {
+  text-decoration: underline;
+}
+.agent-crm-move {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.agent-crm-move svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+.agent-crm-move select {
+  appearance: none;
+  width: 100%;
+  min-height: 35px;
+  border: 1px solid #dce3d9;
+  border-radius: 6px;
+  background: #f6f8f4;
+  color: #293e31;
+  padding: 5px 23px 5px 7px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+.agent-lead-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(590px, calc(100% - 30px));
+  max-width: none;
+  max-height: calc(100dvh - 30px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #dce3d9;
+  border-radius: 16px;
+  background: #fff;
+  color: #25372c;
+  box-shadow: 0 18px 60px #142c2340;
+}
+.agent-lead-dialog::backdrop {
+  background: #1e2e27a1;
+}
+.agent-lead-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 19px 21px;
+  background: #edf2e9;
+}
+.agent-lead-dialog-heading p {
+  margin-bottom: 3px;
+  color: #506356;
+  font-size: 12px;
+  font-weight: 700;
+}
+.agent-lead-dialog-heading h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.agent-lead-dialog-heading button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 37px;
+  height: 37px;
+  border-radius: 8px;
+  background: white;
+  color: #25372c;
+}
+.agent-lead-dialog-body {
+  display: grid;
+  gap: 13px;
+  padding: 17px 21px;
+}
+.agent-lead-property {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  overflow-wrap: anywhere;
+}
+.agent-lead-property small {
+  display: block;
+  margin-top: 3px;
+  color: #586558;
+  font-size: 12px;
+}
+.agent-lead-property a,
+.agent-lead-contacts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f0f3ed;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #33513d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.agent-lead-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.agent-lead-contacts svg {
+  flex: none;
+}
+.agent-lead-message {
+  padding: 12px;
+  border: 1px solid #dce3d9;
+  border-radius: 9px;
+}
+.agent-lead-dialog h3 {
+  font-size: 14px;
+}
+.agent-lead-message p {
+  margin-top: 4px;
+  color: #46564b;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent-lead-schedule {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid #dce3d9;
+  border-radius: 9px;
+  background: #f6f8f3;
+}
+.agent-lead-schedule :is(h3, small) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agent-lead-schedule :is(p, small) {
+  color: #4f6053;
+  font-size: 12px;
+}
+.agent-lead-schedule small svg {
+  flex: none;
+}
+.agent-lead-schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.agent-lead-schedule-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.agent-lead-schedule-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #c4d1c3;
+  border-radius: 7px;
+  padding: 7px;
+  background: #fff;
+  color: #25372c;
+  font: inherit;
+  font-size: 16px;
+}
+.agent-lead-schedule .button {
+  justify-self: start;
+}
+.agent-lead-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 11px 21px;
+  border-top: 1px solid #dce3d9;
+}
+@media (max-width: 960px) {
+  .agent-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-board {
+    grid-template-columns: repeat(5, minmax(197px, 1fr));
+  }
+}
+@media (max-width: 550px) {
+  .agent-inquiries-toolbar {
+    margin-bottom: 14px;
+  }
+  .agent-inquiries-search {
+    width: 100%;
+  }
+  .agent-calendar {
+    gap: 11px;
+  }
+  .agent-calendar-panel,
+  .agent-calendar-agenda {
+    border-radius: 11px;
+    padding: 11px;
+  }
+  .agent-calendar-heading {
+    margin-bottom: 13px;
+    gap: 4px;
+  }
+  .agent-calendar-heading h2 {
+    font-size: 19px;
+  }
+  .agent-calendar-navigation {
+    gap: 3px;
+  }
+  .agent-calendar-navigation button {
+    min-width: 34px;
+    min-height: 38px;
+  }
+  .agent-calendar-navigation .agent-calendar-today {
+    padding: 0 5px;
+  }
+  .agent-calendar-weekdays,
+  .agent-calendar-days {
+    gap: 3px;
+  }
+  .agent-calendar-day {
+    min-height: 43px;
+    padding: 4px;
+    font-size: 12px;
+  }
+  .agent-calendar-day[aria-current="date"] .agent-calendar-day-number {
+    width: 19px;
+    height: 19px;
+    margin: -2px -1px;
+  }
+  .agent-calendar-markers {
+    gap: 1px;
+  }
+  .agent-calendar-marker {
+    font-size: 9px;
+    min-width: 12px;
+    padding: 0 2px;
+  }
+  .agent-calendar-legend {
+    gap: 7px 11px;
+    font-size: 11px;
+  }
+  .agent-board {
+    grid-template-columns: repeat(5, minmax(205px, 74vw));
+  }
+  .agent-crm-drag-handle {
+    display: none;
+  }
+  .agent-crm-move select {
+    min-height: 42px;
+  }
+  .agent-lead-dialog-heading,
+  .agent-lead-dialog-body,
+  .agent-lead-dialog-footer {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+}

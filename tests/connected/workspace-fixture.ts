@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { Property } from "../../src/lib/model";
+import type { Profile, Property } from "../../src/lib/model";
 import { demoWorkspace } from "../../src/lib/demo";
 export type TestLead = {
   id: string;
@@ -10,6 +10,10 @@ export type TestLead = {
   message: string;
   created_at: string;
   read_at?: string | null;
+  crm_stage?: string;
+  viewing_requested_on?: string | null;
+  viewing_scheduled_on?: string | null;
+  viewing_scheduled_time?: string | null;
 };
 
 export const owner = "11111111-1111-4111-8111-111111111111";
@@ -19,9 +23,14 @@ export async function workspace(
   overrides: Partial<Property> = {},
   initialLeads: TestLead[] = [],
   isAdmin = false,
+  profileRole?: Profile["profile_role"],
 ) {
   const data = demoWorkspace();
-  let profile = { ...data.profile, id: owner };
+  let profile = {
+    ...data.profile,
+    id: owner,
+    profile_role: profileRole ?? data.profile.profile_role,
+  };
   let property: Property = {
     ...data.properties[1],
     id,
@@ -33,7 +42,7 @@ export async function workspace(
     ...overrides,
   };
   let deleted = false;
-  let leads = [...initialLeads];
+  let leads = initialLeads.map((lead) => ({ ...lead }));
   const removedPhotos: string[] = [];
   let uploads = 0;
   const expires = Math.floor(Date.now() / 1000) + 3600;
@@ -104,6 +113,29 @@ export async function workspace(
       }));
       return route.fulfill({ json: result });
     }
+    if (url.pathname === "/rest/v1/rpc/update_agent_inquiry") {
+      const { inquiry_id, new_stage, scheduled_day, scheduled_time } = route
+        .request()
+        .postDataJSON();
+      const lead = leads.find((item) => item.id === inquiry_id);
+      if (!lead || profile.profile_role !== "agent")
+        return route.fulfill({ status: 403, json: {} });
+      if (scheduled_day && scheduled_time) {
+        lead.crm_stage = "scheduled";
+        lead.viewing_scheduled_on = scheduled_day;
+        lead.viewing_scheduled_time = scheduled_time;
+      } else {
+        lead.crm_stage = new_stage;
+      }
+      return route.fulfill({
+        json: {
+          id: lead.id,
+          crm_stage: lead.crm_stage,
+          viewing_scheduled_on: lead.viewing_scheduled_on,
+          viewing_scheduled_time: lead.viewing_scheduled_time,
+        },
+      });
+    }
     if (url.pathname === "/rest/v1/rpc/mark_inquiries_read") {
       const ids = route.request().postDataJSON().inquiry_ids as string[];
       let changed = 0;
@@ -131,7 +163,10 @@ export async function workspace(
         leads = leads.filter((lead) => lead.id !== leadId);
         return route.fulfill({ json: { id: leadId } });
       }
-      return route.fulfill({ json: leads });
+      const offset = Number(url.searchParams.get("offset") || "0");
+      const end =
+        offset + Number(url.searchParams.get("limit") || leads.length);
+      return route.fulfill({ json: leads.slice(offset, end) });
     }
     if (url.pathname === "/rest/v1/properties") {
       if (route.request().method() === "POST") {

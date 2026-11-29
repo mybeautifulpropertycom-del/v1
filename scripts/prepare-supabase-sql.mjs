@@ -580,3 +580,17 @@ commit;
 select 'MBP_VIEWING_REQUEST_REMINDER_READY' as status;
 `,
 );
+
+const agentInquiriesCrm = await readFile(
+  new URL("202611290001_agent_inquiries_crm.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-agent-inquiries-crm.sql", import.meta.url),
+  `-- Existing installations with MBP_INQUIRY_EMAIL_SEQUENCE_READY. Run the whole file.
+begin;
+${agentInquiriesCrm.trim()}
+commit;
+select 'MBP_AGENT_INQUIRIES_CRM_READY' as status;
+`,
+);

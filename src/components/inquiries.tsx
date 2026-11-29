@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Inbox, Mail, Phone } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { safePhone } from "@/lib/model";
+import { AgentInquiries } from "./agent-inquiries";
 import { DeleteAction } from "./delete-action";
 import { useWorkspace } from "./workspace-provider";
 type Inquiry = {
@@ -17,6 +18,25 @@ type Inquiry = {
   read_at: string | null;
 };
 export function Inquiries() {
+  const { demo, profile } = useWorkspace();
+  const [unavailable, setUnavailable] = useState(false);
+  const onUnavailable = useCallback(() => setUnavailable(true), []);
+  if (profile.profile_role === "agent" && !demo) {
+    if (!unavailable) return <AgentInquiries onUnavailable={onUnavailable} />;
+    return (
+      <>
+        <p className="inline-notice">
+          Calendarul și CRM-ul devin disponibile după actualizarea bazei de
+          date.
+        </p>
+        <InquiryInbox />
+      </>
+    );
+  }
+  return <InquiryInbox />;
+}
+
+function InquiryInbox() {
   const { demo, profile, properties, notify, refreshUnread } = useWorkspace();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(!demo);
