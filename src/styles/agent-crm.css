@@ -693,6 +693,9 @@
   font: inherit;
   font-size: 16px;
 }
+.agent-lead-schedule-fields input:enabled {
+  cursor: pointer;
+}
 .agent-lead-schedule .button {
   justify-self: start;
 }

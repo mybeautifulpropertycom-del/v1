@@ -218,3 +218,41 @@ test("the agent inbox stays in sync with the calendar and the CRM", async ({
     }),
   ).toBeVisible();
 });
+
+test("clicking or tapping the date and time fields opens their native selectors", async ({
+  browser,
+}) => {
+  for (const touch of [false, true]) {
+    const page = await browser.newPage({
+      hasTouch: touch,
+      viewport: touch
+        ? { width: 390, height: 844 }
+        : { width: 1440, height: 940 },
+    });
+    try {
+      await page.addInitScript(() => {
+        HTMLInputElement.prototype.showPicker = function () {
+          document.documentElement.dataset.activeSchedulePicker = this.type;
+        };
+      });
+      await workspace(page, {}, [lead], false, "agent");
+      await page.goto(`/panou/mesaje?solicitare=${lead.id}`);
+      const dialog = page.getByRole("dialog", { name: lead.name });
+      for (const [label, type] of [
+        ["Data", "date"],
+        ["Ora", "time"],
+      ]) {
+        const input = dialog.getByLabel(label, { exact: true });
+        const options = { position: { x: 10, y: 20 } };
+        if (touch) await input.tap(options);
+        else await input.click(options);
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-active-schedule-picker",
+          type,
+        );
+      }
+    } finally {
+      await page.close();
+    }
+  }
+});

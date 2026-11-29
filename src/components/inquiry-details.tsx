@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -20,6 +20,16 @@ import { safePhone } from "@/lib/model";
 import { viewingDateLabel } from "@/lib/viewing-date";
 import { DeleteAction } from "./delete-action";
 import { trapDialogFocus } from "./website-dialog-focus";
+
+function openSchedulePicker(event: MouseEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  if (input.disabled) return;
+  try {
+    input.showPicker?.();
+  } catch {
+    // Some browsers restrict this method. Leave the native click behavior available.
+  }
+}
 
 export function InquiryDetails({
   lead,
@@ -165,6 +175,7 @@ export function InquiryDetails({
               Data
               <input
                 type="date"
+                onClick={openSchedulePicker}
                 required
                 min={today}
                 value={day}
@@ -176,6 +187,7 @@ export function InquiryDetails({
               Ora
               <input
                 type="time"
+                onClick={openSchedulePicker}
                 required
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
