@@ -31,6 +31,11 @@ test("the agent can schedule a viewing, move leads and reopen them after reload"
   await page.setViewportSize({ width: 1440, height: 940 });
   const state = await workspace(page, {}, [lead, contact], false, "agent");
   await page.goto("/panou/mesaje");
+  const tabs = page.getByRole("tablist", { name: "Mesaje și vizionări" });
+  await expect(tabs.getByRole("tab")).toHaveText(["Mesaje", "Calendar", "CRM"]);
+  const messages = tabs.getByRole("tab", { name: "Mesaje", exact: true });
+  await expect(messages).toHaveAttribute("aria-selected", "true");
+  await messages.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Calendar" })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -125,6 +130,9 @@ test("owners keep the existing inbox without agent tabs", async ({ page }) => {
   await expect(
     page.locator(".inquiry-card").getByText("Andrei Popescu", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Mesaje", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Calendar" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "CRM" })).toHaveCount(0);
 });
@@ -159,4 +167,54 @@ test("the agent can move a card on mobile and the board scrolls within the page"
       .getByRole("region", { name: "Vizionare programată", exact: true })
       .getByText("Andrei Popescu", { exact: true }),
   ).toHaveCount(1);
+});
+
+test("the agent inbox stays in sync with the calendar and the CRM", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await workspace(page, {}, [lead, contact], false, "agent");
+  await page.goto("/panou/mesaje");
+  const tabs = page.getByRole("tablist", { name: "Mesaje și vizionări" });
+  const messages = tabs.getByRole("tab", { name: "Mesaje", exact: true });
+  const crm = tabs.getByRole("tab", { name: "CRM", exact: true });
+  await expect(crm).toBeInViewport();
+  await expect(messages).toHaveAttribute("aria-selected", "true");
+  const message = page
+    .locator(".inquiry-card")
+    .filter({ has: page.getByRole("heading", { name: lead.name }) });
+  await expect(message).toContainText(lead.message);
+  await expect(message.getByRole("link", { name: lead.email })).toBeVisible();
+  await message
+    .getByRole("button", {
+      name: `Marchează mesajul de la ${lead.name} ca citit`,
+    })
+    .click();
+  await expect(message.locator(".lead-new-label")).toHaveCount(0);
+  await crm.click();
+  const crmCard = page.locator(".agent-crm-card").filter({
+    has: page.getByRole("button", {
+      name: `Deschide solicitarea de la ${lead.name}`,
+    }),
+  });
+  await expect(crmCard).toBeVisible();
+  await expect(crmCard.getByText("Nou", { exact: true })).toHaveCount(0);
+  await crm.press("ArrowRight");
+  await expect(messages).toHaveAttribute("aria-selected", "true");
+  page.once("dialog", (dialog) => dialog.accept());
+  await message
+    .getByRole("button", { name: `Șterge mesajul de la ${lead.name}` })
+    .click();
+  await expect(message).toHaveCount(0);
+  await tabs.getByRole("tab", { name: "Calendar" }).click();
+  await expect(
+    page.getByRole("region", { name: "Agenda zilei" }),
+  ).toContainText("Nicio cerere sau vizionare în această zi.");
+  await crm.click();
+  await expect(crmCard).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: `Deschide solicitarea de la ${contact.name}`,
+    }),
+  ).toBeVisible();
 });

@@ -1,22 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, Check, Inbox, Mail, Phone } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
-import { safePhone } from "@/lib/model";
+import type { Inquiry } from "@/lib/inquiry-crm";
 import { AgentInquiries } from "./agent-inquiries";
-import { DeleteAction } from "./delete-action";
+import { InquiryInboxList } from "./inquiry-inbox-list";
 import { useWorkspace } from "./workspace-provider";
-type Inquiry = {
-  id: string;
-  property_id: string | null;
-  name: string;
-  email: string;
-  phone: string;
-  message: string;
-  created_at: string;
-  read_at: string | null;
-};
 export function Inquiries() {
   const { demo, profile } = useWorkspace();
   const [unavailable, setUnavailable] = useState(false);
@@ -142,88 +130,15 @@ function InquiryInbox() {
         </p>
       ) : loading ? (
         <p className="inline-notice">Se încarcă mesajele…</p>
-      ) : inquiries.length ? (
-        <div className="inquiries-list">
-          {inquiries.map((item) => (
-            <article
-              className={`inquiry-card${!item.read_at ? " inquiry-unread" : ""}`}
-              key={item.id}
-            >
-              <div className="inquiry-card-head">
-                <div>
-                  <h3>{item.name}</h3>
-                  {!item.read_at && <span className="lead-new-label">Nou</span>}
-                  <small>
-                    {properties.find((p) => p.id === item.property_id)?.title ||
-                      (item.property_id
-                        ? "Solicitare despre proprietate"
-                        : "Proprietate ștearsă")}
-                  </small>
-                </div>
-                <small>
-                  {new Date(item.created_at).toLocaleString("ro-RO", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </small>
-              </div>
-              <p>{item.message}</p>
-              <div className="inquiry-card-links">
-                {!item.read_at && (
-                  <button
-                    type="button"
-                    className="lead-mark-read"
-                    disabled={marking !== null}
-                    onClick={() => void markRead(item.id)}
-                    aria-label={`Marchează mesajul de la ${item.name} ca citit`}
-                  >
-                    <Check size={14} />
-                    {marking === item.id
-                      ? "Se salvează…"
-                      : "Marchează ca citit"}
-                  </button>
-                )}
-                <a href={`mailto:${item.email}`}>
-                  <Mail size={14} />
-                  {item.email}
-                </a>
-                {item.phone && (
-                  <a href={`tel:${safePhone(item.phone)}`}>
-                    <Phone size={14} />
-                    {item.phone}
-                  </a>
-                )}
-                {item.property_id && (
-                  <Link href={`/panou/proprietati/${item.property_id}`}>
-                    Vezi proprietatea <ArrowUpRight size={14} />
-                  </Link>
-                )}
-                <DeleteAction
-                  label={`Șterge mesajul de la ${item.name}`}
-                  confirmation={`Ștergi mesajul de la ${item.name}? Datele de contact și mesajul vor fi eliminate definitiv. Acțiunea nu poate fi anulată.`}
-                  onDelete={() => deleteInquiry(item.id)}
-                />
-              </div>
-            </article>
-          ))}
-          <p className="form-intro">
-            Sunt afișate cele mai recente 100 de mesaje. Răspunsurile se deschid
-            în aplicația de e-mail sau telefon.
-          </p>
-        </div>
       ) : (
-        <div className="empty-state">
-          <Inbox size={37} />
-          <h3>Niciun mesaj. Deocamdată.</h3>
-          <p>
-            {demo
-              ? "Acestea sunt mesaje demonstrative. După conectarea Supabase, mesajele de pe site-urile publicate vor apărea aici."
-              : "Când cineva te contactează printr-un site publicat, mesajul apare aici."}
-          </p>
-          <Link className="button secondary" href="/panou">
-            Înapoi la proprietățile mele <ArrowUpRight size={16} />
-          </Link>
-        </div>
+        <InquiryInboxList
+          inquiries={inquiries}
+          titles={new Map(properties.map(({ id, title }) => [id, title]))}
+          busy={marking}
+          demo={demo}
+          onRead={markRead}
+          onDelete={deleteInquiry}
+        />
       )}
     </>
   );

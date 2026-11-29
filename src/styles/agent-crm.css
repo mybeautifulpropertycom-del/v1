@@ -716,6 +716,11 @@
   .agent-inquiries-toolbar {
     margin-bottom: 14px;
   }
+  .agent-inquiries-tabs button {
+    min-width: 0;
+    padding-inline: clamp(7px, 2.6vw, 14px);
+    gap: 6px;
+  }
   .agent-inquiries-search {
     width: 100%;
   }

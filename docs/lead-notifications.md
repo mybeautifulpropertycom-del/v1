@@ -28,7 +28,7 @@ The inbox action remains after the contact details and message, grouped with the
 
 ## Agent calendar and CRM
 
-Existing installations with the inquiry email sequence can enable the agent workspace by running [sql-editor-agent-inquiries-crm.sql](../supabase/sql-editor-agent-inquiries-crm.sql). Expect `MBP_AGENT_INQUIRIES_CRM_READY`. The CRM loads the agent's inquiry history. Viewing requests appear on their preferred dates, and saving the appointment moves the same lead to the scheduled stage. Times are in Europe/Bucharest. The agent contacts the client to confirm the time. Owner profiles use the standard inbox.
+Existing installations with the inquiry email sequence can enable the agent workspace by running [sql-editor-agent-inquiries-crm.sql](../supabase/sql-editor-agent-inquiries-crm.sql). Expect `MBP_AGENT_INQUIRIES_CRM_READY`. Agents can open Mesaje, Calendar, or CRM. The three tabs share the same inquiry history. Viewing requests appear on their preferred dates, and saving the appointment moves the same lead to the scheduled stage. Times are in Europe/Bucharest. The agent contacts the client to confirm the time. Owner profiles use the standard inbox.
 
 ## Delivery semantics and troubleshooting
 

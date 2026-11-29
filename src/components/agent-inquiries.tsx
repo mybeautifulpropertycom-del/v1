@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Columns3, Search } from "lucide-react";
+import { CalendarDays, Columns3, Inbox, Search } from "lucide-react";
 import {
   bucharestToday,
   inquiryPropertyTitle,
@@ -13,12 +13,14 @@ import { getSupabase } from "@/lib/supabase";
 import { InquiryBoard } from "./inquiry-board";
 import { InquiryCalendar } from "./inquiry-calendar";
 import { InquiryDetails } from "./inquiry-details";
+import { InquiryInboxList } from "./inquiry-inbox-list";
 import { useWorkspace } from "./workspace-provider";
 
 const fields =
   "id,property_id,name,email,phone,message,created_at,read_at,crm_stage,viewing_requested_on,viewing_scheduled_on,viewing_scheduled_time";
 const pageSize = 200;
 const tabs = [
+  { id: "messages", label: "Mesaje", Icon: Inbox },
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
   { id: "crm", label: "CRM", Icon: Columns3 },
 ] as const;
@@ -30,7 +32,7 @@ export function AgentInquiries({
 }) {
   const { profile, properties, notify, refreshUnread } = useWorkspace();
   const [leads, setLeads] = useState<AgentInquiry[]>([]);
-  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("calendar");
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("messages");
   const [selectedDay, setSelectedDay] = useState(bucharestToday);
   const [opened, setOpened] = useState<{
     id: string;
@@ -125,11 +127,11 @@ export function AgentInquiries({
     setOpened({ id: lead.id, scheduling });
   }
 
-  async function updateLead(lead: AgentInquiry, action: () => Promise<void>) {
+  async function updateLead(id: string, action: () => Promise<void>) {
     if (writing.current) return;
     writing.current = true;
     version.current++;
-    setBusy(lead.id);
+    setBusy(id);
     try {
       await action();
     } finally {
@@ -148,7 +150,7 @@ export function AgentInquiries({
     if (!db) return;
     if ("scheduled_day" in change) setScheduleError("");
     try {
-      await updateLead(lead, async () => {
+      await updateLead(lead.id, async () => {
         const { data, error } = await db.rpc("update_agent_inquiry", {
           inquiry_id: lead.id,
           ...change,
@@ -188,18 +190,18 @@ export function AgentInquiries({
     else void save(lead, { new_stage: stage });
   }
 
-  async function markRead(lead: AgentInquiry) {
+  async function markRead(id: string) {
     const db = getSupabase();
     if (!db) return;
     try {
-      await updateLead(lead, async () => {
+      await updateLead(id, async () => {
         const { error } = await db.rpc("mark_inquiries_read", {
-          inquiry_ids: [lead.id],
+          inquiry_ids: [id],
         });
         if (error) throw error;
         setLeads((items) =>
           items.map((item) =>
-            item.id === lead.id
+            item.id === id
               ? { ...item, read_at: new Date().toISOString() }
               : item,
           ),
@@ -211,20 +213,20 @@ export function AgentInquiries({
     }
   }
 
-  async function remove(lead: AgentInquiry) {
+  async function remove(id: string) {
     const db = getSupabase();
     if (!db) return;
-    await updateLead(lead, async () => {
+    await updateLead(id, async () => {
       const { data, error } = await db
         .from("inquiries")
         .delete()
-        .eq("id", lead.id)
+        .eq("id", id)
         .eq("owner_id", profile.id)
         .select("id")
         .single();
       if (error || !data)
         throw new Error("Mesajul nu a putut fi șters. Încearcă din nou.");
-      setLeads((items) => items.filter((item) => item.id !== lead.id));
+      setLeads((items) => items.filter((item) => item.id !== id));
       setOpened(null);
       await refreshUnread();
       notify("Mesajul a fost șters.");
@@ -248,14 +250,15 @@ export function AgentInquiries({
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
               return;
             e.preventDefault();
-            const next =
+            const index = tabs.findIndex(({ id }) => id === tab);
+            const nextIndex =
               e.key === "Home"
-                ? "calendar"
+                ? 0
                 : e.key === "End"
-                  ? "crm"
-                  : tab === "calendar"
-                    ? "crm"
-                    : "calendar";
+                  ? tabs.length - 1
+                  : (index + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) %
+                    tabs.length;
+            const next = tabs[nextIndex].id;
             setTab(next);
             e.currentTarget
               .querySelector<HTMLButtonElement>(`#agent-inquiry-${next}`)
@@ -305,6 +308,15 @@ export function AgentInquiries({
           <p className="inline-notice" role="status">
             Se încarcă solicitările…
           </p>
+        ) : tab === "messages" ? (
+          <InquiryInboxList
+            inquiries={leads}
+            titles={titles}
+            busy={busy}
+            agent
+            onRead={markRead}
+            onDelete={remove}
+          />
         ) : tab === "calendar" ? (
           <InquiryCalendar
             leads={leads}
@@ -335,8 +347,8 @@ export function AgentInquiries({
           onSave={(day, time) =>
             void save(current, { scheduled_day: day, scheduled_time: time })
           }
-          onRead={() => void markRead(current)}
-          onDelete={() => remove(current)}
+          onRead={() => void markRead(current.id)}
+          onDelete={() => remove(current.id)}
         />
       )}
     </div>

@@ -8,7 +8,7 @@ export const inquiryStages = [
 
 export type InquiryStage = (typeof inquiryStages)[number]["id"];
 
-export type AgentInquiry = {
+export type Inquiry = {
   id: string;
   property_id: string | null;
   name: string;
@@ -17,6 +17,9 @@ export type AgentInquiry = {
   message: string;
   created_at: string;
   read_at: string | null;
+};
+
+export type AgentInquiry = Inquiry & {
   crm_stage: InquiryStage;
   viewing_requested_on: string | null;
   viewing_scheduled_on: string | null;
@@ -76,7 +79,7 @@ export function calendarDays(month: string) {
 }
 
 export function inquiryPropertyTitle(
-  lead: AgentInquiry,
+  lead: Pick<Inquiry, "property_id">,
   titles: Map<string, string>,
 ) {
   return lead.property_id
