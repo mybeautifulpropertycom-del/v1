@@ -228,6 +228,7 @@ test("clicking or tapping the date and time fields opens their native selectors"
   for (const touch of [false, true]) {
     const page = await browser.newPage({
       hasTouch: touch,
+      locale: "en-US",
       viewport: touch
         ? { width: 390, height: 844 }
         : { width: 1440, height: 940 },
@@ -241,6 +242,12 @@ test("clicking or tapping the date and time fields opens their native selectors"
       await workspace(page, {}, [lead], false, "agent");
       await page.goto(`/panou/mesaje?solicitare=${lead.id}`);
       const dialog = page.getByRole("dialog", { name: lead.name });
+      const dateInput = dialog.getByLabel("Data", { exact: true });
+      const year = Number(today.slice(0, 4)) + 1;
+      await dateInput.fill(`${year}-12-31`);
+      await expect(
+        dialog.getByText(`31/12/${year}`, { exact: true }),
+      ).toBeVisible();
       for (const [label, type] of [
         ["Data", "date"],
         ["Ora", "time"],
@@ -254,6 +261,11 @@ test("clicking or tapping the date and time fields opens their native selectors"
           type,
         );
       }
+      await dateInput.press("Enter");
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-active-schedule-picker",
+        "date",
+      );
     } finally {
       await page.close();
     }

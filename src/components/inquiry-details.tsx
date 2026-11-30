@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -20,13 +20,14 @@ import { safePhone } from "@/lib/model";
 import { viewingDateLabel } from "@/lib/viewing-date";
 import { trapDialogFocus } from "./website-dialog-focus";
 
-function openSchedulePicker(event: MouseEvent<HTMLInputElement>) {
-  const input = event.currentTarget;
-  if (input.disabled) return;
+function openSchedulePicker(input: HTMLInputElement) {
+  if (input.disabled || typeof input.showPicker !== "function") return false;
   try {
-    input.showPicker?.();
+    input.showPicker();
+    return true;
   } catch {
     // Some browsers restrict this method. Leave the native click behavior available.
+    return false;
   }
 }
 
@@ -50,6 +51,7 @@ export function InquiryDetails({
   onRead: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const dateInputId = useId();
   const request = inquiryRequest(lead);
   const today = bucharestToday();
   const [day, setDay] = useState(
@@ -169,23 +171,37 @@ export function InquiryDetails({
             </p>
           )}
           <div className="agent-lead-schedule-fields">
-            <label>
-              Data
-              <input
-                type="date"
-                onClick={openSchedulePicker}
-                required
-                min={today}
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-                disabled={busy}
-              />
-            </label>
+            <div className="agent-lead-date-field">
+              <label htmlFor={dateInputId}>Data</label>
+              <span className="agent-lead-date">
+                <span aria-hidden="true">
+                  {day ? day.split("-").reverse().join("/") : "ZZ/LL/AAAA"}
+                </span>
+                <CalendarDays size={15} aria-hidden="true" />
+                <input
+                  id={dateInputId}
+                  type="date"
+                  required
+                  min={today}
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                  onClick={(e) => openSchedulePicker(e.currentTarget)}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.key === "Enter" || e.key === " ") &&
+                      openSchedulePicker(e.currentTarget)
+                    )
+                      e.preventDefault();
+                  }}
+                  disabled={busy}
+                />
+              </span>
+            </div>
             <label>
               Ora
               <input
                 type="time"
-                onClick={openSchedulePicker}
+                onClick={(e) => openSchedulePicker(e.currentTarget)}
                 required
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
