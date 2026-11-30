@@ -914,8 +914,8 @@
   padding: 35px;
   border-radius: 2px;
   box-shadow:
-    0 2px 6px #292e2908,
-    0 8px 20px -8px #292e291c;
+    0 0 6px #292e2908,
+    0 0 18px #292e2914;
   align-self: start;
 }
 .atelier-contact .landing-inquiry h3 {
