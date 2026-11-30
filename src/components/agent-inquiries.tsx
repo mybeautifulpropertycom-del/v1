@@ -5,6 +5,7 @@ import { CalendarDays, Columns3, Inbox, Search } from "lucide-react";
 import {
   bucharestToday,
   inquiryPropertyTitle,
+  inquiryRequest,
   inquiryStages,
   type AgentInquiry,
   type InquiryStage,
@@ -355,6 +356,22 @@ export function AgentInquiries({
             agent
             onRead={markRead}
             onDelete={remove}
+            renderAction={(lead) =>
+              !lead.crm_removed_at &&
+              !lead.viewing_scheduled_on &&
+              !inquiryRequest(lead).date && (
+                <button
+                  type="button"
+                  className="lead-schedule-action"
+                  disabled={busy !== null}
+                  onClick={() => open(lead, true)}
+                  aria-label={`Adaugă în calendar solicitarea de la ${lead.name}`}
+                >
+                  <CalendarDays size={14} aria-hidden="true" />
+                  Adaugă în calendar
+                </button>
+              )
+            }
           />
         ) : tab === "calendar" ? (
           <InquiryCalendar

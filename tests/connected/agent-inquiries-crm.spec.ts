@@ -125,7 +125,7 @@ test("the agent can schedule a viewing, move leads and reopen them after reload"
 });
 
 test("owners keep the existing inbox without agent tabs", async ({ page }) => {
-  await workspace(page, {}, [lead], false, "owner");
+  await workspace(page, {}, [lead, contact], false, "owner");
   await page.goto("/panou/mesaje");
   await expect(
     page.locator(".inquiry-card").getByText("Andrei Popescu", { exact: true }),
@@ -135,6 +135,9 @@ test("owners keep the existing inbox without agent tabs", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Calendar" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "CRM" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Adaugă în calendar/ }),
+  ).toHaveCount(0);
 });
 
 test("the agent can move a card on mobile and the board scrolls within the page", async ({
@@ -324,4 +327,45 @@ test("the example client appears in all three agent tabs and can only be removed
   await expect(page.locator(".inquiry-card")).toContainText("Client Test");
   await page.getByRole("tab", { name: "CRM" }).click();
   await expect(card).toHaveCount(0);
+});
+
+test("the agent can schedule a contact-form lead directly from the inbox", async ({
+  page,
+}) => {
+  await workspace(page, {}, [contact, lead], false, "agent");
+  await page.goto("/panou/mesaje");
+  const tabs = page.getByRole("tablist", { name: "Mesaje și vizionări" });
+  await expect(tabs.getByRole("tab")).toHaveText(["Mesaje", "Calendar", "CRM"]);
+
+  const add = page.getByRole("button", {
+    name: `Adaugă în calendar solicitarea de la ${contact.name}`,
+  });
+  await expect(
+    page.getByRole("button", {
+      name: `Adaugă în calendar solicitarea de la ${lead.name}`,
+    }),
+  ).toHaveCount(0);
+  await add.click();
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const date = tomorrow.toISOString().slice(0, 10);
+  const dialog = page.getByRole("dialog", { name: contact.name });
+  await dialog.getByLabel("Data", { exact: true }).fill(date);
+  await dialog.getByLabel("Ora", { exact: true }).fill("16:45");
+  await dialog.getByRole("button", { name: /Salvează programarea/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(add).toHaveCount(0);
+
+  await tabs.getByRole("tab", { name: "Calendar" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Agenda zilei" })
+      .getByRole("button", { name: /16:45 Ioana Marin/ }),
+  ).toBeVisible();
+  await tabs.getByRole("tab", { name: "CRM" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Vizionare programată", exact: true })
+      .getByText(contact.name, { exact: true }),
+  ).toBeVisible();
 });

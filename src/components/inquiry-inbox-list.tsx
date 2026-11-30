@@ -1,10 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowUpRight, Check, Inbox, Mail, Phone } from "lucide-react";
 import { inquiryPropertyTitle, type Inquiry } from "@/lib/inquiry-crm";
 import { safePhone } from "@/lib/model";
 import { DeleteAction } from "./delete-action";
 
-export function InquiryInboxList({
+export function InquiryInboxList<T extends Inquiry>({
   inquiries,
   titles,
   busy,
@@ -12,14 +13,16 @@ export function InquiryInboxList({
   agent = false,
   onRead,
   onDelete,
+  renderAction,
 }: {
-  inquiries: Inquiry[];
+  inquiries: T[];
   titles: Map<string, string>;
   busy: string | null;
   demo?: boolean;
   agent?: boolean;
   onRead: (id: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  renderAction?: (inquiry: T) => ReactNode;
 }) {
   return inquiries.length ? (
     <div className="inquiries-list">
@@ -70,6 +73,7 @@ export function InquiryInboxList({
                 {item.phone}
               </a>
             )}
+            {renderAction?.(item)}
             {item.property_id && (
               <Link href={`/panou/proprietati/${item.property_id}`}>
                 Vezi proprietatea <ArrowUpRight size={14} />
