@@ -1,9 +1,8 @@
 import {
+  ArrowUpRight,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock3,
-  ArrowUpRight,
 } from "lucide-react";
 import {
   appointmentTime,
@@ -69,12 +68,7 @@ export function InquiryCalendar({
         aria-label="Calendarul vizionărilor"
       >
         <div className="agent-calendar-heading">
-          <div>
-            <p className="agent-calendar-zone">
-              <Clock3 size={13} /> Ora României
-            </p>
-            <h2>{monthLabel.format(new Date(`${month}T12:00:00Z`))}</h2>
-          </div>
+          <h2>{monthLabel.format(new Date(`${month}T12:00:00Z`))}</h2>
           <div className="agent-calendar-navigation">
             <button
               type="button"

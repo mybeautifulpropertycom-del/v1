@@ -108,7 +108,7 @@
   margin-bottom: 20px;
 }
 .agent-calendar-heading h2 {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: clamp(21px, 2vw, 29px);
   line-height: 1.15;
   font-weight: 650;
@@ -116,13 +116,6 @@
 }
 .agent-calendar-heading h2::first-letter {
   text-transform: uppercase;
-}
-.agent-calendar-zone {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--crm-muted);
-  font-size: 12px;
 }
 .agent-calendar-navigation {
   display: flex;
@@ -173,7 +166,7 @@
   border-radius: 7px;
   background: #fbfcf9;
   color: var(--crm-ink);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
 }
 .agent-calendar-day[data-neighbour="true"] {
@@ -759,7 +752,7 @@
   .agent-calendar-day {
     min-height: 43px;
     padding: 4px;
-    font-size: 12px;
+    font-size: 11px;
   }
   .agent-calendar-day[aria-current="date"] .agent-calendar-day-number {
     width: 19px;
