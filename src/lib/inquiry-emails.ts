@@ -53,7 +53,6 @@ type InquiryEmailJob = {
   recipient: string;
   preferred_date: string | null;
   consented_at: string | null;
-  cancel_token: string | null;
   sequence_step: "confirmation" | "followup";
   status: string;
   details: { property: Listing; contact: Contact };
@@ -72,11 +71,7 @@ const normalizedAddress = (value: string) =>
 export function inquiryEmailPayload(
   job: Pick<
     InquiryEmailJob,
-    | "recipient"
-    | "preferred_date"
-    | "cancel_token"
-    | "sequence_step"
-    | "details"
+    "recipient" | "preferred_date" | "sequence_step" | "details"
   >,
   siteOrigin: string,
   senderEmail = PLATFORM_CONTACT_EMAIL,
@@ -95,7 +90,7 @@ export function inquiryEmailPayload(
   const title = property.title.trim() || propertyTypeLabel(property.type);
   const subject = (
     followup
-      ? `Detalii despre cererea ta de vizionare pentru ${title}`
+      ? `Detalii despre ${viewing ? "cererea ta de vizionare" : "mesajul tău"} pentru ${title}`
       : viewing
         ? "Am primit cererea de vizionare"
         : "Am primit mesajul dumneavoastră"
@@ -109,8 +104,12 @@ export function inquiryEmailPayload(
     ? "Veți fi contactat pentru confirmarea orei și a disponibilității."
     : "Persoana de contact poate răspunde folosind datele pe care le-ați lăsat.";
   const propertyReference = address ? `de la adresa ${address}` : `„${title}”`;
+  const request = viewing ? "cererii de vizionare" : "mesajului transmis";
+  const nextStep = viewing
+    ? "Pentru a discuta ora și disponibilitatea, puteți lua legătura cu persoana de contact."
+    : "Dacă aveți întrebări despre mesajul trimis, puteți răspunde la acest email sau folosi datele de contact de mai jos.";
   const intro = followup
-    ? `Revenim cu detaliile cererii de vizionare pentru proprietatea ${propertyReference}. Pentru a discuta ora și disponibilitatea, puteți lua legătura cu persoana de contact.`
+    ? `Revenim cu detaliile ${request} pentru proprietatea ${propertyReference}. ${nextStep}`
     : `${receipt} pentru proprietatea ${propertyReference}. ${reply}`;
   const extra = propertyExtraDetail(property);
   const facts: [string, string][] = [
@@ -157,13 +156,6 @@ export function inquiryEmailPayload(
     ? viewingDateLabel(job.preferred_date)
     : "";
   const url = new URL(publicPath(property), siteOrigin).href;
-  const cancelUrl =
-    job.cancel_token && !followup
-      ? new URL(
-          `/api/inquiries/opreste-email?cod=${job.cancel_token}`,
-          siteOrigin,
-        ).href
-      : "";
   const text = [
     "Bună ziua,",
     intro,
@@ -181,7 +173,6 @@ export function inquiryEmailPayload(
     [contactTitle, ...contactRows].join("\n"),
     !followup && `Vezi proprietatea: ${url}`,
     "Vă mulțumim!",
-    cancelUrl && `Oprește mesajul de reamintire pentru vizionare: ${cancelUrl}`,
     PLATFORM_NAME,
   ]
     .filter(Boolean)
@@ -206,7 +197,6 @@ export function inquiryEmailPayload(
     <p>${contactRows.map(escapeHtml).join("<br>")}</p>
     ${followup ? "" : `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#253c30;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px">Vezi proprietatea</a></p>`}
     <p>Vă mulțumim!</p>
-    ${cancelUrl ? `<p style="font-size:13px"><a href="${escapeHtml(cancelUrl)}" style="color:#253c30">Oprește mesajul de reamintire pentru vizionare</a></p>` : ""}
     </div>`;
   return {
     from: `${PLATFORM_NAME} <${senderEmail}>`,
@@ -234,10 +224,7 @@ export async function runInquiryEmailWorker(
   const jobs = (data || []) as InquiryEmailJob[];
   const results = await Promise.all(
     jobs.map(async (job) => {
-      if (
-        job.sequence_step === "followup" &&
-        (job.consented_at || !job.preferred_date)
-      ) {
+      if (job.sequence_step === "followup" && job.consented_at) {
         // Do not deliver frozen promotional emails left in the queue during rollout.
         const skipped = await db.rpc("finish_inquiry_email", {
           job_id: job.inquiry_id,

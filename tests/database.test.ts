@@ -3251,3 +3251,135 @@ test("test clients are created only once on first publication and lost CRM remov
     await database.close();
   }
 });
+
+test("the automatic follow-up installer schedules both form types and reuses the site's email worker", async () => {
+  const database = await createTestDatabase();
+  try {
+    const readSql = (path: string) =>
+      readFile(new URL(`../supabase/${path}`, import.meta.url), "utf8");
+    const setup = await readSql("sql-editor-setup.sql");
+    const upgrade = await readSql(
+      "migrations/202612010001_automatic_inquiry_followup.sql",
+    );
+    await database.exec(setup.replace(upgrade.trim(), ""));
+    const installer = await readSql(
+      "sql-editor-automatic-inquiry-followup.sql",
+    );
+    const ready = {
+      status: "MBP_AUTOMATIC_INQUIRY_FOLLOWUP_READY",
+      worker_programat: false,
+    };
+    assert.deepEqual((await database.exec(installer)).at(-1)?.rows[0], ready);
+
+    await database.exec(`
+      create schema cron;
+      create schema vault;
+      create schema net;
+      create table vault.secrets(name text primary key);
+      insert into vault.secrets values ('mbp_higgsfield_site'),('mbp_higgsfield_worker');
+      create table cron.job(jobid bigint generated always as identity, jobname text unique, schedule text, command text, active boolean default false);
+      create function cron.schedule(text,text,text) returns bigint language sql as $$
+        insert into cron.job(jobname,schedule,command) values($1,$2,$3)
+        on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command
+        returning jobid;
+      $$;
+      create function cron.alter_job(bigint, active boolean) returns void language sql as $$
+        update cron.job set active=$2 where jobid=$1;
+      $$;
+      create function net.http_post(text,jsonb,jsonb,jsonb,integer) returns bigint language sql as $$ select 1::bigint $$;
+    `);
+    for (let i = 0; i < 2; i += 1)
+      assert.deepEqual((await database.exec(installer)).at(-1)?.rows[0], {
+        ...ready,
+        worker_programat: true,
+      });
+    const cron = (
+      await database.query<{
+        schedule: string;
+        active: boolean;
+        command: string;
+      }>("select schedule,active,command from cron.job")
+    ).rows;
+    assert.equal(cron.length, 1);
+    assert.equal(cron[0].schedule, "* * * * *");
+    assert.equal(cron[0].active, true);
+    assert.match(cron[0].command, /\/api\/notifications\/worker/);
+
+    await database.query(
+      "insert into auth.users(id,email) values($1,'followup-owner@example.com')",
+      [agentA],
+    );
+    await database.query(
+      "update profiles set name='Contact Public',phone='+40 700 000 000' where id=$1",
+      [agentA],
+    );
+    await database.query(
+      `insert into properties(owner_id,slug,title,description,location,price,area,images,status)
+      values($1,'automatic-followup-home','Proprietatea de test','O descriere suficient de lungă pentru publicare.',
+      'Strada Traian 15, București',120000,60,array['https://example.com/cover.jpg'],'published')`,
+      [agentA],
+    );
+    await database.exec("set role anon");
+    const submit = async (email: string, viewing: boolean) =>
+      (
+        await database.query<{ result: string }>(
+          `select submit_property_inquiry_with_automatic_followup(
+        'automatic-followup-home','Nume Client',$1,'0712345678','Aș dori câteva detalii',
+        case when $2 then timezone('Europe/Bucharest',now())::date + 1 end) result`,
+          [email, viewing],
+        )
+      ).rows[0].result;
+    assert.equal(await submit("contact@example.com", false), "received");
+    assert.equal(await submit("viewer@example.com", true), "received");
+    await database.exec("reset role; set role service_role");
+    type Job = {
+      inquiry_id: string;
+      lease_token: string;
+      sequence_step: string;
+      preferred_date: unknown;
+      recipient: string;
+      consented_at: unknown;
+    };
+    const claim = async () =>
+      (await database.query<Job>("select * from claim_inquiry_emails(5)")).rows;
+    const finish = async (job: Job) =>
+      (
+        await database.query<{ ok: boolean }>(
+          "select finish_inquiry_email($1,$2,'test-resend-id',null,true) ok",
+          [job.inquiry_id, job.lease_token],
+        )
+      ).rows[0].ok;
+    const confirms = await claim();
+    assert.equal(confirms.length, 2);
+    for (const job of confirms) {
+      assert.equal(job.sequence_step, "confirmation");
+      assert.equal(job.consented_at, null);
+      assert.equal(await finish(job), true);
+    }
+    assert.equal((await claim()).length, 0);
+    const scheduled = (
+      await database.query<{ delay: number }>(
+        "select extract(epoch from available_at-confirmed_at)::int delay from inquiry_email_sequences where sequence_step='followup' and status='pending'",
+      )
+    ).rows;
+    assert.deepEqual(scheduled, [{ delay: 57600 }, { delay: 57600 }]);
+    await database.exec(
+      "update inquiry_email_sequences set available_at=now()-interval '1 minute'",
+    );
+    const due = await claim();
+    assert.equal(due.length, 2);
+    assert.ok(due.every((job) => job.sequence_step === "followup"));
+    assert.equal(
+      due.find((job) => job.recipient === "contact@example.com")
+        ?.preferred_date,
+      null,
+    );
+    assert.ok(
+      due.find((job) => job.recipient === "viewer@example.com")?.preferred_date,
+    );
+    for (const job of due) assert.equal(await finish(job), true);
+    assert.equal((await claim()).length, 0);
+  } finally {
+    await database.close();
+  }
+});

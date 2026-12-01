@@ -16,7 +16,6 @@ const env = {
 const job = {
   inquiry_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   lease_token: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-  cancel_token: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   recipient: "buyer@example.com",
   sequence_step: "confirmation" as const,
   preferred_date: "2027-02-01",
@@ -70,13 +69,9 @@ test("buyer confirmation uses a viewing or contact subject and lists all verifie
   assert.ok(confirmation.html.includes("&lt;test&gt;"));
   assert.ok(!confirmation.html.includes("<test>"));
   assert.ok(confirmation.text.includes(`${site}/strada-traian-15`));
-  assert.ok(
-    confirmation.text.includes(`opreste-email?cod=${job.cancel_token}`),
-  );
-  const contact = inquiryEmailPayload(
-    { ...job, preferred_date: null, cancel_token: null },
-    site,
-  );
+  assert.doesNotMatch(confirmation.text, /opreste-email|reamintire/);
+  assert.doesNotMatch(confirmation.html, /opreste-email|reamintire/);
+  const contact = inquiryEmailPayload({ ...job, preferred_date: null }, site);
   assert.equal(contact.subject, "Am primit mesajul dumneavoastră");
   assert.ok(!contact.text.includes("opreste-email"));
   assert.ok(!contact.text.includes("Data preferată"));
@@ -109,6 +104,23 @@ test("the viewing reminder includes the requested date and public contact detail
   );
 });
 
+test("the contact form follow-up refers to the submitted message and its property", () => {
+  const followup = inquiryEmailPayload(
+    { ...job, sequence_step: "followup", preferred_date: null },
+    site,
+  );
+  assert.equal(
+    followup.subject,
+    "Detalii despre mesajul tău pentru Apartamentul din Traian <test>",
+  );
+  assert.match(followup.text, /mesajului transmis/);
+  assert.match(followup.text, /public@example.com/);
+  assert.doesNotMatch(
+    followup.text,
+    /vizionare|opreste-email|reamintire|De ce să/,
+  );
+});
+
 test("inquiry delivery uses one frozen Resend payload and a distinct key for each stage", async () => {
   let step: "confirmation" | "followup" = "confirmation";
   let stored: LeadEmailPayload | null = null;
@@ -118,7 +130,12 @@ test("inquiry delivery uses one frozen Resend payload and a distinct key for eac
     const url = String(input);
     if (url.includes("/rpc/claim_inquiry_emails"))
       return Response.json([
-        { ...job, sequence_step: step, email_payload: stored },
+        {
+          ...job,
+          preferred_date: null,
+          sequence_step: step,
+          email_payload: stored,
+        },
       ]);
     if (url.includes("/inquiry_email_sequences?")) {
       stored = JSON.parse(String(init?.body)).email_payload;

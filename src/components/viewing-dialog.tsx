@@ -260,8 +260,6 @@ export function ViewingDialog({
               <br />
               Datele tale vor fi folosite de {agentName || "agent"} pentru a te
               contacta în legătură cu această proprietate.
-              {!preview &&
-                " Vei primi pe email confirmarea cererii și o reamintire pentru vizionare."}
             </p>
           </div>
           <fieldset className="viewing-calendar" disabled={busy || sent}>

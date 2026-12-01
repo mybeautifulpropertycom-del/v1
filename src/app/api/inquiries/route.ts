@@ -33,9 +33,14 @@ export async function POST(request: Request) {
     };
     const viewing = { ...inquiry, viewing_date: result.value.preferredDate };
     let submission = await supabase.rpc(
-      "submit_property_inquiry_with_viewing_reminder",
+      "submit_property_inquiry_with_automatic_followup",
       viewing,
     );
+    if (submission.error?.code === "PGRST202")
+      submission = await supabase.rpc(
+        "submit_property_inquiry_with_viewing_reminder",
+        viewing,
+      );
     // Older databases can still save the inquiry and send its confirmation.
     if (submission.error?.code === "PGRST202")
       submission = await supabase.rpc(

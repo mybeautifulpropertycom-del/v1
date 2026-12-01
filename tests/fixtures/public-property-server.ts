@@ -23,8 +23,10 @@ globalThis.fetch = async (input, init) => {
       ? await input.clone().json()
       : {};
   if (
-    url.pathname ===
-    "/rest/v1/rpc/submit_property_inquiry_with_viewing_reminder"
+    [
+      "/rest/v1/rpc/submit_property_inquiry_with_automatic_followup",
+      "/rest/v1/rpc/submit_property_inquiry_with_viewing_reminder",
+    ].includes(url.pathname)
   ) {
     if (
       ["legacy-inquiry", "confirmation-only-inquiry"].includes(

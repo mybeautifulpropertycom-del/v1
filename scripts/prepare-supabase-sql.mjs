@@ -608,3 +608,42 @@ commit;
 select 'MBP_TEST_CLIENT_AND_CRM_REMOVAL_READY' as status;
 `,
 );
+
+const automaticInquiryFollowup = await readFile(
+  new URL("202612010001_automatic_inquiry_followup.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-automatic-inquiry-followup.sql", import.meta.url),
+  `-- Existing installations with MBP_INQUIRY_EMAIL_SEQUENCE_READY. Run the whole file.
+begin;
+${automaticInquiryFollowup.trim()}
+
+-- Reuse the production scheduler and the credentials already in Supabase Vault.
+create or replace function pg_temp.ensure_inquiry_email_scheduler() returns boolean
+language plpgsql as $$
+declare scheduled_job bigint;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.secrets') is null
+    or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return false;
+  end if;
+  if not exists(select 1 from vault.secrets where name='mbp_higgsfield_site')
+    or not exists(select 1 from vault.secrets where name='mbp_higgsfield_worker') then
+    return false;
+  end if;
+  scheduled_job := cron.schedule('mbp-lead-email-worker','* * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_site') || '/api/notifications/worker',
+      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_worker')),
+      body := '{}'::jsonb, timeout_milliseconds := 60000
+    );
+  $job$);
+  perform cron.alter_job(scheduled_job, active := true);
+  return true;
+end;
+$$;
+commit;
+select 'MBP_AUTOMATIC_INQUIRY_FOLLOWUP_READY' as status, pg_temp.ensure_inquiry_email_scheduler() as worker_programat;
+`,
+);

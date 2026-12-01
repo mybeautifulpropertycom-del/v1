@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       return Response.json({ error: "Unauthorized." }, { status: 401 });
     const result = await runInquiryEmailWorkers();
     return Response.json(result, {
-      status: result.configured ? 200 : 503,
+      status: result.configured && result.inquiry?.configured ? 200 : 503,
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

@@ -84,6 +84,9 @@ test("a mobile viewing request includes the selected date without an email check
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await expect(dialog.getByText(/Vei primi pe email|reamintire/)).toHaveCount(
+    0,
+  );
   await dialog.locator('input[name="name"]').fill("Alex Ionescu");
   await dialog.locator('input[name="email"]').fill("contact@example.com");
   await dialog.locator('input[name="phone"]').fill("0712345678");
