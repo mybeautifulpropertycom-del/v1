@@ -162,29 +162,27 @@ test("every Schedule a tour CTA opens the calendar and sample requests never sen
   expect(submissions).toBe(0);
 });
 
-test("Heritage keeps the gallery in Details and opens the selected photograph", async ({
+test("Heritage restores the full gallery alongside the Details carousel", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
-  await expect(
-    page.getByRole("heading", { name: /Descoperă proprietatea/ }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /Toate fotografiile|Prime impresii/ }),
-  ).toHaveCount(0);
   await page
     .locator(".heritage-nav")
     .getByRole("link", { name: "Galerie Foto" })
     .click();
   await expect(page).toHaveURL(/#gallery$/);
-  const gallery = page.locator("#details #gallery");
-  const thumbnails = gallery.getByRole("group", { name: "Miniaturi" });
-  await expect(thumbnails.getByRole("button")).toHaveCount(40);
-  await thumbnails
-    .getByRole("button", { name: "Afișează fotografia 3", exact: true })
-    .click();
+  const gallery = page.locator("main > #gallery");
+  await expect(gallery.getByRole("heading")).toContainText(
+    "Descoperă proprietatea.",
+  );
+  await expect(gallery.locator("figure")).toHaveCount(40);
+  await gallery.getByRole("button", { name: "Prime impresii" }).click();
+  await expect(gallery.locator("figure")).toHaveCount(3);
   await gallery
-    .getByRole("button", { name: "Deschide galeria foto a proprietății" })
+    .getByRole("button", {
+      name: "Mărește fotografia proprietății 3",
+      exact: true,
+    })
     .click();
   const dialog = page.getByRole("dialog", {
     name: "Galeria foto a proprietății",
@@ -199,6 +197,14 @@ test("Heritage keeps the gallery in Details and opens the selected photograph", 
     /fotografia 4$/,
   );
   await page.keyboard.press("Escape");
+  await gallery.getByRole("button", { name: "Toate fotografiile" }).click();
+  await expect(gallery.locator("figure")).toHaveCount(40);
+  await expect(
+    page
+      .locator("#details")
+      .getByRole("group", { name: "Miniaturi" })
+      .getByRole("button"),
+  ).toHaveCount(40);
   const ids = await page
     .locator("main > section[id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));

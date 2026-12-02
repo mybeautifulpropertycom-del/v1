@@ -369,6 +369,20 @@
   text-wrap: balance;
   text-align: left;
 }
+.heritage-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 45px;
+  margin-bottom: 52px;
+}
+.heritage-section-heading > p {
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--heritage-muted);
+  max-width: 240px;
+  flex-shrink: 0;
+}
 .heritage-story-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -457,6 +471,92 @@
   margin: 24px 0 16px;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.heritage-gallery {
+  padding-top: clamp(52px, 6vw, 88px);
+}
+.heritage-gallery .heritage-section-heading {
+  margin-bottom: 26px;
+}
+.heritage-gallery-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+.heritage-gallery-tools > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heritage-gallery-tools button {
+  background: transparent;
+  border: 1px solid var(--heritage-line);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 9px;
+  color: #657359;
+}
+.heritage-gallery-tools button[aria-pressed="true"] {
+  background: #304b38;
+  border-color: #304b38;
+  color: #f5f6e9;
+}
+.heritage-photo-grid {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.heritage-photo-grid figure {
+  margin: 0;
+  min-width: 0;
+}
+.heritage-photo-grid figure:nth-child(even) {
+  padding-top: 26px;
+}
+.heritage-photo-grid figure:nth-child(4n + 3) {
+  padding-right: 25px;
+}
+.heritage-photo-grid figure > button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.23;
+  border: 5px solid #fafaf2;
+  background: #e2e6d7;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.heritage-photo-grid figure:nth-child(3n + 1) > button {
+  aspect-ratio: 1.37;
+}
+.heritage-photo-grid img {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.4s;
+}
+.heritage-photo-grid button:hover img {
+  transform: scale(1.035);
+}
+.heritage-photo-grid button > span {
+  position: absolute;
+  right: 13px;
+  bottom: 13px;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  background: #f6f7e8ee;
+  color: #3e5535;
+  border-radius: 50%;
+}
+.heritage-gallery-empty {
+  padding: 100px 25px;
+  text-align: center;
+  background: #e8ebdc;
+  color: #788369;
 }
 .heritage-details {
   display: grid;
@@ -699,6 +799,9 @@
 }
 .heritage-film {
   padding-bottom: 65px;
+}
+.heritage-gallery.heritage-section {
+  padding-bottom: 28px;
 }
 .heritage-details + .heritage-film {
   padding-top: 32px;
@@ -1051,6 +1154,13 @@
     padding-inline: 16px;
     gap: 12px;
   }
+  .heritage-section-heading {
+    gap: 30px;
+  }
+  .heritage-section-heading > p {
+    font-size: 10px;
+    max-width: 190px;
+  }
   .heritage-story-layout {
     column-gap: 7%;
   }
@@ -1071,6 +1181,9 @@
   }
   .heritage-section {
     padding-block: 60px;
+  }
+  .heritage-gallery {
+    padding-top: 48px;
   }
   .heritage-story > .heritage-section-label {
     margin-bottom: 12px;
@@ -1198,9 +1311,18 @@
   .heritage-section-label > span:first-child {
     font-size: 8px;
   }
+  .heritage-section-heading {
+    display: block;
+    margin-bottom: 40px;
+  }
   .heritage-website h2 {
     font-size: clamp(26px, 6.4vw, 34px);
     letter-spacing: -0.03em;
+  }
+  .heritage-section-heading > p {
+    max-width: none;
+    margin-top: 21px;
+    font-size: 11px;
   }
   .heritage-story-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1220,6 +1342,34 @@
   }
   .heritage-story-text > p {
     font-size: 12px;
+  }
+  .heritage-gallery-tools {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .heritage-gallery-tools button {
+    font-size: 8px;
+    padding: 7px 11px;
+  }
+  .heritage-photo-grid {
+    gap: 25px 13px;
+  }
+  .heritage-photo-grid figure:nth-child(even) {
+    padding-top: 22px;
+  }
+  .heritage-photo-grid figure:nth-child(4n + 3) {
+    padding-right: 0;
+  }
+  .heritage-photo-grid figure > button,
+  .heritage-photo-grid figure:nth-child(3n + 1) > button {
+    aspect-ratio: 0.82;
+    border-width: 3px;
+  }
+  .heritage-photo-grid button > span {
+    width: 24px;
+    height: 24px;
+    right: 7px;
+    bottom: 8px;
   }
   .heritage-details {
     grid-template-columns: minmax(0, 1fr);

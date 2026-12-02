@@ -23,11 +23,13 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   await page.goto(`/previzualizare/${id}`);
   await expect(
     page.locator(
-      ".heritage-story > .heritage-section-heading, .heritage-story > .heritage-section-label, .heritage-amenity-strip, .heritage-gallery, .heritage-setting, .heritage-contact-note",
+      ".heritage-story > .heritage-section-heading, .heritage-story > .heritage-section-label, .heritage-amenity-strip, .heritage-setting, .heritage-contact-note",
     ),
   ).toHaveCount(0);
   const story = page.locator(".heritage-story");
-  await expect(page.locator(".heritage-story + #details")).toHaveCount(1);
+  await expect(
+    page.locator(".heritage-story + #gallery + #details"),
+  ).toHaveCount(1);
   await expect(
     story.getByText("O perspectivă nouă", { exact: true }),
   ).toBeVisible();

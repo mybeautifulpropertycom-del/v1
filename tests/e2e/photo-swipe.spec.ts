@@ -74,17 +74,9 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
     context,
   }) => {
     await page.goto(`/modele/${theme}`);
-    if (theme === "minimal") {
-      await page
-        .getByRole("button", { name: "Afișează fotografia 3", exact: true })
-        .click();
-    }
     await page
       .getByRole("button", {
-        name:
-          theme === "minimal"
-            ? "Deschide galeria foto a proprietății"
-            : "Mărește fotografia proprietății 3",
+        name: "Mărește fotografia proprietății 3",
         exact: true,
       })
       .first()

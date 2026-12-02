@@ -50,7 +50,7 @@ function HeritageDetailsGallery({
 
   if (!photograph)
     return (
-      <div className="heritage-details-media" id="gallery">
+      <div className="heritage-details-media">
         <div className="heritage-image-empty">
           Fotografiile proprietății vor apărea aici.
         </div>
@@ -74,7 +74,6 @@ function HeritageDetailsGallery({
   return (
     <div
       className="heritage-details-media"
-      id="gallery"
       role="group"
       aria-label="Fotografiile proprietății"
     >
@@ -166,13 +165,17 @@ export function HeritageWebsite({
   const [viewing, setViewing] = useState(false);
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [highlights, setHighlights] = useState(false);
   const copy = propertyStory(property);
   const introductionField = propertyIntroductionField(property);
   const isPreview = preview || sample;
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const size = `${property.area.toLocaleString("ro-RO")} ${unit}`;
   const extraDetail = propertyExtraDetail(property);
-  const photographs = property.images.map((src, index) => ({ src, index }));
+  const photographs = property.images
+    .map((src, index) => ({ src, index }))
+    .filter(({ src }) => src);
+  const visiblePhotographs = highlights ? photographs.slice(0, 3) : photographs;
   const secondaryPhoto = property.images[1] || property.images[0];
   const facts = [
     [
@@ -407,6 +410,73 @@ export function HeritageWebsite({
           </div>
         </section>
         <section
+          className="heritage-gallery heritage-section heritage-pad"
+          id="gallery"
+        >
+          <div className="heritage-section-heading">
+            <h2 className="presentation-section-heading">
+              {presentationCopy.gallery.title}
+              <br />
+              <em>{presentationCopy.gallery.accent}</em>
+            </h2>
+            <p>
+              <EditableText
+                field="copy.galleryBody"
+                value={
+                  copy.galleryBody ||
+                  "Descoperă fotografiile. Programează o vizionare pentru a vedea detaliile la fața locului."
+                }
+                onEdit={onEdit}
+              />
+            </p>
+          </div>
+          <div className="heritage-gallery-tools">
+            <div role="group" aria-label="Selecție de fotografii">
+              <button
+                type="button"
+                aria-pressed={!highlights}
+                onClick={() => setHighlights(false)}
+              >
+                Toate fotografiile
+              </button>
+              {photographs.length > 3 && (
+                <button
+                  type="button"
+                  aria-pressed={highlights}
+                  onClick={() => setHighlights(true)}
+                >
+                  Prime impresii
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="heritage-photo-grid">
+            {visiblePhotographs.map(({ src, index }) => (
+              <figure key={`${src}-${index}`}>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(index)}
+                  aria-label={`Mărește fotografia proprietății ${index + 1}`}
+                >
+                  <PropertyImage
+                    src={src}
+                    alt={`${property.title} — fotografia ${index + 1}`}
+                    loading="lazy"
+                  />
+                  <span>
+                    <Expand size={17} aria-hidden="true" />
+                  </span>
+                </button>
+              </figure>
+            ))}
+          </div>
+          {!photographs.length && (
+            <div className="heritage-gallery-empty">
+              Fotografiile proprietății vor apărea aici.
+            </div>
+          )}
+        </section>
+        <section
           className="heritage-details heritage-section heritage-pad"
           id="details"
           aria-labelledby="heritage-details-title"
@@ -422,7 +492,7 @@ export function HeritageWebsite({
             </h2>
           </div>
           <HeritageDetailsGallery
-            photographs={photographs.filter(({ src }) => src)}
+            photographs={photographs}
             title={property.title}
             onOpen={setLightbox}
           />

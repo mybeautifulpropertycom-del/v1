@@ -34,15 +34,10 @@ async function checkPresentation(
     ).toHaveCount(0);
   }
   const gallery = page.locator(`#gallery h2`);
-  if (prefix === "heritage") {
-    await expect(gallery).toHaveCount(0);
-    await expect(page.locator("#details #gallery")).toBeVisible();
-  } else {
-    await expect(gallery).toContainText("Descoperă proprietatea.");
-    await expect(gallery.locator("em")).toHaveText(
-      "Fotografii care reflectă realitatea",
-    );
-  }
+  await expect(gallery).toContainText("Descoperă proprietatea.");
+  await expect(gallery.locator("em")).toHaveText(
+    "Fotografii care reflectă realitatea",
+  );
   await expect(page.locator(".mortgage-intro h2")).toHaveText(
     "Estimează bugetul cu ușurință",
   );
@@ -50,6 +45,9 @@ async function checkPresentation(
     presentationCopy.mortgage.subtitle,
   );
   if (prefix === "heritage") {
+    await expect(
+      page.locator(".heritage-gallery > .heritage-section-label"),
+    ).toHaveCount(0);
     await expect(
       page.locator(".heritage-details-copy > .heritage-kicker"),
     ).toHaveText(
