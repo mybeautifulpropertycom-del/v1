@@ -56,6 +56,9 @@
 .heritage-section {
   padding-block: clamp(65px, 7.5vw, 110px);
 }
+.heritage-story {
+  padding-bottom: clamp(32px, 3.55vw, 52px);
+}
 .heritage-kicker {
   display: block;
   color: var(--heritage-muted);
@@ -473,7 +476,7 @@
   overflow-wrap: anywhere;
 }
 .heritage-gallery {
-  padding-top: clamp(52px, 6vw, 88px);
+  padding-top: clamp(24px, 2.4vw, 36px);
 }
 .heritage-gallery .heritage-section-heading {
   margin-bottom: 26px;
