@@ -321,6 +321,13 @@ test("studios and the new amenities persist, replace the old parking label and a
   await expect(
     page.getByRole("button", { name: "Încălzire centrală", exact: true }),
   ).toHaveCount(0);
+  const addedFacilities = [
+    "Mobilat și utilat",
+    "Parcare subterană",
+    "Sală de fitness",
+    "Stație de încărcare electrică",
+    "Jacuzzi",
+  ];
   for (const name of [
     "WiFi",
     "Supraveghere video",
@@ -331,6 +338,7 @@ test("studios and the new amenities persist, replace the old parking label and a
     "Smart TV",
     "Încălzire în pardoseală",
     "Pod / Mansardă",
+    ...addedFacilities,
   ])
     await page.getByRole("button", { name, exact: true }).click();
   await page
@@ -352,6 +360,7 @@ test("studios and the new amenities persist, replace the old parking label and a
     "Smart TV",
     "Încălzire în pardoseală",
     "Pod / Mansardă",
+    ...addedFacilities,
   ]);
   await page.reload();
   await expect(type).toHaveValue("Studio");
