@@ -36,6 +36,9 @@ for (const count of [3, 4, 9, amenities.length]) {
         "/images/villa.jpg",
         "/images/interior.jpg",
         "/images/kitchen.jpg",
+        "/images/template-property/14-bedroom.webp",
+        "/images/template-property/24-bathroom.webp",
+        "/images/template-property/06-exterior.webp",
       ],
     });
     await page.route("**/api/property-story", (route) => route.abort());
@@ -50,17 +53,13 @@ for (const count of [3, 4, 9, amenities.length]) {
     const panel = section.locator(".heritage-details-amenities");
     await expect(section.locator("li")).toHaveText(amenities.slice(0, count));
     await expect(section.locator("li svg, p")).toHaveCount(0);
-    const galleryPhoto = page.locator(".heritage-photo-grid img").nth(2);
-    await expect(galleryPhoto).toHaveAttribute("src", "/images/kitchen.jpg");
-    await expect(section.locator("img")).toHaveAttribute(
-      "src",
-      "/images/kitchen.jpg",
-    );
+    const mainPhoto = section.locator(".heritage-details-image img");
+    await expect(mainPhoto).toHaveAttribute("src", "/images/villa.jpg");
 
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       await section.scrollIntoViewIfNeeded();
-      await expect(section.locator("img")).toBeVisible();
+      await expect(mainPhoto).toBeVisible();
       const layout = await section.evaluate((el) => {
         const bounds = (selector: string) =>
           el.querySelector(selector)!.getBoundingClientRect();
@@ -85,25 +84,22 @@ for (const count of [3, 4, 9, amenities.length]) {
             innerWidth > 767
               ? media.left >= price.right &&
                 heading.bottom <= price.top &&
-                media.bottom <= details.top &&
+                price.bottom <= details.top &&
                 details.right <= facilities.left &&
-                details.top === facilities.top
+                media.bottom <= facilities.top &&
+                facilities.top - media.bottom <= 20
               : heading.bottom <= media.top &&
                 media.bottom <= price.top &&
                 price.bottom <= details.top &&
                 details.bottom <= facilities.top,
-          twoColumns:
-            items[0].top === items[1].top &&
-            items[0].right < items[1].left &&
-            items[2].left === items[0].left &&
-            items[2].top > items[0].bottom,
+          columns: items.filter((item) => item.top === items[0].top).length,
           pageFits: document.documentElement.scrollWidth <= innerWidth,
         };
       });
       expect(layout).toEqual({
         fits: true,
         layoutMatches: true,
-        twoColumns: true,
+        columns: width > 767 ? 3 : 2,
         pageFits: true,
       });
       if ((count === 4 || count === 9) && width !== 320)
@@ -114,6 +110,27 @@ for (const count of [3, 4, 9, amenities.length]) {
         await expect(panel.getByRole("heading")).toHaveText(
           "Facilități și dotări",
         );
+        const thumbnails = section.getByRole("group", { name: "Miniaturi" });
+        await expect(thumbnails.getByRole("button")).toHaveCount(6);
+        await section
+          .getByRole("button", { name: "Fotografia următoare" })
+          .click();
+        await expect(mainPhoto).toHaveAttribute("alt", /fotografia 2$/);
+        const previous = section.getByRole("button", {
+          name: "Fotografia anterioară",
+        });
+        await previous.click();
+        await previous.click();
+        await expect(
+          thumbnails.getByRole("button", { name: "Afișează fotografia 6" }),
+        ).toHaveAttribute("aria-current", "true");
+        expect(
+          await thumbnails.evaluate((rail) => rail.scrollLeft),
+        ).toBeGreaterThan(0);
+        await thumbnails
+          .getByRole("button", { name: "Afișează fotografia 3" })
+          .click();
+        await expect(mainPhoto).toHaveAttribute("src", "/images/kitchen.jpg");
         await section
           .getByRole("button", { name: "Deschide galeria foto a proprietății" })
           .click();
@@ -125,6 +142,9 @@ for (const count of [3, 4, 9, amenities.length]) {
           /fotografia 3$/,
         );
         await page.keyboard.press("Escape");
+        await thumbnails
+          .getByRole("button", { name: "Afișează fotografia 1" })
+          .click();
         const action = section.getByRole("button", {
           name: "Programează o vizionare",
           exact: true,
