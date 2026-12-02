@@ -27,42 +27,25 @@ test("Heritage hero keeps its summary directly below the photograph during norma
   await expect(hero).toHaveCSS("position", "relative");
 });
 
-test("Heritage highlights loop as text, pause on hover, and remain fully readable with reduced motion", async ({
+test("Heritage shows the amenities once in the details section", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
-  const strip = page.getByLabel("Punctele forte ale proprietății");
-  await expect(strip.locator("svg")).toHaveCount(0);
-  await expect(strip.locator("ul").first().locator("li")).toHaveText(
+  await expect(page.getByLabel("Punctele forte ale proprietății")).toHaveCount(
+    0,
+  );
+  const amenities = page.getByRole("list", { name: "Dotările proprietății" });
+  await expect(amenities).toHaveCount(1);
+  await expect(amenities.getByRole("listitem")).toHaveText(
     demoWorkspace().properties[0].amenities,
   );
-  await expect(strip.locator("ul").last()).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
-  await expect(strip.locator(".heritage-amenity-track")).toHaveCSS(
-    "animation-iteration-count",
-    "infinite",
-  );
-  await expect(strip.getByRole("button")).toHaveCount(0);
-  await strip.hover();
-  await expect(strip.locator(".heritage-amenity-track")).toHaveCSS(
-    "animation-play-state",
-    "paused",
-  );
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(strip.locator(".heritage-amenity-track")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
-  await expect(strip.locator("ul").last()).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     page.getByText("O LOCUINȚĂ. O EMOȚIE. UN NOU ÎNCEPUT.", { exact: true }),
   ).toHaveCount(0);
   await expect(page.locator(".heritage-setting")).toHaveCount(0);
   expect(
-    await strip.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    await amenities.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
 });
 
@@ -102,9 +85,9 @@ test("reviewed property copy persists, gallery captions stay hidden, and changed
   await expect(page.locator(".heritage-story-copy h2")).toContainText(
     propertyStory(listing).storyTitle,
   );
-  await expect(page.locator(".heritage-photo-grid figcaption")).toHaveCount(0);
+  await expect(page.locator("#gallery figcaption")).toHaveCount(0);
   await expect(
-    page.getByLabel("Punctele forte ale proprietății").locator("ul").first(),
+    page.getByRole("list", { name: "Dotările proprietății" }),
   ).not.toContainText("Grădină privată");
   await page.getByRole("button", { name: "Editează pe pagină" }).click();
   await page
@@ -179,20 +162,29 @@ test("every Schedule a tour CTA opens the calendar and sample requests never sen
   expect(submissions).toBe(0);
 });
 
-test("Heritage gallery filters real photographs and opens the right image", async ({
+test("Heritage keeps the gallery in Details and opens the selected photograph", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
-  await expect(page.locator(".heritage-photo-grid figure")).toHaveCount(40);
+  await expect(
+    page.getByRole("heading", { name: /Descoperă proprietatea/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Toate fotografiile|Prime impresii/ }),
+  ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Prime impresii", exact: true })
+    .locator(".heritage-nav")
+    .getByRole("link", { name: "Galerie Foto" })
     .click();
-  await expect(page.locator(".heritage-photo-grid figure")).toHaveCount(3);
-  await page
-    .getByRole("button", {
-      name: "Mărește fotografia proprietății 3",
-      exact: true,
-    })
+  await expect(page).toHaveURL(/#gallery$/);
+  const gallery = page.locator("#details #gallery");
+  const thumbnails = gallery.getByRole("group", { name: "Miniaturi" });
+  await expect(thumbnails.getByRole("button")).toHaveCount(40);
+  await thumbnails
+    .getByRole("button", { name: "Afișează fotografia 3", exact: true })
+    .click();
+  await gallery
+    .getByRole("button", { name: "Deschide galeria foto a proprietății" })
     .click();
   const dialog = page.getByRole("dialog", {
     name: "Galeria foto a proprietății",
@@ -207,14 +199,11 @@ test("Heritage gallery filters real photographs and opens the right image", asyn
     /fotografia 4$/,
   );
   await page.keyboard.press("Escape");
-  await page
-    .getByRole("button", { name: "Toate fotografiile", exact: true })
-    .click();
-  await expect(page.locator(".heritage-photo-grid figure")).toHaveCount(40);
   const ids = await page
     .locator("main > section[id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(ids.indexOf("contact")).toBe(ids.indexOf("film") + 1);
+  expect(ids.indexOf("film")).toBeGreaterThan(ids.indexOf("details"));
+  expect(ids.indexOf("contact")).toBeGreaterThan(ids.indexOf("film"));
 });
 
 test("Heritage uses saved listing data, supports inline edits, and fits phones", async ({

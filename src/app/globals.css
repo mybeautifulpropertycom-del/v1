@@ -5039,7 +5039,6 @@ fieldset.editor-content {
 
 /* Requested size adjustments retain each design's original font and accents. */
 .estate-website .presentation-section-heading { font-size:calc(clamp(30px,3.44vw,52px) - 4px); }
-.heritage-website .presentation-section-heading { font-size:calc(clamp(26px,2.8vw,42px) - 4px); }
 .atelier-website .presentation-section-heading { font-size:calc(clamp(27px,3.44vw,52px) - 4px); }
 .estate-contact .estate-agent > .presentation-agent-kicker { display:block; margin-bottom:18px; }
 .estate-contact .estate-inquiry,
@@ -5058,7 +5057,6 @@ fieldset.editor-content {
 .estate-invitation .estate-button { margin-top:24px; }
 .heritage-invitation-copy { margin-bottom:20px; }
 @media (max-width:767px) {
- .heritage-website .presentation-section-heading { font-size:calc(clamp(26px,6.4vw,34px) - 2px); }
 }
 @media (max-width:680px) {
  .estate-website .presentation-section-heading { font-size:calc(clamp(28px,7.2vw,34px) - 2px); }

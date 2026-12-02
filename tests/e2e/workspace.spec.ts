@@ -273,10 +273,16 @@ test("each template has working gallery controls and honest preview contact beha
     await page.goto(`/modele/${template}`);
     await expect(page.locator(`.website-${template}`)).toBeVisible();
     const gallery = page.locator("#gallery");
-    await expect(gallery.locator("img")).toHaveCount(40);
+    const photographs = gallery.locator(
+      template === "minimal" ? ".heritage-details-thumbnails img" : "img",
+    );
+    await expect(photographs).toHaveCount(40);
     await gallery
       .getByRole("button", {
-        name: "Mărește fotografia proprietății 1",
+        name:
+          template === "minimal"
+            ? "Deschide galeria foto a proprietății"
+            : "Mărește fotografia proprietății 1",
         exact: true,
       })
       .click();
@@ -287,7 +293,7 @@ test("each template has working gallery controls and honest preview contact beha
     await expect(page.getByRole("dialog")).toHaveCount(0);
     // Offscreen photographs load lazily. Check them after bringing each
     // gallery image into view, rather than requiring every image at page load.
-    for (const photo of await page.locator("#gallery img").all()) {
+    for (const photo of await photographs.all()) {
       await photo.scrollIntoViewIfNeeded();
       await expect
         .poll(() =>

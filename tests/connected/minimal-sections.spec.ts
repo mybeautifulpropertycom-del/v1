@@ -23,10 +23,11 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   await page.goto(`/previzualizare/${id}`);
   await expect(
     page.locator(
-      ".heritage-story > .heritage-section-heading, .heritage-story > .heritage-section-label, .heritage-gallery-footer, .heritage-setting, .heritage-contact-note",
+      ".heritage-story > .heritage-section-heading, .heritage-story > .heritage-section-label, .heritage-amenity-strip, .heritage-gallery, .heritage-setting, .heritage-contact-note",
     ),
   ).toHaveCount(0);
   const story = page.locator(".heritage-story");
+  await expect(page.locator(".heritage-story + #details")).toHaveCount(1);
   await expect(
     story.getByText("O perspectivă nouă", { exact: true }),
   ).toBeVisible();
@@ -78,12 +79,12 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   await expect(gallery).toBeVisible();
   await expect(gallery.locator("[data-current-photo]")).toHaveAttribute(
     "alt",
-    /fotografia 3$/,
+    /fotografia 1$/,
   );
   await page.keyboard.press("ArrowRight");
   await expect(gallery.locator("[data-current-photo]")).toHaveAttribute(
     "alt",
-    /fotografia 1$/,
+    /fotografia 2$/,
   );
 });
 
