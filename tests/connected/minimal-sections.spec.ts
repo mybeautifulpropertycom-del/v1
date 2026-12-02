@@ -51,6 +51,15 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
         : text.bottom <= image.top && image.bottom <= action.top;
     });
     expect(order).toBe(true);
+    if (width <= 767) {
+      const action = await story
+        .locator(".heritage-story-action button")
+        .boundingBox();
+      const heading = await page.locator("#gallery h2").boundingBox();
+      const gap = heading!.y - action!.y - action!.height;
+      expect(gap).toBeGreaterThanOrEqual(40);
+      expect(gap).toBeLessThanOrEqual(50);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -99,7 +99,7 @@ for (const count of [3, 4, 9, amenities.length]) {
       expect(layout).toEqual({
         fits: true,
         layoutMatches: true,
-        columns: width > 767 ? 3 : 1,
+        columns: width > 767 ? 3 : 2,
         pageFits: true,
       });
       if ((count === 4 || count === 9) && width !== 320)
