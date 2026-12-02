@@ -92,14 +92,18 @@ for (const count of [3, 4, 9, amenities.length]) {
                 media.bottom <= price.top &&
                 price.bottom <= details.top &&
                 details.bottom <= facilities.top,
-          singleList: items[1].top > items[0].top,
+          twoColumns:
+            items[0].top === items[1].top &&
+            items[0].right < items[1].left &&
+            items[2].left === items[0].left &&
+            items[2].top > items[0].bottom,
           pageFits: document.documentElement.scrollWidth <= innerWidth,
         };
       });
       expect(layout).toEqual({
         fits: true,
         layoutMatches: true,
-        singleList: true,
+        twoColumns: true,
         pageFits: true,
       });
       if ((count === 4 || count === 9) && width !== 320)
