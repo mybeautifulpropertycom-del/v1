@@ -13,6 +13,10 @@ type MapsTestState = {
     fields: string[];
     maxResultCount: number;
     region: string;
+    locationBias?: {
+      center: { lat: number; lng: number };
+      radius: number;
+    };
   }>;
   templateAddressResult: "match" | "wrong-address" | "empty";
   searches: Array<{
@@ -32,6 +36,7 @@ type MapsTestState = {
   failSearch: boolean;
   emptyTransport: boolean;
   hospitalCount: number;
+  hospitalsByName: boolean;
 };
 declare global {
   interface Window {
@@ -63,6 +68,7 @@ export async function mockGoogleMaps(page: Page) {
       failSearch: false,
       emptyTransport: false,
       hospitalCount: 2,
+      hospitalsByName: false,
     });
     let sessionCounter = 0;
     const point = (lat = 44.4268, lng = 26.1025) => ({
@@ -134,6 +140,39 @@ export async function mockGoogleMaps(page: Page) {
         request: MapsTestState["textSearches"][number],
       ) {
         state.textSearches.push(request);
+        if (request.textQuery === "spital") {
+          return {
+            places: state.hospitalsByName
+              ? [
+                  {
+                    id: "ChIJ-hospital-distant",
+                    displayName: "Spitalul din altă zonă",
+                    location: point(44.49, 26.1025),
+                    types: ["hospital"],
+                  },
+                  {
+                    id: "ChIJ-hospital-renamed",
+                    displayName: "Spitalul Clinic Test",
+                    location: point(44.432, 26.1025),
+                    types: ["health", "point_of_interest"],
+                  },
+                  {
+                    id: "ChIJ-pharmacy",
+                    displayName: "Farmacie lângă Spitalul Clinic Test",
+                    location: point(44.429, 26.1025),
+                    types: ["pharmacy"],
+                  },
+                  {
+                    id: "ChIJ-hospital-closed",
+                    displayName: "Spitalul închis Test",
+                    location: point(44.43, 26.1025),
+                    types: ["hospital"],
+                    businessStatus: "CLOSED_PERMANENTLY",
+                  },
+                ]
+              : [],
+          };
+        }
         return {
           places:
             state.templateAddressResult === "empty"

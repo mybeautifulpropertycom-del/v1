@@ -318,8 +318,40 @@ for (const hospitalCount of [0, 6]) {
     expect(await page.evaluate(() => window.__mapsTest.searches.length)).toBe(
       hospitalCount ? 2 : 4,
     );
+    expect(
+      await page.evaluate(() => window.__mapsTest.textSearches.length),
+    ).toBe(hospitalCount ? 0 : 1);
   });
 }
+
+test("Medical prioritizes a hospital missing from the type-filtered Google search", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/map-test-editorial");
+  await page.evaluate(() => {
+    window.__mapsTest.hospitalCount = 0;
+    window.__mapsTest.hospitalsByName = true;
+  });
+  const section = page.getByRole("region", {
+    name: "Cunoaște zonele din apropiere",
+  });
+  await section.scrollIntoViewIfNeeded();
+  await section.getByRole("button", { name: "Medical", exact: true }).click();
+  await expect(section.locator(".neighbourhood-card-copy > button")).toHaveText(
+    [
+      /Spitalul Clinic Test/,
+      /Cabinet Stomatologic Test/,
+      /Cabinet Medical Test/,
+    ],
+  );
+  await expect(section.getByTitle("Spitalul Clinic Test")).toHaveText("1");
+  const [lookup] = await page.evaluate(() => window.__mapsTest.textSearches);
+  expect(lookup).toMatchObject({
+    textQuery: "spital",
+    locationBias: { center: { lat: 44.4268, lng: 26.1025 }, radius: 5000 },
+  });
+});
 
 for (const [template, gallery, videoPadding] of [
   ["panorama", ".atelier-gallery", "100px"],

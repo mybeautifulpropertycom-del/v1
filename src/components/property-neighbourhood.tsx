@@ -34,6 +34,15 @@ type MappedProperty = Pick<
   "location" | "city" | "google_place_id" | "template"
 >;
 
+function isHospitalResult(place: google.maps.places.Place) {
+  return (
+    place.types?.includes("hospital") ||
+    /^(?:spital(?:ul)?|hospital|institutul clinic)\b/i.test(
+      place.displayName?.trim() ?? "",
+    )
+  );
+}
+
 export function hasPropertyNeighbourhood(
   property: MappedProperty,
   sample = false,
@@ -321,12 +330,15 @@ function Neighbourhood({
         if (next.id === "medical")
           typeGroups.push(...next.additionalTypeGroups);
         const seen = new Set<string>();
-        nearby = [];
+        const found: google.maps.places.Place[] = [];
+        const distance = (place: google.maps.places.Place) =>
+          distanceKilometers(origin, place.location!.toJSON());
         let allSearchesSucceeded = true;
         for (const types of typeGroups) {
           if (request !== currentRequest.current) return;
-          if (nearby.length >= NEARBY_LIMIT) break;
+          if (found.length >= NEARBY_LIMIT) break;
 
+          const hospitals = next.id === "medical" && types === next.types;
           const response = await withMapsTimeout(
             placesLibrary.Place.searchNearby({
               fields: [
@@ -334,7 +346,7 @@ function Neighbourhood({
                 "displayName",
                 "location",
                 "attributions",
-                ...(transit ? ["types", "businessStatus"] : []),
+                ...(transit || hospitals ? ["types", "businessStatus"] : []),
               ],
               includedTypes: [...types],
               maxResultCount: NEARBY_LIMIT,
@@ -344,41 +356,66 @@ function Neighbourhood({
               region: "ro",
             }),
           ).catch((error: unknown) => {
-            if (!nearby?.length) throw error;
+            if (!hospitals && !found.length) throw error;
             return null;
           });
           if (request !== currentRequest.current) return;
-          if (!response) {
-            allSearchesSucceeded = false;
-            continue;
-          }
+          if (!response) allSearchesSucceeded = false;
 
-          for (const place of response.places) {
+          const collect = (place: google.maps.places.Place) => {
             if (
               !place.location ||
               place.id === homePlaceId.current ||
               seen.has(place.id)
             )
-              continue;
+              return;
             if (
               transit &&
-              (!mode.types.some((type) => place.types?.includes(type)) ||
-                place.businessStatus === "CLOSED_PERMANENTLY" ||
-                distanceKilometers(origin, place.location.toJSON()) >
-                  searchRadius / 1000)
+              !mode.types.some((type) => place.types?.includes(type))
             )
-              continue;
+              return;
+            if (
+              (transit || hospitals) &&
+              (place.businessStatus === "CLOSED_PERMANENTLY" ||
+                distance(place) > searchRadius / 1000)
+            )
+              return;
             seen.add(place.id);
-            nearby.push(place);
+            found.push(place);
+          };
+          response?.places.forEach(collect);
+
+          // A hospital on the base map can be missing from the type-filtered search.
+          if (hospitals && found.length < NEARBY_LIMIT) {
+            const named = await withMapsTimeout(
+              placesLibrary.Place.searchByText({
+                textQuery: "spital",
+                fields: [
+                  "id",
+                  "displayName",
+                  "location",
+                  "attributions",
+                  "types",
+                  "businessStatus",
+                ],
+                locationBias: { center: origin, radius: searchRadius },
+                rankPreference: "DISTANCE",
+                maxResultCount: NEARBY_LIMIT * 2,
+                language: "ro",
+                region: "ro",
+              }),
+            ).catch((error: unknown) => {
+              if (!response) throw error;
+              return null;
+            });
+            if (request !== currentRequest.current) return;
+            if (named) named.places.filter(isHospitalResult).forEach(collect);
+            else allSearchesSucceeded = false;
           }
+          if (transit || hospitals)
+            found.sort((a, b) => distance(a) - distance(b));
         }
-        if (transit)
-          nearby.sort(
-            (a, b) =>
-              distanceKilometers(origin, a.location!.toJSON()) -
-              distanceKilometers(origin, b.location!.toJSON()),
-          );
-        nearby = nearby.slice(0, NEARBY_LIMIT);
+        nearby = found.slice(0, NEARBY_LIMIT);
         if (allSearchesSucceeded) results.current.set(cacheKey, nearby);
       }
       if (request !== currentRequest.current) return;
