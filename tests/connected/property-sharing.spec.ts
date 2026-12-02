@@ -342,6 +342,17 @@ test("published print view produces a PDF with photos and hides interactive cont
   expect(images).toBe(true);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".property-print-toolbar")).toBeHidden();
+  await expect(page.locator(".property-print h1")).toHaveCSS(
+    "font-family",
+    /Nunito Sans Variable/,
+  );
+  await expect(page.locator(".property-print h1")).toHaveCSS(
+    "font-size",
+    "32px",
+  );
+  await expect(page.locator(".property-print-gallery figcaption")).toHaveCount(
+    0,
+  );
   const path = testInfo.outputPath("published-property.pdf");
   const pdf = await page.pdf({
     path,

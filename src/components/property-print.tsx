@@ -144,7 +144,6 @@ export function PropertyPrint({
                   }
                   loading="eager"
                 />
-                <figcaption>{copy.captions[index + 1]}</figcaption>
               </figure>
             ))}
           </div>
