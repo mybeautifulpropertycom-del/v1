@@ -31,6 +31,7 @@ type MapsTestState = {
   delay: number;
   failSearch: boolean;
   emptyTransport: boolean;
+  hospitalCount: number;
 };
 declare global {
   interface Window {
@@ -61,6 +62,7 @@ export async function mockGoogleMaps(page: Page) {
       delay: 0,
       failSearch: false,
       emptyTransport: false,
+      hospitalCount: 2,
     });
     let sessionCounter = 0;
     const point = (lat = 44.4268, lng = 26.1025) => ({
@@ -226,19 +228,44 @@ export async function mockGoogleMaps(page: Page) {
           };
         }
         if (request.includedTypes.includes("park")) return { places: [] };
+        const hospital = {
+          id: "ChIJ-hospital-near",
+          displayName: "Spitalul Municipal Test",
+          location: point(44.43, 26.1),
+        };
         if (request.includedTypes.includes("hospital")) {
+          return {
+            places: Array.from({ length: state.hospitalCount }, (_, index) =>
+              index === 0
+                ? hospital
+                : {
+                    id: `ChIJ-hospital-${index}`,
+                    displayName: `Spitalul Județean Test ${index}`,
+                    location: point(44.43 + index * 0.001, 26.1),
+                  },
+            ),
+          };
+        }
+        if (request.includedTypes.includes("dentist")) {
           return {
             places: [
               {
-                id: "ChIJ-hospital-near",
-                displayName: "Spitalul Municipal Test",
-                location: point(44.43, 26.1),
+                id: "ChIJ-dentist",
+                displayName: "Cabinet Stomatologic Test",
+                location: point(44.428, 26.1025),
               },
+            ],
+          };
+        }
+        if (request.includedTypes.includes("doctor")) {
+          return {
+            places: [
               {
-                id: "ChIJ-hospital-far",
-                displayName: "Spitalul Județean Test",
-                location: point(44.435, 26.1),
+                id: "ChIJ-clinic",
+                displayName: "Cabinet Medical Test",
+                location: point(44.427, 26.1025),
               },
+              ...(state.hospitalCount ? [hospital] : []),
             ],
           };
         }

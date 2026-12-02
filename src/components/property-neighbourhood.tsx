@@ -289,7 +289,8 @@ function Neighbourhood({
     next: NearbyCategory,
     mode: NearbyTransportMode = transportMode,
   ) {
-    if (searching.current || !map.current || !centre.current) return;
+    const origin = centre.current;
+    if (searching.current || !map.current || !origin) return;
     searching.current = true;
     const request = ++currentRequest.current;
     setCategory(next);
@@ -314,53 +315,71 @@ function Neighbourhood({
       )) as google.maps.PlacesLibrary;
       let nearby = results.current.get(cacheKey);
       if (!nearby) {
-        const response = await withMapsTimeout(
-          placesLibrary.Place.searchNearby({
-            fields: [
-              "id",
-              "displayName",
-              "location",
-              "attributions",
-              ...(transit ? ["types", "businessStatus"] : []),
-            ],
-            includedTypes: [...(transit ? mode.types : next.types)],
-            maxResultCount: NEARBY_LIMIT,
-            locationRestriction: {
-              center: centre.current,
-              radius: searchRadius,
-            },
-            rankPreference: "DISTANCE",
-            language: "ro",
-            region: "ro",
-          }),
-        );
+        const typeGroups: (readonly string[])[] = [
+          transit ? mode.types : next.types,
+        ];
+        if (next.id === "medical")
+          typeGroups.push(...next.additionalTypeGroups);
         const seen = new Set<string>();
-        nearby = response.places.filter((place) => {
-          if (
-            !place.location ||
-            place.id === homePlaceId.current ||
-            seen.has(place.id)
-          )
-            return false;
-          if (
-            transit &&
-            (!mode.types.some((type) => place.types?.includes(type)) ||
-              place.businessStatus === "CLOSED_PERMANENTLY" ||
-              distanceKilometers(centre.current!, place.location.toJSON()) >
-                searchRadius / 1000)
-          )
-            return false;
-          seen.add(place.id);
-          return true;
-        });
+        nearby = [];
+        let allSearchesSucceeded = true;
+        for (const types of typeGroups) {
+          if (request !== currentRequest.current) return;
+          if (nearby.length >= NEARBY_LIMIT) break;
+
+          const response = await withMapsTimeout(
+            placesLibrary.Place.searchNearby({
+              fields: [
+                "id",
+                "displayName",
+                "location",
+                "attributions",
+                ...(transit ? ["types", "businessStatus"] : []),
+              ],
+              includedTypes: [...types],
+              maxResultCount: NEARBY_LIMIT,
+              locationRestriction: { center: origin, radius: searchRadius },
+              rankPreference: "DISTANCE",
+              language: "ro",
+              region: "ro",
+            }),
+          ).catch((error: unknown) => {
+            if (!nearby?.length) throw error;
+            return null;
+          });
+          if (request !== currentRequest.current) return;
+          if (!response) {
+            allSearchesSucceeded = false;
+            continue;
+          }
+
+          for (const place of response.places) {
+            if (
+              !place.location ||
+              place.id === homePlaceId.current ||
+              seen.has(place.id)
+            )
+              continue;
+            if (
+              transit &&
+              (!mode.types.some((type) => place.types?.includes(type)) ||
+                place.businessStatus === "CLOSED_PERMANENTLY" ||
+                distanceKilometers(origin, place.location.toJSON()) >
+                  searchRadius / 1000)
+            )
+              continue;
+            seen.add(place.id);
+            nearby.push(place);
+          }
+        }
         if (transit)
           nearby.sort(
             (a, b) =>
-              distanceKilometers(centre.current!, a.location!.toJSON()) -
-              distanceKilometers(centre.current!, b.location!.toJSON()),
+              distanceKilometers(origin, a.location!.toJSON()) -
+              distanceKilometers(origin, b.location!.toJSON()),
           );
-        if (request !== currentRequest.current) return;
-        results.current.set(cacheKey, nearby);
+        nearby = nearby.slice(0, NEARBY_LIMIT);
+        if (allSearchesSucceeded) results.current.set(cacheKey, nearby);
       }
       if (request !== currentRequest.current) return;
       const { AdvancedMarkerElement } = (await maps.importLibrary(
@@ -368,7 +387,7 @@ function Neighbourhood({
       )) as google.maps.MarkerLibrary;
       if (request !== currentRequest.current) return;
       const bounds = new maps.LatLngBounds();
-      bounds.extend(centre.current);
+      bounds.extend(origin);
       nearby.forEach((place, index) => {
         const label = document.createElement("div");
         label.className = "neighbourhood-place-pin";
@@ -385,7 +404,7 @@ function Neighbourhood({
       });
       if (nearby.length) map.current.fitBounds(bounds, 60);
       else {
-        map.current.setCenter(centre.current);
+        map.current.setCenter(origin);
         map.current.setZoom(15);
       }
       setPlaces(nearby);

@@ -268,14 +268,56 @@ for (const template of ["editorial", "minimal", "panorama"]) {
     await expect(medical).toHaveAttribute("aria-pressed", "true");
     await expect(
       section.locator(".neighbourhood-card-copy > button"),
-    ).toHaveText([/Spitalul Municipal Test/, /Spitalul Județean Test/]);
-    const medicalRequest = await page.evaluate(() =>
-      window.__mapsTest.searches.at(-1),
+    ).toHaveText([
+      /Spitalul Municipal Test/,
+      /Spitalul Județean Test/,
+      /Cabinet Stomatologic Test/,
+      /Cabinet Medical Test/,
+    ]);
+    const medicalRequests = await page.evaluate(() =>
+      window.__mapsTest.searches.slice(3),
     );
-    expect(medicalRequest).toMatchObject({
-      includedTypes: ["hospital"],
-      rankPreference: "DISTANCE",
+    expect(medicalRequests.map((request) => request.includedTypes)).toEqual([
+      ["hospital"],
+      ["dentist", "dental_clinic"],
+      ["doctor", "medical_lab", "pharmacy", "physiotherapist"],
+    ]);
+    expect(medicalRequests.map((request) => request.rankPreference)).toEqual([
+      "DISTANCE",
+      "DISTANCE",
+      "DISTANCE",
+    ]);
+  });
+}
+
+for (const hospitalCount of [0, 6]) {
+  test(`Medical uses other places only when needed with ${hospitalCount} nearby hospitals`, async ({
+    page,
+  }) => {
+    await mockGoogleMaps(page);
+    await page.goto("/map-test-editorial");
+    await page.evaluate((count) => {
+      window.__mapsTest.hospitalCount = count;
+    }, hospitalCount);
+    const section = page.getByRole("region", {
+      name: "Cunoaște zonele din apropiere",
     });
+    await section.scrollIntoViewIfNeeded();
+    await section.getByRole("button", { name: "Medical", exact: true }).click();
+    const cards = section.locator(".neighbourhood-card-copy > button");
+    if (hospitalCount) {
+      await expect(cards).toHaveText(
+        Array.from({ length: hospitalCount }, () => /Spitalul/),
+      );
+    } else {
+      await expect(cards).toHaveText([
+        /Cabinet Stomatologic Test/,
+        /Cabinet Medical Test/,
+      ]);
+    }
+    expect(await page.evaluate(() => window.__mapsTest.searches.length)).toBe(
+      hospitalCount ? 2 : 4,
+    );
   });
 }
 
