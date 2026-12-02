@@ -242,8 +242,13 @@ test("floor and land area save for the selected property type and appear only in
     await expect(detail.locator("dd")).toHaveText(value);
     await expect(page.getByText(label, { exact: true })).toHaveCount(1);
   };
-  const expectDetailsOrder = async (extraLabel: string, panorama: boolean) => {
-    const specs = page.locator("#details dl");
+  const expectDetailsOrder = async (
+    extraLabel: string,
+    template: "editorial" | "minimal" | "panorama",
+  ) => {
+    const specs = page.locator(
+      template === "minimal" ? ".heritage-property-details" : "#details dl",
+    );
     await expect(specs.locator("dt")).toHaveText([
       "Tipul proprietății",
       "Anul de construcție",
@@ -251,15 +256,26 @@ test("floor and land area save for the selected property type and appear only in
       extraLabel,
       "Dormitoare",
       "Băi",
-      ...(panorama ? ["Preț", "Adresă"] : ["Adresă", "Preț solicitat"]),
+      ...(template === "panorama"
+        ? ["Preț", "Adresă"]
+        : template === "minimal"
+          ? ["Adresă"]
+          : ["Adresă", "Preț solicitat"]),
     ]);
-    if (panorama) {
+    if (template === "panorama") {
       await expect(
         page.locator("#details .atelier-details-summary dt"),
       ).toHaveText(["Preț", "Adresă"]);
       await expect(
         page.getByRole("heading", { name: "Dotările locuinței", exact: true }),
       ).toBeVisible();
+    } else if (template === "minimal") {
+      await expect(page.locator(".heritage-details-price dt")).toHaveText(
+        "Preț solicitat",
+      );
+      await expect(
+        page.locator(".heritage-details-amenities ul"),
+      ).toHaveAccessibleName("Dotările proprietății");
     } else {
       await expect(page.locator("#details dl + ul")).toHaveAccessibleName(
         "Dotările proprietății",
@@ -273,7 +289,7 @@ test("floor and land area save for the selected property type and appear only in
     await expect(
       page.getByText("Suprafață teren", { exact: true }),
     ).toHaveCount(0);
-    await expectDetailsOrder("Etaj", template === "panorama");
+    await expectDetailsOrder("Etaj", template);
   }
 
   await page.goto(editor);
@@ -293,7 +309,7 @@ test("floor and land area save for the selected property type and appear only in
     await page.goto(`/modele/${template}`);
     await expectDetail("Suprafață teren", "600 m²");
     await expect(page.getByText("Etaj", { exact: true })).toHaveCount(0);
-    await expectDetailsOrder("Suprafață teren", template === "panorama");
+    await expectDetailsOrder("Suprafață teren", template);
   }
 });
 

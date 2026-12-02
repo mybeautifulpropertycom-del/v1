@@ -47,9 +47,11 @@ for (const count of [3, 4, 9, amenities.length]) {
     );
     await page.goto(`/previzualizare/${id}`);
     const section = page.locator(".heritage-details");
-    const panel = section.locator(".heritage-details-copy");
+    const panel = section.locator(".heritage-details-amenities");
     await expect(section.locator("li")).toHaveText(amenities.slice(0, count));
     await expect(section.locator("li svg, p")).toHaveCount(0);
+    const galleryPhoto = page.locator(".heritage-photo-grid img").nth(2);
+    await expect(galleryPhoto).toHaveAttribute("src", "/images/kitchen.jpg");
     await expect(section.locator("img")).toHaveAttribute(
       "src",
       "/images/kitchen.jpg",
@@ -59,35 +61,45 @@ for (const count of [3, 4, 9, amenities.length]) {
       await page.setViewportSize({ width, height: 900 });
       await section.scrollIntoViewIfNeeded();
       await expect(section.locator("img")).toBeVisible();
-      const layout = await panel.evaluate((el) => {
-        const bounds = el.getBoundingClientRect();
-        const items = [...el.querySelectorAll("li")].map((item) =>
-          item.getBoundingClientRect(),
-        );
-        const image = el
-          .parentElement!.querySelector("img")!
-          .getBoundingClientRect();
+      const layout = await section.evaluate((el) => {
+        const bounds = (selector: string) =>
+          el.querySelector(selector)!.getBoundingClientRect();
+        const heading = bounds(".heritage-details-copy");
+        const media = bounds(".heritage-details-media");
+        const price = bounds(".heritage-details-price");
+        const details = bounds(".heritage-details-specs");
+        const facilities = bounds(".heritage-details-amenities");
+        const items = [
+          ...el.querySelectorAll(".heritage-details-amenities li"),
+        ].map((item) => item.getBoundingClientRect());
         return {
           fits:
             el.scrollWidth <= el.clientWidth &&
             items.every(
               (item) =>
-                item.left >= bounds.left &&
-                item.right <= bounds.right &&
-                item.bottom <= bounds.bottom,
+                item.left >= facilities.left &&
+                item.right <= facilities.right &&
+                item.bottom <= facilities.bottom,
             ),
-          imageRightOrAbove:
+          layoutMatches:
             innerWidth > 767
-              ? image.left >= bounds.right
-              : image.bottom <= bounds.top,
-          columns: items[1].left > items[0].left ? 2 : 1,
+              ? media.left >= price.right &&
+                heading.bottom <= price.top &&
+                media.bottom <= details.top &&
+                details.right <= facilities.left &&
+                details.top === facilities.top
+              : heading.bottom <= media.top &&
+                media.bottom <= price.top &&
+                price.bottom <= details.top &&
+                details.bottom <= facilities.top,
+          singleList: items[1].top > items[0].top,
           pageFits: document.documentElement.scrollWidth <= innerWidth,
         };
       });
       expect(layout).toEqual({
         fits: true,
-        imageRightOrAbove: true,
-        columns: 2,
+        layoutMatches: true,
+        singleList: true,
         pageFits: true,
       });
       if ((count === 4 || count === 9) && width !== 320)
@@ -95,6 +107,20 @@ for (const count of [3, 4, 9, amenities.length]) {
           path: `/tmp/minimal-facilities-${count}-${width}.png`,
         });
       if (count === 4) {
+        await expect(panel.getByRole("heading")).toHaveText(
+          "Facilități și dotări",
+        );
+        await section
+          .getByRole("button", { name: "Deschide galeria foto a proprietății" })
+          .click();
+        const gallery = page.getByRole("dialog", {
+          name: "Galeria foto a proprietății",
+        });
+        await expect(gallery.locator("[data-current-photo]")).toHaveAttribute(
+          "alt",
+          /fotografia 3$/,
+        );
+        await page.keyboard.press("Escape");
         const action = section.getByRole("button", {
           name: "Programează o vizionare",
           exact: true,
@@ -127,12 +153,15 @@ test("Minimal keeps a readable facilities panel when photographs and amenities a
   await page.goto(`/previzualizare/${id}`);
   const section = page.locator(".heritage-details");
   await section.scrollIntoViewIfNeeded();
-  await expect(section.getByRole("heading")).toContainText(
-    "O locuință potrivită",
-  );
+  await expect(
+    section.getByRole("heading", { name: /O locuință potrivită/ }),
+  ).toBeVisible();
   await expect(section.locator("li")).toHaveCount(0);
   await expect(section.locator(".heritage-property-details > div")).toHaveCount(
-    6,
+    5,
+  );
+  await expect(section.locator(".heritage-details-price dt")).toHaveText(
+    "Preț solicitat",
   );
   await expect(section.locator("img, li svg, p")).toHaveCount(0);
   expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(

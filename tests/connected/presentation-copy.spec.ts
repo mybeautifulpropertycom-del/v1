@@ -50,7 +50,9 @@ async function checkPresentation(
     ).toHaveCount(0);
     await expect(
       page.locator(".heritage-details-copy > .heritage-kicker"),
-    ).toHaveText("Facilitățile proprietății");
+    ).toHaveText(
+      await page.locator(".heritage-property-details dd").first().innerText(),
+    );
     await expect(page.locator("#heritage-details-title")).toContainText(
       "O locuință potrivită",
     );

@@ -54,7 +54,9 @@ export function HeritageWebsite({
   const photographs = property.images.map((src, index) => ({ src, index }));
   const visiblePhotographs = highlights ? photographs.slice(0, 3) : photographs;
   const secondaryPhoto = property.images[1] || property.images[0];
-  const detailPhoto = property.images[2] || secondaryPhoto;
+  const detailPhoto = [photographs[2], photographs[1], photographs[0]].find(
+    (photo) => photo?.src,
+  );
   const facts = [
     [
       formatPrice(property),
@@ -372,59 +374,13 @@ export function HeritageWebsite({
         >
           <div className="heritage-details-copy">
             <span className="heritage-kicker">
-              {presentationCopy.heritageDetails.label}
+              {propertyTypeLabel(property.type)}
             </span>
             <h2 id="heritage-details-title">
               {presentationCopy.heritageDetails.title}
               <br />
               <em>{presentationCopy.heritageDetails.accent}</em>
             </h2>
-            <dl className="heritage-property-details">
-              {[
-                ["Tipul proprietății", propertyTypeLabel(property.type)],
-                ...(property.construction_year != null
-                  ? [["Anul de construcție", String(property.construction_year)]]
-                  : []),
-                [
-                  property.type === "Land"
-                    ? "Suprafață teren"
-                    : "Suprafață utilă",
-                  size,
-                ],
-                ...(extraDetail
-                  ? [[extraDetail.label, extraDetail.value]]
-                  : []),
-                ["Dormitoare", String(property.bedrooms)],
-                ["Băi", String(property.bathrooms)],
-                ["Adresă", property.location || "—"],
-                [
-                  property.transaction === "rent"
-                    ? "Chirie lunară"
-                    : "Preț solicitat",
-                  formatPrice(property),
-                ],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {property.amenities.length > 0 && (
-              <ul
-                aria-label="Dotările proprietății"
-                className={
-                  property.amenities.length > 1
-                    ? "heritage-features-columns"
-                    : undefined
-                }
-              >
-                {property.amenities.map((feature, index) => (
-                  <li key={`${feature}-${index}`}>{feature}</li>
-                ))}
-              </ul>
-            )}
-            {tourButton()}
           </div>
           <div className="heritage-details-media">
             {detailPhoto ? (
@@ -433,18 +389,17 @@ export function HeritageWebsite({
                 className="heritage-details-image"
                 aria-label="Deschide galeria foto a proprietății"
                 aria-haspopup="dialog"
-                onClick={() =>
-                  setLightbox(
-                    property.images[2] ? 2 : property.images[1] ? 1 : 0,
-                  )
-                }
+                onClick={() => setLightbox(detailPhoto.index)}
               >
                 <PropertyImage
-                  src={detailPhoto}
-                  alt={`${property.title} — detaliu al proprietății`}
-                  sizes="(max-width: 767px) 100vw, 40vw"
+                  src={detailPhoto.src}
+                  alt={`${property.title} — fotografia ${detailPhoto.index + 1}`}
+                  sizes="(max-width: 767px) 88vw, 45vw"
                   loading="lazy"
                 />
+                <span>
+                  <Expand size={17} aria-hidden="true" />
+                </span>
               </button>
             ) : (
               <div className="heritage-image-empty">
@@ -452,6 +407,60 @@ export function HeritageWebsite({
               </div>
             )}
           </div>
+          <dl className="heritage-details-price">
+            <dt className="heritage-kicker">
+              {property.transaction === "rent"
+                ? "Chirie lunară"
+                : "Preț solicitat"}
+            </dt>
+            <dd>{formatPrice(property)}</dd>
+          </dl>
+          <div className="heritage-details-panels">
+            <div className="heritage-details-panel heritage-details-specs">
+              <h3>Detalii</h3>
+              <dl className="heritage-property-details">
+                {[
+                  ["Tipul proprietății", propertyTypeLabel(property.type)],
+                  ...(property.construction_year != null
+                    ? [
+                        [
+                          "Anul de construcție",
+                          String(property.construction_year),
+                        ],
+                      ]
+                    : []),
+                  [
+                    property.type === "Land"
+                      ? "Suprafață teren"
+                      : "Suprafață utilă",
+                    size,
+                  ],
+                  ...(extraDetail
+                    ? [[extraDetail.label, extraDetail.value]]
+                    : []),
+                  ["Dormitoare", String(property.bedrooms)],
+                  ["Băi", String(property.bathrooms)],
+                  ["Adresă", property.location || "—"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {property.amenities.length > 0 && (
+              <div className="heritage-details-panel heritage-details-amenities">
+                <h3>Facilități și dotări</h3>
+                <ul aria-label="Dotările proprietății">
+                  {property.amenities.map((feature, index) => (
+                    <li key={`${feature}-${index}`}>{feature}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {tourButton()}
         </section>
         {videoIncluded && (film?.src || isPreview) && (
           <section

@@ -10,7 +10,6 @@ export const presentationCopy = {
     accent: "Fotografii care reflectă realitatea",
   },
   heritageDetails: {
-    label: "Facilitățile proprietății",
     title: "O locuință potrivită",
     accent: "pe termen lung",
   },
