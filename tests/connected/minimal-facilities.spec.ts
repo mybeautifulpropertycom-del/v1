@@ -107,20 +107,38 @@ for (const count of [3, 4, 9, amenities.length]) {
           path: `/tmp/minimal-facilities-${count}-${width}.png`,
         });
       if (count === 4) {
+        const desktop = width >= 768;
+        await expect(section.locator(".heritage-details-price dd")).toHaveCSS(
+          "font-size",
+          desktop ? "36px" : "25px",
+        );
         await expect(panel.getByRole("heading")).toHaveText(
           "Facilități și dotări",
         );
         const thumbnails = section.getByRole("group", { name: "Miniaturi" });
+        await expect(thumbnails).toHaveCSS("scrollbar-width", "none");
+        await expect(thumbnails).toHaveCSS("overflow-x", "auto");
         await expect(thumbnails.getByRole("button")).toHaveCount(6);
-        await section
-          .getByRole("button", { name: "Fotografia următoare" })
-          .click();
-        await expect(mainPhoto).toHaveAttribute("alt", /fotografia 2$/);
+        const photoCount = section.locator(".heritage-details-photo-count");
+        await expect(photoCount).toHaveText("1 / 6");
+        const next = section.getByRole("button", {
+          name: "Fotografia următoare",
+        });
         const previous = section.getByRole("button", {
           name: "Fotografia anterioară",
         });
+        await expect(next).toHaveCSS("width", desktop ? "42px" : "36px");
+        await expect(previous).toHaveCSS("width", desktop ? "42px" : "36px");
+        await expect(section.locator(".heritage-details-expand")).toHaveCSS(
+          "width",
+          desktop ? "36px" : "32px",
+        );
+        await next.click();
+        await expect(mainPhoto).toHaveAttribute("alt", /fotografia 2$/);
+        await expect(photoCount).toHaveText("2 / 6");
         await previous.click();
         await previous.click();
+        await expect(photoCount).toHaveText("6 / 6");
         await expect(
           thumbnails.getByRole("button", { name: "Afișează fotografia 6" }),
         ).toHaveAttribute("aria-current", "true");
@@ -130,6 +148,7 @@ for (const count of [3, 4, 9, amenities.length]) {
         await thumbnails
           .getByRole("button", { name: "Afișează fotografia 3" })
           .click();
+        await expect(photoCount).toHaveText("3 / 6");
         await expect(mainPhoto).toHaveAttribute("src", "/images/kitchen.jpg");
         await section
           .getByRole("button", { name: "Deschide galeria foto a proprietății" })
@@ -149,6 +168,10 @@ for (const count of [3, 4, 9, amenities.length]) {
           name: "Programează o vizionare",
           exact: true,
         });
+        await expect(action).toHaveCount(1);
+        await expect(action.locator("xpath=..")).toHaveClass(
+          desktop ? /heritage-details-specs/ : /heritage-details-amenities/,
+        );
         expect(
           await action.evaluate(
             (el) =>
@@ -188,6 +211,12 @@ test("Minimal keeps a readable facilities panel when photographs and amenities a
     "Preț solicitat",
   );
   await expect(section.locator("img, li svg, p")).toHaveCount(0);
+  await expect(
+    section.locator(".heritage-details-specs").getByRole("button", {
+      name: "Programează o vizionare",
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );

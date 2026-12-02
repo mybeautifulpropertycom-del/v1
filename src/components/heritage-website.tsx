@@ -115,6 +115,13 @@ function HeritageDetailsGallery({
             </button>
           </>
         )}
+        <span
+          className="heritage-details-photo-count"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {index + 1} / {count}
+        </span>
       </div>
       {count > 1 && (
         <div
@@ -204,6 +211,18 @@ export function HeritageWebsite({
       onClick={openViewing}
     >
       Programează o vizionare <ArrowUpRight size={15} />
+    </button>
+  );
+  const detailsTourButton = (
+    <button
+      type="button"
+      className="heritage-button heritage-details-tour"
+      aria-haspopup="dialog"
+      onClick={openViewing}
+    >
+      <CalendarDays size={18} aria-hidden="true" />
+      <span>Programează o vizionare</span>
+      <ChevronRight size={17} aria-hidden="true" />
     </button>
   );
 
@@ -539,16 +558,7 @@ export function HeritageWebsite({
                 </div>
               ))}
             </dl>
-            <button
-              type="button"
-              className="heritage-button heritage-details-tour"
-              aria-haspopup="dialog"
-              onClick={openViewing}
-            >
-              <CalendarDays size={18} aria-hidden="true" />
-              <span>Programează o vizionare</span>
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
+            {detailsTourButton}
           </div>
           {property.amenities.length > 0 && (
             <div className="heritage-details-panel heritage-details-amenities">
@@ -558,6 +568,7 @@ export function HeritageWebsite({
                   <li key={`${feature}-${index}`}>{feature}</li>
                 ))}
               </ul>
+              {detailsTourButton}
             </div>
           )}
         </section>
