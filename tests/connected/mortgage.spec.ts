@@ -29,6 +29,22 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       calculator.getByRole("spinbutton", { name: /Dobândă anuală/ }),
     ).toHaveValue("4.7");
     await expect(calculator).toContainText("Preluat din anunț");
+    await expect(calculator.getByText(/^Sold în mii de/)).toHaveCount(0);
+    await expect(
+      calculator.getByText("Estimarea se actualizează automat."),
+    ).toHaveCount(0);
+    const assumptions = calculator.locator(".mortgage-plan-button + details");
+    const summary = assumptions.locator("summary");
+    await expect(summary).toHaveText("Ipotezele calculului");
+    const notes = assumptions.locator("p");
+    await expect(notes.first()).toBeHidden();
+    await summary.click();
+    await expect(notes.first()).toBeVisible();
+    await expect(notes).toHaveText([
+      "Simulare orientativă. Comisioanele, asigurările și taxele nu sunt incluse. Dobânda inițială de 4,7% este un exemplu, nu o ofertă bancară sau DAE. Calculul presupune rate egale și aceeași dobândă pe toată perioada.",
+      "Dobânda variabilă (inclusiv IRCC + marjă), cursul valutar și condițiile băncii pot modifica rata. Avansul minim, eligibilitatea și durata acceptată sunt stabilite de bancă. Cursul pentru RON este orientativ și editabil.",
+    ]);
+    await summary.click();
     await expect
       .poll(() =>
         calculator
@@ -50,6 +66,8 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       "47px",
     );
     await expect(calculator.locator(".mortgage-result dl")).toBeVisible();
+    await summary.click();
+    await expect(notes.last()).toBeVisible();
     await expect
       .poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

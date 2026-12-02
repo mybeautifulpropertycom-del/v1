@@ -102,6 +102,30 @@ for (const count of [3, 4, 9, amenities.length]) {
         columns: width > 767 ? 3 : 2,
         pageFits: true,
       });
+      const summary = section.locator(".heritage-details-summary");
+      await expect(summary).toHaveCSS(
+        "position",
+        width >= 768 ? "sticky" : "static",
+      );
+      if (count === amenities.length && width === 1440) {
+        const { inset, travel } = await summary.evaluate((el) => {
+          const section = el.parentElement!;
+          const inset = parseFloat(getComputedStyle(el).top);
+          const padding = parseFloat(getComputedStyle(section).paddingTop);
+          const sectionBox = section.getBoundingClientRect();
+          const travel =
+            sectionBox.height - el.getBoundingClientRect().height - padding;
+          window.scrollTo({
+            top: scrollY + sectionBox.top + padding + travel / 2 - inset,
+            behavior: "instant",
+          });
+          return { inset, travel };
+        });
+        expect(travel).toBeGreaterThan(80);
+        await expect
+          .poll(async () => (await summary.boundingBox())!.y)
+          .toBeCloseTo(inset, 0);
+      }
       if ((count === 4 || count === 9) && width !== 320)
         await section.screenshot({
           path: `/tmp/minimal-facilities-${count}-${width}.png`,

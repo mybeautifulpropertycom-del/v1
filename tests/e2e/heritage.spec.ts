@@ -162,7 +162,7 @@ test("every Schedule a tour CTA opens the calendar and sample requests never sen
   expect(submissions).toBe(0);
 });
 
-test("Heritage restores the full gallery alongside the Details carousel", async ({
+test("Heritage gallery shows a mosaic and reaches every photograph", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
@@ -175,7 +175,19 @@ test("Heritage restores the full gallery alongside the Details carousel", async 
   await expect(gallery.getByRole("heading")).toContainText(
     "Descoperă proprietatea.",
   );
-  await expect(gallery.locator("figure")).toHaveCount(40);
+  await expect(gallery.locator(".heritage-photo-side figure")).toHaveCount(3);
+  await expect(gallery.locator(".heritage-photo-bottom figure")).toHaveCount(5);
+  const count = gallery.locator(".heritage-photo-count");
+  await expect(count).toHaveText("01 / 40");
+  await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
+  await expect(count).toHaveText("02 / 40");
+  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
+  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
+  await expect(count).toHaveText("40 / 40");
+  await expect(gallery.locator(".heritage-photo-featured img")).toHaveAttribute(
+    "alt",
+    /fotografia 40$/,
+  );
   await gallery.getByRole("button", { name: "Prime impresii" }).click();
   await expect(gallery.locator("figure")).toHaveCount(3);
   await gallery
@@ -198,7 +210,8 @@ test("Heritage restores the full gallery alongside the Details carousel", async 
   );
   await page.keyboard.press("Escape");
   await gallery.getByRole("button", { name: "Toate fotografiile" }).click();
-  await expect(gallery.locator("figure")).toHaveCount(40);
+  await expect(gallery.locator("figure")).toHaveCount(9);
+  await expect(count).toHaveText("01 / 40");
   await expect(
     page
       .locator("#details")

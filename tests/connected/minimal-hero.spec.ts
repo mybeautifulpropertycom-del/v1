@@ -53,6 +53,16 @@ for (const source of ["saved", "sample", "published"] as const) {
     await expect(
       stage.locator(".heritage-facts > div:first-child dd"),
     ).toHaveText(formatPrice(expected));
+    const headingFamily = await page
+      .locator("#heritage-details-title")
+      .evaluate((heading) => getComputedStyle(heading).fontFamily);
+    await expect(stage.getByRole("heading", { level: 1 })).toHaveCSS(
+      "font-family",
+      headingFamily,
+    );
+    await expect(
+      stage.locator(".heritage-facts > div:first-child dd"),
+    ).toHaveCSS("font-family", headingFamily);
     await expect(page.locator(".heritage-nav")).toBeVisible();
     const photos = stage.getByRole("button", {
       name: /^Vezi cele \d+ fotografii$/,

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Asterisk,
   CalendarDays,
@@ -32,6 +33,107 @@ import { EditableText } from "./website-editable-text";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { ViewingDialog } from "./viewing-dialog";
 import { HeritageContactForm } from "./heritage-contact-form";
+
+function HeritagePhotoMosaic({
+  photographs,
+  title,
+  onOpen,
+}: {
+  photographs: { src: string; index: number }[];
+  title: string;
+  onOpen: (index: number) => void;
+}) {
+  const [selected, setSelected] = useState(0);
+  const count = photographs.length;
+  if (!count)
+    return (
+      <div className="heritage-gallery-empty">
+        Fotografiile proprietății vor apărea aici.
+      </div>
+    );
+
+  const current = Math.min(selected, count - 1);
+  const visible = Array.from(
+    { length: Math.min(count, 9) },
+    (_, offset) => photographs[(current + offset) % count],
+  );
+  const [featured, ...tiles] = visible;
+  const move = (offset: number) =>
+    setSelected((current + count + offset) % count);
+  const photoButton = (photo: (typeof photographs)[number], sizes: string) => (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`Mărește fotografia proprietății ${photo.index + 1}`}
+      onClick={() => onOpen(photo.index)}
+    >
+      <PropertyImage
+        src={photo.src}
+        alt={`${title} — fotografia ${photo.index + 1}`}
+        sizes={sizes}
+        loading="lazy"
+      />
+    </button>
+  );
+
+  return (
+    <div className="heritage-photo-grid">
+      <div className="heritage-photo-top">
+        <figure className="heritage-photo-featured">
+          {photoButton(featured, "(max-width: 767px) 88vw, 46vw")}
+          {count > 1 && (
+            <div className="heritage-photo-controls">
+              <button
+                type="button"
+                aria-label="Fotografia anterioară"
+                onClick={() => move(-1)}
+              >
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Fotografia următoare"
+                onClick={() => move(1)}
+              >
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          <span
+            className="heritage-photo-count"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {String(current + 1).padStart(2, "0")} / {count}
+          </span>
+        </figure>
+        {tiles.length > 0 && (
+          <div className="heritage-photo-side">
+            {tiles.slice(0, 3).map((photo, index) => (
+              <figure key={photo.index}>
+                {photoButton(
+                  photo,
+                  index === 0
+                    ? "(max-width: 767px) 44vw, 35vw"
+                    : "(max-width: 767px) 44vw, 18vw",
+                )}
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+      {tiles.length > 3 && (
+        <div className="heritage-photo-bottom">
+          {tiles.slice(3).map((photo) => (
+            <figure key={photo.index}>
+              {photoButton(photo, "(max-width: 767px) 44vw, 17vw")}
+            </figure>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function HeritageDetailsGallery({
   photographs,
@@ -430,16 +532,16 @@ export function HeritageWebsite({
               />
             </p>
           </div>
-          <div className="heritage-gallery-tools">
-            <div role="group" aria-label="Selecție de fotografii">
-              <button
-                type="button"
-                aria-pressed={!highlights}
-                onClick={() => setHighlights(false)}
-              >
-                Toate fotografiile
-              </button>
-              {photographs.length > 3 && (
+          {photographs.length > 3 && (
+            <div className="heritage-gallery-tools">
+              <div role="group" aria-label="Selecție de fotografii">
+                <button
+                  type="button"
+                  aria-pressed={!highlights}
+                  onClick={() => setHighlights(false)}
+                >
+                  Toate fotografiile
+                </button>
                 <button
                   type="button"
                   aria-pressed={highlights}
@@ -447,108 +549,90 @@ export function HeritageWebsite({
                 >
                   Prime impresii
                 </button>
-              )}
-            </div>
-          </div>
-          <div className="heritage-photo-grid">
-            {visiblePhotographs.map(({ src, index }) => (
-              <figure key={`${src}-${index}`}>
-                <button
-                  type="button"
-                  onClick={() => setLightbox(index)}
-                  aria-label={`Mărește fotografia proprietății ${index + 1}`}
-                >
-                  <PropertyImage
-                    src={src}
-                    alt={`${property.title} — fotografia ${index + 1}`}
-                    loading="lazy"
-                  />
-                  <span>
-                    <Expand size={17} aria-hidden="true" />
-                  </span>
-                </button>
-              </figure>
-            ))}
-          </div>
-          {!photographs.length && (
-            <div className="heritage-gallery-empty">
-              Fotografiile proprietății vor apărea aici.
+              </div>
             </div>
           )}
+          <HeritagePhotoMosaic
+            key={highlights ? "highlights" : "all"}
+            photographs={visiblePhotographs}
+            title={property.title}
+            onOpen={setLightbox}
+          />
         </section>
         <section
           className="heritage-details heritage-section heritage-pad"
           id="details"
           aria-labelledby="heritage-details-title"
         >
-          <div className="heritage-details-copy">
-            <span className="heritage-kicker">
-              {propertyTypeLabel(property.type)}
-            </span>
-            <h2 id="heritage-details-title">
-              {presentationCopy.heritageDetails.title}
-              <br />
-              <em>{presentationCopy.heritageDetails.accent}</em>
-            </h2>
-          </div>
-          <HeritageDetailsGallery
-            photographs={photographs}
-            title={property.title}
-            onOpen={setLightbox}
-          />
-          <dl className="heritage-details-price">
-            <dt>
-              {property.transaction === "rent"
-                ? "Chirie lunară"
-                : "Preț solicitat"}
-            </dt>
-            <dd>{formatPrice(property)}</dd>
-          </dl>
-          <div className="heritage-details-panel heritage-details-specs">
-            <h3>Detalii</h3>
-            <dl className="heritage-property-details">
-              {[
-                ["Tipul proprietății", propertyTypeLabel(property.type)],
-                ...(property.construction_year != null
-                  ? [
-                      [
-                        "Anul de construcție",
-                        String(property.construction_year),
-                      ],
-                    ]
-                  : []),
-                [
-                  property.type === "Land"
-                    ? "Suprafață teren"
-                    : "Suprafață utilă",
-                  size,
-                ],
-                ...(extraDetail
-                  ? [[extraDetail.label, extraDetail.value]]
-                  : []),
-                ["Dormitoare", String(property.bedrooms)],
-                ["Băi", String(property.bathrooms)],
-                ["Adresă", property.location || "—"],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
+          <div className="heritage-details-summary">
+            <div className="heritage-details-copy">
+              <h2 id="heritage-details-title">
+                {presentationCopy.heritageDetails.title}
+                <br />
+                <em>{presentationCopy.heritageDetails.accent}</em>
+              </h2>
+            </div>
+            <dl className="heritage-details-price">
+              <dt>
+                {property.transaction === "rent"
+                  ? "Chirie lunară"
+                  : "Preț solicitat"}
+              </dt>
+              <dd>{formatPrice(property)}</dd>
             </dl>
-            {detailsTourButton}
-          </div>
-          {property.amenities.length > 0 && (
-            <div className="heritage-details-panel heritage-details-amenities">
-              <h3>Facilități și dotări</h3>
-              <ul aria-label="Dotările proprietății">
-                {property.amenities.map((feature, index) => (
-                  <li key={`${feature}-${index}`}>{feature}</li>
+            <div className="heritage-details-panel heritage-details-specs">
+              <h3>Detalii</h3>
+              <dl className="heritage-property-details">
+                {[
+                  ["Tipul proprietății", propertyTypeLabel(property.type)],
+                  ...(property.construction_year != null
+                    ? [
+                        [
+                          "Anul de construcție",
+                          String(property.construction_year),
+                        ],
+                      ]
+                    : []),
+                  [
+                    property.type === "Land"
+                      ? "Suprafață teren"
+                      : "Suprafață utilă",
+                    size,
+                  ],
+                  ...(extraDetail
+                    ? [[extraDetail.label, extraDetail.value]]
+                    : []),
+                  ["Dormitoare", String(property.bedrooms)],
+                  ["Băi", String(property.bathrooms)],
+                  ["Adresă", property.location || "—"],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
               {detailsTourButton}
             </div>
-          )}
+          </div>
+          <div className="heritage-details-visuals">
+            <HeritageDetailsGallery
+              photographs={photographs}
+              title={property.title}
+              onOpen={setLightbox}
+            />
+            {property.amenities.length > 0 && (
+              <div className="heritage-details-panel heritage-details-amenities">
+                <h3>Facilități și dotări</h3>
+                <ul aria-label="Dotările proprietății">
+                  {property.amenities.map((feature, index) => (
+                    <li key={`${feature}-${index}`}>{feature}</li>
+                  ))}
+                </ul>
+                {detailsTourButton}
+              </div>
+            )}
+          </div>
         </section>
         {videoIncluded && (film?.src || isPreview) && (
           <section

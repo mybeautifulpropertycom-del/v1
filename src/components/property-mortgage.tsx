@@ -288,9 +288,23 @@ function MortgageCalculator({ property }: { property: MortgageProperty }) {
           >
             Vezi planul de rambursare
           </button>
-          <p className="mortgage-auto-note">
-            Estimarea se actualizează automat.
-          </p>
+          <details className="mortgage-assumptions">
+            <summary>Ipotezele calculului</summary>
+            <div>
+              <p>
+                Simulare orientativă. Comisioanele, asigurările și taxele nu
+                sunt incluse. Dobânda inițială de 4,7% este un exemplu, nu o
+                ofertă bancară sau DAE. Calculul presupune rate egale și aceeași
+                dobândă pe toată perioada.
+              </p>
+              <p>
+                Dobânda variabilă (inclusiv IRCC + marjă), cursul valutar și
+                condițiile băncii pot modifica rata. Avansul minim,
+                eligibilitatea și durata acceptată sunt stabilite de bancă.
+                Cursul pentru RON este orientativ și editabil.
+              </p>
+            </div>
+          </details>
         </div>
         <div className="mortgage-output">
           <div className="mortgage-result">
@@ -449,9 +463,6 @@ function MortgageCalculator({ property }: { property: MortgageProperty }) {
                   </>
                 )}
               </svg>
-              <span className="mortgage-chart-unit">
-                Sold în mii de {currency}
-              </span>
             </div>
           </div>
           <div className="mortgage-schedule" ref={table} tabIndex={-1}>
@@ -522,23 +533,6 @@ function MortgageCalculator({ property }: { property: MortgageProperty }) {
             </div>
           </div>
         </div>
-      </div>
-      <div className="mortgage-notes">
-        <p>
-          Simulare orientativă. Comisioanele, asigurările și taxele nu sunt
-          incluse.
-        </p>
-        <details>
-          <summary>Ipotezele calculului</summary>
-          <p>
-            Dobânda inițială de 4,7% este un exemplu, nu o ofertă bancară sau
-            DAE. Calculul presupune rate egale și aceeași dobândă pe toată
-            perioada. Dobânda variabilă (inclusiv IRCC + marjă), cursul valutar
-            și condițiile băncii pot modifica rata. Avansul minim,
-            eligibilitatea și durata acceptată sunt stabilite de bancă. Cursul
-            pentru RON este orientativ și editabil.
-          </p>
-        </details>
       </div>
     </section>
   );
