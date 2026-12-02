@@ -176,7 +176,9 @@ test("Heritage gallery shows a mosaic and reaches every photograph", async ({
     "Descoperă proprietatea.",
   );
   await expect(gallery.locator(".heritage-photo-side figure")).toHaveCount(3);
-  await expect(gallery.locator(".heritage-photo-bottom figure")).toHaveCount(5);
+  await expect(gallery.locator(".heritage-photo-bottom figure")).toHaveCount(
+    36,
+  );
   const count = gallery.locator(".heritage-photo-count");
   await expect(count).toHaveText("01 / 40");
   await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
@@ -188,6 +190,7 @@ test("Heritage gallery shows a mosaic and reaches every photograph", async ({
     "alt",
     /fotografia 40$/,
   );
+  await expect(gallery.locator("figure")).toHaveCount(40);
   await gallery.getByRole("button", { name: "Prime impresii" }).click();
   await expect(gallery.locator("figure")).toHaveCount(3);
   await gallery
@@ -210,8 +213,13 @@ test("Heritage gallery shows a mosaic and reaches every photograph", async ({
   );
   await page.keyboard.press("Escape");
   await gallery.getByRole("button", { name: "Toate fotografiile" }).click();
-  await expect(gallery.locator("figure")).toHaveCount(9);
+  await expect(gallery.locator("figure")).toHaveCount(40);
   await expect(count).toHaveText("01 / 40");
+  const tiles = gallery.locator(".heritage-photo-bottom figure");
+  await expect(tiles.nth(5)).toBeVisible();
+  expect((await tiles.nth(5).boundingBox())!.y).toBeGreaterThan(
+    (await tiles.first().boundingBox())!.y,
+  );
   await expect(
     page
       .locator("#details")
@@ -223,6 +231,13 @@ test("Heritage gallery shows a mosaic and reaches every photograph", async ({
     .evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(ids.indexOf("film")).toBeGreaterThan(ids.indexOf("details"));
   expect(ids.indexOf("contact")).toBeGreaterThan(ids.indexOf("film"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(gallery.locator("figure")).toHaveCount(40);
+  await tiles.last().scrollIntoViewIfNeeded();
+  await expect(tiles.last()).toBeInViewport();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });
 
 test("Heritage uses saved listing data, supports inline edits, and fits phones", async ({

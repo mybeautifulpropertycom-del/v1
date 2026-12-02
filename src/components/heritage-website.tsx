@@ -53,11 +53,8 @@ function HeritagePhotoMosaic({
     );
 
   const current = Math.min(selected, count - 1);
-  const visible = Array.from(
-    { length: Math.min(count, 9) },
-    (_, offset) => photographs[(current + offset) % count],
-  );
-  const [featured, ...tiles] = visible;
+  const featured = photographs[current];
+  const tiles = photographs.filter((_, position) => position !== current);
   const move = (offset: number) =>
     setSelected((current + count + offset) % count);
   const photoButton = (photo: (typeof photographs)[number], sizes: string) => (
@@ -566,7 +563,10 @@ export function HeritageWebsite({
         >
           <div className="heritage-details-summary">
             <div className="heritage-details-copy">
-              <h2 id="heritage-details-title">
+              <h2
+                id="heritage-details-title"
+                className="presentation-section-heading"
+              >
                 {presentationCopy.heritageDetails.title}
                 <br />
                 <em>{presentationCopy.heritageDetails.accent}</em>

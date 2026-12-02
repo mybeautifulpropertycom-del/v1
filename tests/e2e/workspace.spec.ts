@@ -273,9 +273,7 @@ test("each template has working gallery controls and honest preview contact beha
     await page.goto(`/modele/${template}`);
     await expect(page.locator(`.website-${template}`)).toBeVisible();
     const gallery = page.locator("#gallery");
-    await expect(gallery.locator("img")).toHaveCount(
-      template === "minimal" ? 9 : 40,
-    );
+    await expect(gallery.locator("img")).toHaveCount(40);
     await gallery
       .getByRole("button", {
         name: "Mărește fotografia proprietății 1",

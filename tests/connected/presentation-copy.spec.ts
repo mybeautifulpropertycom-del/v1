@@ -58,6 +58,14 @@ async function checkPresentation(
       "pe termen lung",
     );
     await expect(page.locator("#heritage-details-title em")).toHaveCSS(
+      "font-style",
+      "normal",
+    );
+    await expect(page.locator("#heritage-details-title")).toHaveCSS(
+      "font-size",
+      await gallery.evaluate((heading) => getComputedStyle(heading).fontSize),
+    );
+    await expect(page.locator("#heritage-details-title em")).toHaveCSS(
       "color",
       "rgb(137, 149, 117)",
     );
