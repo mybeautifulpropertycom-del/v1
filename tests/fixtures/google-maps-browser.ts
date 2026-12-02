@@ -226,6 +226,22 @@ export async function mockGoogleMaps(page: Page) {
           };
         }
         if (request.includedTypes.includes("park")) return { places: [] };
+        if (request.includedTypes.includes("hospital")) {
+          return {
+            places: [
+              {
+                id: "ChIJ-hospital-near",
+                displayName: "Spitalul Municipal Test",
+                location: point(44.43, 26.1),
+              },
+              {
+                id: "ChIJ-hospital-far",
+                displayName: "Spitalul Județean Test",
+                location: point(44.435, 26.1),
+              },
+            ],
+          };
+        }
         return {
           places: [0, 1].map((n) => ({
             id: `ChIJ-nearby-${n}`,

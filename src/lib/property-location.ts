@@ -41,6 +41,7 @@ export const nearbyCategories = [
     label: "Cultură",
     types: ["museum", "art_gallery", "tourist_attraction"],
   },
+  { id: "medical", label: "Medical", types: ["hospital"] },
   { id: "transport", label: "Transport", types: nearbyTransportModes[0].types },
 ] as const;
 export type NearbyCategory = (typeof nearbyCategories)[number];

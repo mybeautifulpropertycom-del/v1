@@ -254,6 +254,28 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       path: testInfo.outputPath("neighbourhood-mobile.png"),
       animations: "disabled",
     });
+    await expect(
+      section.locator(".neighbourhood-categories button").nth(-2),
+    ).toHaveText("Medical");
+    await expect(
+      section.locator(".neighbourhood-categories button").last(),
+    ).toHaveText("Transport");
+    const medical = section.getByRole("button", {
+      name: "Medical",
+      exact: true,
+    });
+    await medical.click();
+    await expect(medical).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      section.locator(".neighbourhood-card-copy > button"),
+    ).toHaveText([/Spitalul Municipal Test/, /Spitalul Județean Test/]);
+    const medicalRequest = await page.evaluate(() =>
+      window.__mapsTest.searches.at(-1),
+    );
+    expect(medicalRequest).toMatchObject({
+      includedTypes: ["hospital"],
+      rankPreference: "DISTANCE",
+    });
   });
 }
 
