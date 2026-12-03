@@ -15,9 +15,18 @@ import {
   type WebsiteCopyField,
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 export function PropertyPreview({ id }: { id: string }) {
-  const { properties, profile, demo, saveProperty, refreshProperty, notify } =
-    useWorkspace();
+  const {
+    properties,
+    profile,
+    demo,
+    managedOwnerId,
+    saveProperty,
+    refreshProperty,
+    notify,
+  } = useWorkspace();
+  const paths = propertyWorkspacePaths(managedOwnerId);
   const savedProperty = properties.find((p) => p.id === id);
   const [property, setProperty] = useState(savedProperty);
   const [editing, setEditing] = useState(false);
@@ -47,7 +56,7 @@ export function PropertyPreview({ id }: { id: string }) {
       attempted.current.add(id);
       setPreparing(true);
       setError("");
-      void preparePropertyWebsite(savedProperty)
+      void preparePropertyWebsite(savedProperty, undefined, managedOwnerId)
         .then((next) => {
           if (!active) return;
           setProperty(next);
@@ -78,7 +87,7 @@ export function PropertyPreview({ id }: { id: string }) {
       attempted.current.add(id);
       return true;
     }
-  }, [savedProperty, demo, id, notify, retry]);
+  }, [savedProperty, demo, id, managedOwnerId, notify, retry]);
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
       if (dirty) e.preventDefault();
@@ -130,7 +139,11 @@ export function PropertyPreview({ id }: { id: string }) {
         if (demo) value = applyFallbackPropertyStory(value);
         else {
           setPreparing(true);
-          value = await preparePropertyWebsite(value);
+          value = await preparePropertyWebsite(
+            value,
+            undefined,
+            managedOwnerId,
+          );
         }
         value = await saveProperty(value);
       }
@@ -155,7 +168,11 @@ export function PropertyPreview({ id }: { id: string }) {
     setPreparing(true);
     setError("");
     try {
-      const next = await preparePropertyWebsite(property, "introduction");
+      const next = await preparePropertyWebsite(
+        property,
+        "introduction",
+        managedOwnerId,
+      );
       setProperty(next);
       setDirty(true);
       setEditing(true);
@@ -195,7 +212,7 @@ export function PropertyPreview({ id }: { id: string }) {
       <div className="state-screen">
         <h1>Previzualizarea nu este disponibilă.</h1>
         <p>Salvează mai întâi proprietatea, apoi deschide previzualizarea.</p>
-        <Link href="/panou" className="button primary">
+        <Link href={paths.home} className="button primary">
           Înapoi la proprietăți
         </Link>
       </div>
@@ -218,7 +235,7 @@ export function PropertyPreview({ id }: { id: string }) {
           <Link
             className="text-button"
             data-guide-back
-            href={`/panou/proprietati/${id}`}
+            href={paths.edit(id)}
             onClick={(e) => {
               if (dirty && !confirm("Pleci fără să salvezi modificările?"))
                 e.preventDefault();
@@ -273,13 +290,14 @@ export function PropertyPreview({ id }: { id: string }) {
                 Rescrie introducerea
               </button>
             )}
-          {!demo &&
+          {!managedOwnerId &&
+            !demo &&
             property.status === "published" &&
             publication.film?.src && <OwnerVideoDownload propertyId={id} />}
           {property.status === "published" ? (
             <Link
               className="button primary"
-              href={demo ? `/previzualizare/${id}` : publicPath(property)}
+              href={demo ? paths.preview(id) : publicPath(property)}
               target="_blank"
               rel="noopener noreferrer"
             >

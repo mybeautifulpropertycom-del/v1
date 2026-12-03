@@ -13,13 +13,14 @@ export async function GET(request: Request) {
     const { admin } = await platformAdmin(request);
     const params = new URL(request.url).searchParams;
     const id = params.get("id");
+    const owner = params.get("owner");
+    if (owner !== null && !UUID.test(owner))
+      throw new BillingError("Alege contul proprietății.", 400);
     if (id) {
       if (!UUID.test(id)) throw new BillingError("Alege o proprietate.", 400);
-      const { data: property, error } = await admin
-        .from("properties")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+      let query = admin.from("properties").select("*").eq("id", id);
+      if (owner) query = query.eq("owner_id", owner);
+      const { data: property, error } = await query.maybeSingle();
       if (error) throw error;
       if (!property)
         throw new BillingError("This property is no longer available.", 404);
@@ -150,9 +151,6 @@ export async function GET(request: Request) {
           : null,
       });
     }
-    const owner = params.get("owner");
-    if (owner && !UUID.test(owner))
-      throw new BillingError("Choose an account.", 400);
     const page = Math.min(
       100000,
       Math.max(0, Math.floor(Number(params.get("page")) || 0)),

@@ -30,6 +30,19 @@ select 'MBP_SETUP_OK' as status;
 `,
 );
 console.log("Prepared supabase/sql-editor-setup.sql. No remote changes made.");
+const adminPropertyWorkspace = await readFile(
+  new URL("202612030001_admin_property_workspace.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-admin-property-workspace.sql", import.meta.url),
+  `-- Existing project with platform administration enabled. Run the entire file.
+begin;
+${adminPropertyWorkspace.trim()}
+commit;
+select 'MBP_ADMIN_PROPERTY_WORKSPACE_READY' as status;
+`,
+);
 const freePhotoPublication = await readFile(
   new URL("202611240003_free_photo_publication.sql", directory),
   "utf8",

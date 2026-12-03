@@ -33,22 +33,21 @@ import {
   type Property,
 } from "@/lib/model";
 import { TemplateMiniature } from "./template-miniature";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
-function PropertyCard({
+export function PropertyCard({
   property,
   demo,
 }: {
   property: Property;
   demo: boolean;
 }) {
-  const { deleteProperty } = useWorkspace();
+  const { deleteProperty, managedOwnerId } = useWorkspace();
+  const paths = propertyWorkspacePaths(managedOwnerId);
   const template = templates.find((t) => t.id === property.template)!;
   return (
     <article className="property-card">
-      <Link
-        href={`/panou/proprietati/${property.id}`}
-        className="property-image"
-      >
+      <Link href={paths.edit(property.id)} className="property-image">
         {property.images[0] ? (
           <img
             src={property.images[0]}
@@ -80,10 +79,7 @@ function PropertyCard({
             {property.transaction === "sale" ? "De vânzare" : "De închiriat"}
           </span>
         </div>
-        <Link
-          href={`/panou/proprietati/${property.id}`}
-          data-guide-property={property.id}
-        >
+        <Link href={paths.edit(property.id)} data-guide-property={property.id}>
           <h3>{property.title || "Proprietate fără titlu"}</h3>
         </Link>
         <p className="location">
@@ -115,12 +111,12 @@ function PropertyCard({
         </div>
       </div>
       <div className="property-card-footer">
-        <Link href={`/previzualizare/${property.id}`}>
+        <Link href={paths.preview(property.id)}>
           <FilePenLine size={15} />
           Editează site-ul
         </Link>
         <Link
-          href={`/previzualizare/${property.id}`}
+          href={paths.preview(property.id)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Previzualizează ${property.title} (se deschide într-o filă nouă)`}

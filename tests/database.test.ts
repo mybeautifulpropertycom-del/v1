@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { validateInquiry } from "../src/lib/validation";
+import { createProperty } from "../src/lib/model";
 
 // Real PostgreSQL semantics in WASM; only Supabase-owned auth/storage scaffolding
 // is stubbed. This does not replace a staging test against Supabase Auth/Storage.
@@ -3382,4 +3383,174 @@ test("the automatic follow-up installer schedules both form types and reuses the
   } finally {
     await database.close();
   }
+});
+
+test("managed properties keep the selected owner and require an auditable administrator", async () => {
+  const actor = "33333333-3333-4333-8333-333333333333";
+  const target = "44444444-4444-4444-8444-444444444444";
+  await db.exec("reset role");
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/sql-editor-admin-property-workspace.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.query(
+    "insert into auth.users(id,email) values($1,'manager@example.com'),($2,'owner@example.com')",
+    [actor, target],
+  );
+  await db.query(
+    "update profiles set name='Proprietar Test',phone='0759773692',profile_role='owner' where id=$1",
+    [target],
+  );
+  await db.exec("select grant_platform_admin('manager@example.com')");
+  const property = {
+    ...createProperty(agentA),
+    slug: "managed-home",
+    title: "Locuința administrată",
+    description: "O locuință pregătită pentru a fi publicată de administrator.",
+    location: "Strada Exemplu 1, București",
+    city: "București",
+    price: 250000,
+    area: 80,
+    bedrooms: 2,
+    bathrooms: 1,
+    images: ["https://example.com/property.jpg"],
+    status: "published",
+  };
+  const save = (
+    user = actor,
+    owner = target,
+    fields = property,
+    timestamp: string | null = null,
+  ) =>
+    db.query<{
+      listing: {
+        owner_id: string;
+        updated_at: string;
+        status: string;
+        title: string;
+        slug: string;
+      };
+    }>(
+      "select to_jsonb(admin_save_managed_property($1,$2,$3::jsonb,$4)) as listing",
+      [user, owner, JSON.stringify(fields), timestamp],
+    );
+  const photo = `${target}/${property.id}/aabbcc.webp`;
+  await asAgent(agentA);
+  await assert.rejects(save(), /permission denied/);
+  await assert.rejects(
+    db.query(
+      "insert into storage.objects(bucket_id,name) values('property-images',$1)",
+      [photo],
+    ),
+    /row-level security/,
+  );
+  await asAgent(actor);
+  await db.query(
+    "insert into storage.objects(bucket_id,name) values('property-images',$1)",
+    [photo],
+  );
+  await db.exec("reset role; set role service_role");
+  await assert.rejects(save(agentA), /Administrator access required/);
+  const { listing: created } = (await save()).rows[0];
+  assert.equal(created.owner_id, target);
+  assert.equal(created.status, "draft");
+  await assert.rejects(save(), /Property changed/);
+  await assert.rejects(
+    save(actor, agentB, property, created.updated_at),
+    /Property changed/,
+  );
+  const changes = {
+    ...property,
+    slug: "attempted-new-slug",
+    title: "Titlu actualizat",
+  };
+  const { listing: edited } = (
+    await save(actor, target, changes, created.updated_at)
+  ).rows[0];
+  assert.equal(edited.title, changes.title);
+  assert.equal(edited.slug, property.slug);
+  assert.equal(edited.status, "draft");
+  await assert.rejects(
+    save(actor, target, changes, created.updated_at),
+    /Property changed/,
+  );
+
+  await asAgent(actor);
+  await assert.rejects(
+    db.query(
+      "insert into storage.objects(bucket_id,name) values('property-images',$1)",
+      [`${agentB}/${property.id}/aabbcc.webp`],
+    ),
+    /row-level security/,
+  );
+  assert.equal(
+    (
+      await db.query<{ status: string }>(
+        "select reserve_managed_property_story($1,$2) as status",
+        [property.id, target],
+      )
+    ).rows[0].status,
+    "reserved",
+  );
+  await asAgent(target);
+  assert.equal(
+    (await db.query("select id from properties where id=$1", [property.id]))
+      .rows.length,
+    1,
+  );
+  assert.equal(
+    (
+      await db.query<{ status: string }>(
+        "select reserve_property_story($1) as status",
+        [property.id],
+      )
+    ).rows[0].status,
+    "reserved",
+  );
+  await db.exec("reset role; set role service_role");
+  await db.query(
+    "select admin_publish_property($1,$2,'Managed photos',null,null,false)",
+    [property.id, actor],
+  );
+  assert.equal(
+    (
+      await db.query<{ status: string }>(
+        "select status from properties where id=$1",
+        [property.id],
+      )
+    ).rows[0].status,
+    "published",
+  );
+  assert.deepEqual(
+    (
+      await db.query(
+        "select actor_id,details->>'owner_id' as owner_id,action from platform_admin_audit where property_id=$1 and action in ('create_managed_property','edit_managed_property') order by id",
+        [property.id],
+      )
+    ).rows,
+    [
+      { actor_id: actor, owner_id: target, action: "create_managed_property" },
+      { actor_id: actor, owner_id: target, action: "edit_managed_property" },
+    ],
+  );
+  await db.query("select admin_delete_property($1,$2)", [property.id, actor]);
+  assert.equal(
+    (await db.query("select id from properties where id=$1", [property.id]))
+      .rows.length,
+    0,
+  );
+  await asAgent(actor);
+  await assert.rejects(
+    db.query(
+      "insert into storage.objects(bucket_id,name) values('property-images',$1)",
+      [photo],
+    ),
+    /row-level security/,
+  );
+  await db.exec("reset role");
 });

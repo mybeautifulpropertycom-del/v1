@@ -117,6 +117,116 @@
 .admin-property-toolbar .eyebrow {
   font-size: 10px;
 }
+.workspace-selector {
+  width: 100%;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.workspace-selector:hover,
+.workspace-selector[aria-expanded="true"] {
+  border-color: #9eac9d;
+  background: #f7f8f4;
+}
+.admin-account-picker {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid #dce2da;
+  border-radius: 16px;
+  background: #fcfcf9;
+  color: #263d32;
+  box-shadow: 0 16px 70px #1f382c2b;
+}
+.admin-account-picker::backdrop {
+  background: #182b2366;
+}
+.admin-account-picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-account-picker h2 {
+  margin: 0;
+  font: 500 25px/1.2 var(--serif);
+}
+.admin-account-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+  padding: 0 12px;
+  border: 1px solid #dce2da;
+  border-radius: 8px;
+  background: #fff;
+}
+.admin-account-search input {
+  min-width: 0;
+  flex: 1;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.admin-account-results {
+  max-height: min(45vh, 360px);
+  overflow: auto;
+}
+.admin-account-results ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.admin-account-results li + li {
+  border-top: 1px solid #e2e7df;
+}
+.admin-account-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 8px;
+  color: inherit;
+}
+a.admin-account-choice:hover,
+.admin-account-choice[aria-current="page"] {
+  background: #edf2e9;
+}
+.admin-account-choice strong,
+.admin-account-choice small,
+.managed-account-notice small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.admin-account-choice small,
+.managed-account-notice small {
+  color: #5f6e60;
+  font-size: 12px;
+}
+.admin-account-choice > small {
+  flex-shrink: 0;
+}
+.managed-account-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid #dce2da;
+  border-radius: 8px;
+  background: #eef3ea;
+  color: #263d32;
+}
+.managed-account-notice > div {
+  flex: 1;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 700px) {
   .admin-console {
     padding: 28px 18px;

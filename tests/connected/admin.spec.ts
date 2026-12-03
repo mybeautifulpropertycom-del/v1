@@ -2,6 +2,191 @@ import { expect, test, type Page } from "@playwright/test";
 import { workspace, id, owner } from "./workspace-fixture";
 import { propertyStorySource } from "../../src/lib/property-story";
 import { storyFixture } from "../story-fixture";
+import type { Profile, Property } from "../../src/lib/model";
+
+test("administrator selects an owner, uploads, publishes, edits and deletes within that workspace", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const session = await workspace(page, {}, [], true);
+  const seller: Profile = {
+    ...session.profile,
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Radu Proprietar",
+    email: "radu@example.com",
+    profile_role: "owner",
+    agency: "",
+  };
+  let managed: Property | undefined;
+  const base = `/panou/cont/${seller.id}`;
+  let upload = "";
+  let publications = 0;
+  await page.route(/\/storage\/v1\/object\/property-images\//, (route) => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    upload = new URL(route.request().url()).pathname;
+    expect(upload).toContain(`/property-images/${seller.id}/`);
+    return route.fulfill({ json: { Key: upload } });
+  });
+  await page.route("**/_next/image?**", (route) =>
+    route.fulfill({
+      path: "public/images/villa.jpg",
+      contentType: "image/jpeg",
+    }),
+  );
+  await page.route("**/api/property-story", (route) => {
+    expect(route.request().postDataJSON()).toMatchObject({
+      propertyId: managed!.id,
+      ownerId: seller.id,
+    });
+    return route.fulfill({
+      json: {
+        draft: storyFixture(managed!),
+        source: propertyStorySource(managed!),
+      },
+    });
+  });
+  await page.route("**/api/billing/checkout**", (route) => {
+    throw new Error(
+      `The managed editor contacted Stripe: ${route.request().url()}`,
+    );
+  });
+  await page.route("**/api/admin/**", async (route) => {
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    const url = new URL(route.request().url());
+    const body = route.request().postDataJSON();
+    switch (url.pathname.split("/").pop()) {
+      case "accounts":
+        expect(url.searchParams.get("managed")).toBe("1");
+        return route.fulfill({
+          json: {
+            accounts: [{ ...seller, login_email: seller.email }],
+            total: 1,
+          },
+        });
+      case "managed-workspace":
+        if (body) {
+          expect(body.owner).toBe(seller.id);
+          expect(body.property.owner_id).toBe(seller.id);
+          expect(body.expectedUpdatedAt).toBe(managed?.updated_at ?? null);
+          managed = body.property;
+          return route.fulfill({ json: { property: managed } });
+        }
+        expect(url.searchParams.get("owner")).toBe(seller.id);
+        return route.fulfill({
+          json: url.searchParams.has("property")
+            ? { property: managed }
+            : { profile: seller, properties: managed ? [managed] : [] },
+        });
+      case "properties":
+        expect(url.searchParams.get("owner")).toBe(seller.id);
+        expect(url.searchParams.get("id")).toBe(managed!.id);
+        return route.fulfill({
+          json: {
+            property: managed,
+            profile: seller,
+            packageLocked: false,
+            videoIncluded: false,
+          },
+        });
+      case "publish":
+        expect(body).toMatchObject({
+          propertyId: managed!.id,
+          ownerId: seller.id,
+          package: "photos",
+        });
+        managed!.status = "published";
+        publications++;
+        return route.fulfill({
+          json: { published: true, videoIncluded: false },
+        });
+      case "delete":
+        expect(body).toEqual({
+          kind: "property",
+          id: managed!.id,
+          ownerId: seller.id,
+        });
+        managed = undefined;
+        return route.fulfill({ json: { deleted: true, queued: true } });
+      default:
+        throw new Error(`Unexpected request ${url.pathname}`);
+    }
+  });
+  await page.goto("/panou");
+  await page
+    .getByRole("button", { name: /Spațiul meu de lucru.*Administrator/ })
+    .click();
+  const picker = page.getByRole("dialog", { name: "Alege un cont" });
+  await picker.getByRole("searchbox", { name: "Caută conturi" }).fill("Radu");
+  await picker
+    .getByRole("link", { name: /Radu Proprietar.*Proprietar/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`${base}$`));
+  await expect(
+    page.getByRole("complementary", { name: "Contul administrat" }),
+  ).toContainText(seller.name);
+  await page.getByRole("link", { name: "Adaugă o proprietate" }).click();
+  await page.getByLabel("Titlul proprietății").fill("Locuința lui Radu");
+  await page
+    .getByLabel("Adresă", { exact: false })
+    .fill("Strada Test 7, București");
+  await page.getByLabel("Preț", { exact: true }).fill("250000");
+  await page.getByLabel("Suprafață utilă (m²)", { exact: true }).fill("80");
+  await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles("public/images/villa.jpg");
+  await expect(page.locator(".image-editor-card")).toHaveCount(1);
+  await page.getByRole("button", { name: "Alege designul" }).click();
+  await page
+    .getByRole("button", { name: "Deschide editorul site-ului" })
+    .click();
+  const propertyId = managed!.id;
+  expect(upload).toContain(`/${seller.id}/${propertyId}/`);
+  await expect(page).toHaveURL(
+    new RegExp(`/previzualizare/cont/${seller.id}/${propertyId}$`),
+  );
+  await expect(page.locator("#contact")).toContainText(seller.name);
+  await page
+    .locator(".inline-edit-toolbar")
+    .getByRole("button", { name: "Publică proprietatea" })
+    .click();
+  await page
+    .getByRole("button", { name: "Publică proprietatea · Gratuit" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Site-ul proprietății a fost publicat și pregătit de distribuire.",
+  );
+  expect(publications).toBe(1);
+  await page.getByRole("button", { name: "Înapoi la editare" }).click();
+  await page
+    .getByRole("link", { name: "Detaliile proprietății", exact: true })
+    .click();
+  await page.getByLabel("Titlul proprietății").fill("Locuința actualizată");
+  await page
+    .getByRole("button", { name: "Salvează modificările", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("salvat");
+  expect(managed?.status).toBe("published");
+  await page.goto(base);
+  await expect(
+    page.getByRole("heading", { name: "Locuința actualizată" }),
+  ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "Șterge Locuința actualizată" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Contul nu are încă proprietăți." }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Înapoi la contul meu" }).click();
+  await expect(page).toHaveURL(/\/panou$/);
+  await expect(page.locator(".property-card")).toHaveCount(1);
+});
 
 async function admin(page: Page) {
   const state = await workspace(page, {}, [], true);
@@ -182,6 +367,15 @@ test("ordinary agents have neither the admin navigation nor client access to the
   await expect(
     page.getByRole("link", { name: "Administrare", exact: true }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Spațiul meu de lucru/ }),
+  ).toHaveCount(0);
+  await page.goto("/panou/cont/22222222-2222-4222-8222-222222222222");
+  await expect(
+    page.getByRole("heading", {
+      name: "Este necesar accesul de administrator.",
+    }),
+  ).toBeVisible();
   expect(requests).toBe(0);
 });
 

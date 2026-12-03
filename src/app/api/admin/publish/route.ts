@@ -30,17 +30,18 @@ export async function POST(request: Request) {
       publicationPackages[selectedPublicationPackage(body?.package)];
     if (typeof id !== "string" || !UUID.test(id))
       throw new BillingError("Alege o proprietate salvată.", 400);
+    const owner = body?.ownerId;
+    if (owner !== undefined && (typeof owner !== "string" || !UUID.test(owner)))
+      throw new BillingError("Alege contul proprietății.", 400);
     const reason =
       typeof body.reason === "string"
         ? body.reason.trim()
         : "Administrator publication";
     if (!reason || reason.length > 500)
       throw new BillingError("Add a reason of up to 500 characters.", 400);
-    const { data: property, error } = await admin
-      .from("properties")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
+    let query = admin.from("properties").select("*").eq("id", id);
+    if (owner) query = query.eq("owner_id", owner);
+    const { data: property, error } = await query.maybeSingle();
     if (error) throw error;
     if (!property)
       throw new BillingError("This property is no longer available.", 404);

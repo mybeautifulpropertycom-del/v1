@@ -8,6 +8,8 @@ import {
 } from "@/lib/property-story-generator";
 import type { Property } from "@/lib/model";
 import { PropertyStoryError } from "@/lib/property-story-error";
+import { platformAdmin } from "@/lib/platform-admin";
+import { BillingError, UUID } from "@/lib/stripe-server";
 
 export const maxDuration = 60;
 const json = (body: unknown, status = 200) =>
@@ -55,8 +57,7 @@ export async function POST(request: Request) {
         },
         503,
       );
-    // Bound the request before parsing it. Only an ID and section are accepted; facts and
-    // image URLs always come from an RLS-protected listing owned by this user.
+    // Facts and photo URLs always come from the saved listing for the verified account.
     const reader = request.body?.getReader();
     let body = "";
     if (reader) {
@@ -76,24 +77,29 @@ export async function POST(request: Request) {
     }
     let id: unknown;
     let section: unknown;
+    let owner: unknown;
     try {
       const parsed = JSON.parse(body);
       id = parsed?.propertyId;
       section = parsed?.section;
+      owner = parsed?.ownerId;
     } catch {
       return json({ error: "Alege o proprietate salvată." }, 400);
     }
     if (
       typeof id !== "string" ||
-      !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ||
+      !UUID.test(id) ||
+      (owner !== undefined &&
+        (typeof owner !== "string" || !UUID.test(owner))) ||
       (section !== undefined && section !== "introduction")
     )
       return json({ error: "Alege o proprietate salvată." }, 400);
-    const { data, error } = await supabase
+    const listingDb = owner ? (await platformAdmin(request)).admin : supabase;
+    const { data, error } = await listingDb
       .from("properties")
       .select("*")
       .eq("id", id)
-      .eq("owner_id", user.id)
+      .eq("owner_id", owner ?? user.id)
       .single();
     if (deadline.aborted) throw new PropertyStoryError("AI_TIMEOUT", 504);
     if (error && !error.code)
@@ -116,10 +122,14 @@ export async function POST(request: Request) {
         },
         400,
       );
-    const { data: reservation, error: reservationError } = await supabase.rpc(
-      "reserve_property_story",
-      { property_id: property.id },
-    );
+    const { data: reservation, error: reservationError } = owner
+      ? await supabase.rpc("reserve_managed_property_story", {
+          property_id: property.id,
+          property_owner: owner,
+        })
+      : await supabase.rpc("reserve_property_story", {
+          property_id: property.id,
+        });
     if (deadline.aborted) throw new PropertyStoryError("AI_TIMEOUT", 504);
     if (reservationError)
       return json(
@@ -153,6 +163,8 @@ export async function POST(request: Request) {
     const draft = await generatePropertyStory(property, images, options);
     return json({ draft, source });
   } catch (error) {
+    if (error instanceof BillingError)
+      return json({ error: error.message }, error.status);
     const failure =
       error instanceof PropertyStoryError
         ? error

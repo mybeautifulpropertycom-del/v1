@@ -46,6 +46,33 @@ type PublicationStatus = {
   package?: PublicationPackage | null;
   videoIncluded?: boolean;
 };
+async function adminPublicationStatus(
+  id: string,
+  owner?: string,
+): Promise<PublicationStatus> {
+  const params = new URLSearchParams({ id, ...(owner ? { owner } : {}) });
+  const details = await adminRequest(`properties?${params}`);
+  const allowed = Boolean(
+    details.packageLocked || details.grant || details.video,
+  );
+  return {
+    allowed,
+    published: details.property?.status === "published",
+    videoIncluded: details.videoIncluded ?? true,
+    package: allowed
+      ? details.videoIncluded === false
+        ? "photos"
+        : "video"
+      : null,
+    videoStatus: details.video?.status,
+    videoProgress: details.video?.total
+      ? { completed: details.video.completed, total: details.video.total }
+      : null,
+    videoError: details.video?.error,
+    canRetryVideo: false,
+    film: details.video?.film,
+  };
+}
 async function request(
   id: string,
   method: "GET" | "POST",
@@ -135,7 +162,7 @@ export function usePropertyPublication(options: {
   onPublished: () => Promise<void>;
   publishDemo?: () => Promise<void>;
 }) {
-  const { isAdmin } = useWorkspace();
+  const { isAdmin, managedOwnerId } = useWorkspace();
   const administrator = useRef(isAdmin);
   administrator.current = isAdmin;
   const current = useRef(options);
@@ -176,7 +203,9 @@ export function usePropertyPublication(options: {
   );
   const refresh = useCallback(async () => {
     if (!id || current.current.demo) return;
-    const result: PublicationStatus = await request(id, "GET");
+    const result: PublicationStatus = managedOwnerId
+      ? await adminPublicationStatus(id, managedOwnerId)
+      : await request(id, "GET");
     setStatus(result);
     if (
       result.published &&
@@ -193,7 +222,7 @@ export function usePropertyPublication(options: {
     }
     if (result.publicationError) throw new Error(result.publicationError);
     return result;
-  }, [id]);
+  }, [id, managedOwnerId]);
   useEffect(() => {
     reported.current = options.property?.status === "published";
   }, [options.property?.status, id]);
@@ -280,28 +309,12 @@ export function usePropertyPublication(options: {
       if (!selected) {
         let latest: PublicationStatus;
         if (administrator.current) {
-          const details = await adminRequest(
-            `properties?id=${encodeURIComponent(property.id)}`,
-          );
-          const locked = Boolean(
-            details.packageLocked || details.grant || details.video,
-          );
-          setPackageLocked(locked);
-          latest = {
-            allowed: locked,
-            published: details.property?.status === "published",
-            videoIncluded: details.videoIncluded ?? true,
-            package: locked
-              ? details.videoIncluded === false
-                ? "photos"
-                : "video"
-              : null,
-          };
+          latest = await adminPublicationStatus(property.id, managedOwnerId);
         } else {
           latest = await request(property.id, "GET");
-          setPackageLocked(Boolean(latest.allowed));
         }
         if (attempt !== generation.current) return;
+        setPackageLocked(Boolean(latest.allowed));
         setStatus(latest);
         setSelectedPackage(
           isPublicationPackage(latest.package) ? latest.package : "photos",
@@ -313,6 +326,7 @@ export function usePropertyPublication(options: {
       const result = administrator.current
         ? await adminRequest("publish", {
             propertyId: property.id,
+            ownerId: managedOwnerId,
             reason:
               "Publicare de către administrator din editorul proprietății",
             package: selected,

@@ -3,7 +3,7 @@ import { billingJson } from "@/lib/stripe-server";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
-    const { admin } = await platformAdmin(request);
+    const { user, admin } = await platformAdmin(request);
     const params = new URL(request.url).searchParams;
     const page = Math.min(
       100000,
@@ -18,29 +18,40 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .order("id")
       .range(page * 25, page * 25 + 24);
+    const managed = params.get("managed") === "1";
+    if (managed) query = query.neq("id", user.id);
     if (search)
       query = query.or(
         `name.ilike.%${search}%,login_email.ilike.%${search}%,agency.ilike.%${search}%`,
       );
     const { data, error, count } = await query;
     if (error) throw error;
-    const { data: pending, error: cleanupError } = data?.length
-      ? await admin
-          .from("account_cleanup_jobs")
-          .select("owner_id")
-          .eq("kind", "account")
-          .eq("status", "pending")
-          .in(
-            "owner_id",
-            data.map((account) => account.id),
-          )
-      : { data: [], error: null };
+    const ids = (data || []).map((account) => account.id);
+    const [{ data: pending, error: cleanupError }, roles] = await Promise.all([
+      ids.length
+        ? admin
+            .from("account_cleanup_jobs")
+            .select("owner_id")
+            .eq("kind", "account")
+            .in("owner_id", ids)
+        : { data: [], error: null },
+      managed && ids.length
+        ? admin.from("profiles").select("id,profile_role").in("id", ids)
+        : { data: [], error: null },
+    ]);
     if (cleanupError) throw cleanupError;
+    if (roles.error) throw roles.error;
     const deleting = new Set((pending || []).map((job) => job.owner_id));
+    const profileRoles = new Map(
+      (roles.data || []).map((profile) => [profile.id, profile.profile_role]),
+    );
     return billingJson({
       accounts: (data || []).map((account) => ({
         ...account,
         deleting: deleting.has(account.id),
+        ...(managed
+          ? { profile_role: profileRoles.get(account.id) ?? null }
+          : {}),
       })),
       total: count || 0,
       page,

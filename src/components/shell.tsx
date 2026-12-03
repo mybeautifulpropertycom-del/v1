@@ -5,7 +5,7 @@ import { AgentAvatar } from "./agent-avatar";
 import { AgentGuide } from "./agent-guide";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -25,6 +25,8 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
+import { AdminAccountPicker } from "./admin-account-picker";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
 const nav = [
   { href: "/panou", label: "Proprietățile mele", icon: Building2 },
@@ -40,8 +42,32 @@ const nav = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { profile, demo, isAdmin, signOut, unreadCount } = useWorkspace();
+  const { ownerId } = useParams<{ ownerId?: string }>();
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
+  const [chooseAccount, setChooseAccount] = useState(false);
+  const workspaceLabel = (
+    <>
+      <span className="workspace-icon">
+        <Building2 size={17} />
+      </span>
+      <span>
+        Spațiul meu de lucru
+        <small>
+          {demo
+            ? "Cont demonstrativ"
+            : isAdmin
+              ? ownerId
+                ? "Administrator · Cont selectat"
+                : "Administrator"
+              : profile.profile_role === "owner"
+                ? "Cont de proprietar"
+                : "Cont de agent"}
+        </small>
+      </span>
+      <ChevronDown size={14} aria-hidden="true" />
+    </>
+  );
   return (
     <div className="app-shell">
       {menu && (
@@ -59,22 +85,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         >
           <Brand />
         </Link>
-        <div className="workspace-label">
-          <span className="workspace-icon">
-            <Building2 size={17} />
-          </span>
-          <span>
-            Spațiul meu de lucru
-            <small>
-              {demo
-                ? "Cont demonstrativ"
-                : isAdmin
-                  ? "Administrator"
-                  : "Cont de agent"}
-            </small>
-          </span>
-          <ChevronDown size={14} />
-        </div>
+        {isAdmin ? (
+          <button
+            type="button"
+            className="workspace-label workspace-selector"
+            aria-haspopup="dialog"
+            aria-expanded={chooseAccount}
+            onClick={() => setChooseAccount(true)}
+          >
+            {workspaceLabel}
+          </button>
+        ) : (
+          <div className="workspace-label">{workspaceLabel}</div>
+        )}
         <span className="nav-caption">SPAȚIUL TĂU DE LUCRU</span>
         <nav aria-label="Navigare principală">
           {isAdmin && (
@@ -90,17 +113,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {nav.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
-              href={href}
+              href={
+                href === "/panou" && isAdmin
+                  ? propertyWorkspacePaths(ownerId).home
+                  : href
+              }
               aria-label={
                 href === "/panou/mesaje" && unreadCount > 0
                   ? `Mesaje, ${unreadCount} mesaje necitite`
                   : undefined
               }
-              className={`nav-link ${(href === "/panou" ? path === href || path.includes("/proprietati/") : path === href) ? "active" : ""}`}
+              className={`nav-link ${(href === "/panou" ? path === href || path.includes("/proprietati/") || Boolean(ownerId) : path === href) ? "active" : ""}`}
               onClick={() => setMenu(false)}
             >
               <Icon size={19} />
-              <span>{label}</span>
+              <span>
+                {href === "/panou" && isAdmin && ownerId
+                  ? "Proprietățile contului"
+                  : label}
+              </span>
               {href === "/panou/mesaje" && unreadCount > 0 && (
                 <span className="inbox-unread-badge" aria-hidden="true">
                   {unreadCount > 99
@@ -203,6 +234,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </span>
         </footer>
       </div>
+      {chooseAccount && isAdmin && (
+        <AdminAccountPicker
+          selected={ownerId}
+          onClose={() => setChooseAccount(false)}
+        />
+      )}
       {help && (
         <div className="modal-backdrop" onClick={() => setHelp(false)}>
           <section

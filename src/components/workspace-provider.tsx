@@ -26,10 +26,13 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { useUnreadInquiries } from "./use-unread-inquiries";
 import { useAgentOnboarding } from "./use-agent-onboarding";
 import type { GuideStatus } from "@/lib/agent-onboarding";
+import { adminRequest } from "@/lib/admin-client";
+import Link from "next/link";
 
 type WorkspaceContext = Workspace & {
   demo: boolean;
   isAdmin: boolean;
+  managedOwnerId?: string;
   unreadCount: number;
   guideStatus: GuideStatus | null;
   guideCreationSeen: boolean;
@@ -87,11 +90,18 @@ async function optimizeImage(file: File, maxSide = 2000): Promise<Blob> {
   );
 }
 
-export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+export function WorkspaceProvider({
+  children,
+  managedOwnerId,
+}: {
+  children: React.ReactNode;
+  managedOwnerId?: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState<Workspace | null>(null);
   const stateRef = useRef<Workspace | null>(null);
-  const { unreadCount, refreshUnread } = useUnreadInquiries(state?.profile.id);
+  const ownProfileId = managedOwnerId ? undefined : state?.profile.id;
+  const { unreadCount, refreshUnread } = useUnreadInquiries(ownProfileId);
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const {
@@ -101,7 +111,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     guidePromotionSeen,
     markGuidePromotionSeen,
     closeGuide,
-  } = useAgentOnboarding(state?.profile.id, isAdmin);
+  } = useAgentOnboarding(ownProfileId, isAdmin);
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const notify = useCallback((message: string) => {
@@ -119,6 +129,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabase();
     async function load() {
       try {
+        if (managedOwnerId) {
+          const workspace: Workspace = await adminRequest(
+            `managed-workspace?${new URLSearchParams({ owner: managedOwnerId })}`,
+          );
+          if (active) {
+            setIsAdmin(true);
+            commit(workspace);
+          }
+          return;
+        }
         if (!supabase) {
           const data = await readDemo();
           if (active) commit(data);
@@ -168,24 +188,32 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       subscription?.data.subscription.unsubscribe();
       clearTimeout(timer.current);
     };
-  }, [commit, router]);
+  }, [commit, managedOwnerId, router]);
 
   const refreshProperty = useCallback(
     async (id: string) => {
       const supabase = getSupabase();
       if (!supabase)
         return stateRef.current?.properties.find((p) => p.id === id) ?? null;
-      const { data, error } = await supabase
-        .from("properties")
-        .select("*")
-        .eq("id", id)
-        .eq("owner_id", stateRef.current!.profile.id)
-        .single();
-      if (error)
-        throw new Error(
-          "Proprietatea nu a putut fi actualizată. Reîncarcă pagina.",
+      let property: Property;
+      if (managedOwnerId) {
+        const result = await adminRequest(
+          `managed-workspace?${new URLSearchParams({ owner: managedOwnerId, property: id })}`,
         );
-      const property = data as Property;
+        property = result.property;
+      } else {
+        const { data, error } = await supabase
+          .from("properties")
+          .select("*")
+          .eq("id", id)
+          .eq("owner_id", stateRef.current!.profile.id)
+          .single();
+        if (error)
+          throw new Error(
+            "Proprietatea nu a putut fi actualizată. Reîncarcă pagina.",
+          );
+        property = data as Property;
+      }
       const previous = stateRef.current!.properties.find((p) => p.id === id);
       commit({
         ...stateRef.current!,
@@ -197,9 +225,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         void refreshUnread();
       return property;
     },
-    [commit, refreshUnread],
+    [commit, managedOwnerId, refreshUnread],
   );
   async function saveProfile(profile: Profile) {
+    if (managedOwnerId) throw new Error("Editează profilul din contul tău.");
     const current = stateRef.current!;
     if (
       profile.bio !== current.profile.bio &&
@@ -241,6 +270,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function saveProperty(property: Property, publish = false) {
+    if (managedOwnerId && publish)
+      throw new Error("Folosește opțiunea de publicare din previzualizare.");
     const current = stateRef.current!;
     const nextProperty = {
       ...property,
@@ -267,7 +298,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (!existing)
       nextProperty.slug = `${slugify(property.title)}-${property.id}`;
     const supabase = getSupabase();
-    if (supabase) {
+    if (managedOwnerId) {
+      const { property: saved } = await adminRequest("managed-workspace", {
+        owner: managedOwnerId,
+        property: nextProperty,
+        expectedUpdatedAt: existing?.updated_at ?? null,
+      });
+      Object.assign(nextProperty, saved);
+    } else if (supabase) {
       const { data, error } = await supabase
         .from("properties")
         .upsert(nextProperty)
@@ -324,6 +362,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function uploadAvatar(file: File) {
+    if (managedOwnerId) throw new Error("Editează fotografia din contul tău.");
     const blob = await optimizeImage(file, 512);
     const supabase = getSupabase();
     if (!supabase)
@@ -351,7 +390,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     if (property.owner_id !== owner)
       throw new Error("Proprietatea nu se află în contul tău.");
     const supabase = getSupabase();
-    if (supabase) {
+    if (managedOwnerId) {
+      await adminRequest("delete", {
+        kind: "property",
+        id: property.id,
+        ownerId: managedOwnerId,
+      });
+    } else if (supabase) {
       const { data, error } = await supabase.rpc("delete_owned_property", {
         property_id: property.id,
       });
@@ -371,7 +416,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     notify(
       "Proprietatea a fost ștearsă. Pagina publică nu mai este disponibilă. Mesajele rămân în inbox.",
     );
-    if (supabase) {
+    if (supabase && !managedOwnerId) {
       // Remove only saved images in this owner's exact property folder.
       const prefix = `/storage/v1/object/public/property-images/${owner}/${property.id}/`;
       const paths = property.images.flatMap((image) => {
@@ -427,11 +472,16 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     return (
       <div className="state-screen">
         <BrandSymbol />
-        <h1>Să restabilim conexiunea.</h1>
+        <h1>
+          {managedOwnerId
+            ? "Contul nu poate fi deschis."
+            : "Să restabilim conexiunea."}
+        </h1>
         <p>{error}</p>
         <button className="button primary" onClick={() => location.reload()}>
           Încearcă din nou
         </button>
+        {managedOwnerId && <Link href="/panou">Înapoi la contul meu</Link>}
       </div>
     );
   if (!state)
@@ -448,6 +498,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         ...state,
         demo: !supabaseConfigured,
         isAdmin,
+        managedOwnerId,
         unreadCount,
         guideStatus,
         guideCreationSeen,

@@ -28,6 +28,7 @@ let REPAIR: typeof import("../src/app/api/admin/repair-film-duration/route").POS
 let PUBLISH: typeof import("../src/app/api/admin/publish/route").POST;
 let ACCOUNTS: typeof import("../src/app/api/admin/accounts/route").GET;
 let PROPERTIES: typeof import("../src/app/api/admin/properties/route").GET;
+let MANAGED: typeof import("../src/app/api/admin/managed-workspace/route");
 before(async () => {
   ({ POST: REPAIR } =
     await import("../src/app/api/admin/repair-film-duration/route"));
@@ -36,6 +37,7 @@ before(async () => {
   ({ POST: PUBLISH } = await import("../src/app/api/admin/publish/route"));
   ({ GET: ACCOUNTS } = await import("../src/app/api/admin/accounts/route"));
   ({ GET: PROPERTIES } = await import("../src/app/api/admin/properties/route"));
+  MANAGED = await import("../src/app/api/admin/managed-workspace/route");
 });
 beforeEach(() => {
   authorized = roleFailure = incomplete = false;
@@ -108,6 +110,11 @@ globalThis.fetch = async (input, init) => {
     );
   }
   if (url.pathname === "/rest/v1/properties") {
+    if (url.searchParams.has("owner_id")) {
+      assert.equal(url.searchParams.get("owner_id"), `eq.${agent}`);
+      if (!url.searchParams.has("id"))
+        return Response.json([{ ...demo.properties[0], id, owner_id: agent }]);
+    }
     assert.equal(url.searchParams.get("id"), `eq.${id}`);
     return Response.json({
       ...demo.properties[0],
@@ -135,6 +142,15 @@ globalThis.fetch = async (input, init) => {
     url.pathname === "/rest/v1/property_admin_grants"
   )
     return Response.json(null);
+  if (url.pathname === "/rest/v1/rpc/admin_save_managed_property") {
+    payload = JSON.parse(String(init?.body));
+    if (publicationError)
+      return Response.json(
+        { code: publicationError, message: "Rejected" },
+        { status: 400 },
+      );
+    return Response.json({ ...demo.properties[0], id, owner_id: agent });
+  }
   if (
     [
       "/rest/v1/rpc/admin_publish_property",
@@ -185,10 +201,66 @@ test("admin routes reject unauthenticated, forged metadata, revoked and unavaila
   );
   assert.equal((await ACCOUNTS(get("accounts"))).status, 403);
   assert.equal((await PROPERTIES(get(`properties?id=${id}`))).status, 403);
+  assert.equal(
+    (await MANAGED.GET(get(`managed-workspace?owner=${agent}`))).status,
+    403,
+  );
+  assert.equal(
+    (await MANAGED.POST(request({ owner: agent, property: { id } }))).status,
+    403,
+  );
   authorized = true;
   roleFailure = true;
   assert.equal((await PUBLISH(request())).status, 403);
   assert.equal(serviceReads, 0);
+});
+test("managed saves use the signed-in actor, selected owner and last saved revision", async () => {
+  authorized = true;
+  const updatedAt = "2026-12-03T08:30:00.123456+00:00";
+  const mutation = request({
+    owner: agent,
+    actor_id: agent,
+    property: {
+      id,
+      owner_id: actor,
+      slug: "ignored",
+      title: "Locuință luminoasă",
+    },
+    expectedUpdatedAt: updatedAt,
+  });
+  const response = await MANAGED.POST(mutation);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).property.owner_id, agent);
+  assert.equal(payload?.p_actor, actor);
+  assert.equal(payload?.p_owner, agent);
+  assert.equal(payload?.p_expected_updated_at, updatedAt);
+  assert.equal(
+    (payload?.p_fields as { slug: string }).slug,
+    `locuinta-luminoasa-${id}`,
+  );
+  publicationError = "P0409";
+  assert.equal(
+    (
+      await MANAGED.POST(
+        request({ owner: agent, property: { id, title: "Editare" } }),
+      )
+    ).status,
+    409,
+  );
+});
+test("the managed workspace reads only the selected account's properties", async () => {
+  authorized = true;
+  const response = await MANAGED.GET(get(`managed-workspace?owner=${agent}`));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.profile.id, agent);
+  assert.deepEqual(
+    data.properties.map((property: { owner_id: string }) => property.owner_id),
+    [agent],
+  );
+  const ownAccount = await MANAGED.GET(get(`managed-workspace?owner=${actor}`));
+  assert.equal(ownAccount.status, 400);
 });
 test("verified admin can review another agent's account and private property", async () => {
   authorized = true;

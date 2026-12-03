@@ -16,11 +16,14 @@ const pending = new Map<string, Promise<Property>>();
 export function preparePropertyWebsite(
   property: Property,
   section?: "introduction",
+  managedOwnerId?: string,
 ): Promise<Property> {
-  const key = `${property.id}:${section ?? "website"}:${propertyStorySource(property)}`;
+  const key = `${managedOwnerId ?? ""}:${property.id}:${section ?? "website"}:${propertyStorySource(property)}`;
   const existing = pending.get(key);
   if (existing) return existing;
-  const job = request(property, section).finally(() => pending.delete(key));
+  const job = request(property, section, managedOwnerId).finally(() =>
+    pending.delete(key),
+  );
   pending.set(key, job);
   return job;
 }
@@ -28,6 +31,7 @@ export function preparePropertyWebsite(
 async function request(
   property: Property,
   section?: "introduction",
+  managedOwnerId?: string,
 ): Promise<Property> {
   const supabase = getSupabase();
   if (!supabase)
@@ -61,7 +65,11 @@ async function request(
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
       },
-      body: JSON.stringify({ propertyId: property.id, section }),
+      body: JSON.stringify({
+        propertyId: property.id,
+        section,
+        ownerId: managedOwnerId,
+      }),
       signal: AbortSignal.timeout(65000),
     });
     let result;

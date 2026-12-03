@@ -53,6 +53,7 @@ import {
   hasWebsiteDescriptions,
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 import {
   propertyDetailsErrors,
   propertyStepRequirement,
@@ -96,8 +97,16 @@ export function PropertyEditor({
   id?: string;
   initialTemplate?: TemplateId;
 }) {
-  const { profile, properties, demo, saveProperty, uploadImage, notify } =
-    useWorkspace();
+  const {
+    profile,
+    properties,
+    demo,
+    managedOwnerId,
+    saveProperty,
+    uploadImage,
+    notify,
+  } = useWorkspace();
+  const paths = propertyWorkspacePaths(managedOwnerId);
   const router = useRouter();
   const existing = properties.find((p) => p.id === id);
   const [property, setProperty] = useState<Property>(() => {
@@ -207,7 +216,11 @@ export function PropertyEditor({
         } else {
           setPreparing(true);
           try {
-            value = await preparePropertyWebsite(value);
+            value = await preparePropertyWebsite(
+              value,
+              undefined,
+              managedOwnerId,
+            );
           } catch (error) {
             setPendingFallback({
               publish,
@@ -236,7 +249,7 @@ export function PropertyEditor({
             : t.saved,
       );
       if (publish) setPublished(true);
-      if (!id && redirect) router.replace(`/panou/proprietati/${value.id}`);
+      if (!id && redirect) router.replace(paths.edit(value.id));
       onSaved?.(value);
       return value;
     } catch (e) {
@@ -360,12 +373,12 @@ export function PropertyEditor({
     return (
       <div className="empty-state">
         <h1>Proprietatea nu se află în contul tău.</h1>
-        <Link className="button primary" href="/panou">
+        <Link className="button primary" href={paths.home}>
           Înapoi la proprietăți
         </Link>
       </div>
     );
-  if (profileErrors(profile).length)
+  if (!managedOwnerId && profileErrors(profile).length)
     return (
       <div className="empty-state">
         <span className="eyebrow">MAI ÎNTÂI, SĂ NE CUNOAȘTEM</span>
@@ -415,7 +428,7 @@ export function PropertyEditor({
   return (
     <>
       <Link
-        href="/panou"
+        href={paths.home}
         className="back-link"
         onClick={(e) => {
           if (dirty && !confirm(t.unsaved)) e.preventDefault();
@@ -434,7 +447,7 @@ export function PropertyEditor({
           {saved && !busy && (
             <Link
               className="button secondary"
-              href={`/previzualizare/${property.id}`}
+              href={paths.preview(property.id)}
               target="_blank"
             >
               <Eye size={16} />
@@ -1023,8 +1036,7 @@ export function PropertyEditor({
                 onClick={async () => {
                   await persist({
                     redirect: false,
-                    onSaved: (value) =>
-                      router.push(`/previzualizare/${value.id}`),
+                    onSaved: (value) => router.push(paths.preview(value.id)),
                   });
                 }}
               >
@@ -1064,7 +1076,7 @@ export function PropertyEditor({
             </div>
             {saved && !busy && (
               <Link
-                href={`/previzualizare/${property.id}`}
+                href={paths.preview(property.id)}
                 target="_blank"
                 className="button secondary full-button"
               >
@@ -1072,9 +1084,12 @@ export function PropertyEditor({
                 Previzualizează site-ul salvat
               </Link>
             )}
-            {!demo && !busy && existing?.status === "published" && (
-              <PropertySharing property={existing} />
-            )}
+            {!managedOwnerId &&
+              !demo &&
+              !busy &&
+              existing?.status === "published" && (
+                <PropertySharing property={existing} />
+              )}
             {dirty && (
               <small className="unsaved-hint">
                 Salvează modificările pentru a actualiza previzualizarea
@@ -1102,9 +1117,17 @@ export function PropertyEditor({
               <Mail size={14} />
               {profile.email}
             </span>
-            <Link href="/panou/profil">
-              Editează datele de contact <ExternalLink size={12} />
-            </Link>
+            {managedOwnerId ? (
+              profileErrors(profile).length > 0 && (
+                <small>
+                  Profilul de contact trebuie completat înainte de publicare.
+                </small>
+              )
+            ) : (
+              <Link href="/panou/profil">
+                Editează datele de contact <ExternalLink size={12} />
+              </Link>
+            )}
           </div>
           {property.status === "published" && (
             <div className="published-card">

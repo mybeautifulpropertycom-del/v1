@@ -17,7 +17,11 @@ export async function POST(request: Request) {
     }
     if (
       !UUID.test(body?.id || "") ||
-      !["account", "property"].includes(body?.kind)
+      !["account", "property"].includes(body?.kind) ||
+      (body.ownerId !== undefined &&
+        (body.kind !== "property" ||
+          typeof body.ownerId !== "string" ||
+          !UUID.test(body.ownerId)))
     )
       throw new BillingError("Choose an account or property.", 400);
     if (body.kind === "account") {
@@ -31,6 +35,20 @@ export async function POST(request: Request) {
         throw new BillingError(
           "Administrator accounts cannot be deleted here.",
           409,
+        );
+    }
+    if (body.ownerId) {
+      const { data: property, error } = await admin
+        .from("properties")
+        .select("id")
+        .eq("id", body.id)
+        .eq("owner_id", body.ownerId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!property)
+        throw new BillingError(
+          "Proprietatea nu se află în contul selectat.",
+          404,
         );
     }
     const { data, error } = await admin.rpc(
