@@ -79,16 +79,23 @@ async function optimizeImage(file: File, maxSide = 2000): Promise<Blob> {
   }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) =>
-        blob?.type === "image/webp"
-          ? resolve(blob)
-          : reject(new Error("Imaginea nu a putut fi procesată.")),
-      "image/webp",
-      0.86,
-    ),
+  const quality = 86;
+  const nativeWebp = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/webp", quality / 100),
   );
+  if (nativeWebp?.type === "image/webp") return nativeWebp;
+
+  // Browsers without native WebP encoding can return PNG for the same request.
+  try {
+    const { default: encodeWebp } = await import("@jsquash/webp/encode.js");
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const encoded = await encodeWebp(pixels, { quality });
+    return new Blob([encoded], { type: "image/webp" });
+  } catch {
+    throw new Error(
+      "Browserul nu a putut optimiza fotografia. Încearcă din nou sau folosește un alt browser.",
+    );
+  }
 }
 
 export function WorkspaceProvider({

@@ -70,6 +70,45 @@ test("uploads JPEG, PNG and WebP as resized WebP with visible progress and prese
   await expect(page.getByRole("progressbar")).toHaveCount(0);
 });
 
+test("uploads an optimized WebP even when the browser canvas only returns PNG", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await workspace(page, { images: [] });
+  await page.addInitScript(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+      toBlob.call(
+        this,
+        callback,
+        type === "image/webp" ? "image/png" : type,
+        quality,
+      );
+    };
+  });
+  const buffer = await sharp({
+    create: { width: 2400, height: 1200, channels: 3, background: "#547858" },
+  })
+    .jpeg()
+    .toBuffer();
+  await page.route("**/storage/v1/object/property-images/**", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    expect(route.request().headers()["content-type"]).toBe("image/webp");
+    const image = await sharp(route.request().postDataBuffer()!).metadata();
+    expect(image).toMatchObject({ format: "webp", width: 2000, height: 1000 });
+    await route.fulfill({ json: { Key: "uploaded" } });
+  });
+  await page.goto(`/panou/proprietati/${id}`);
+  await page.getByRole("button", { name: /Fotografii/ }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "office.jpg",
+    mimeType: "image/jpeg",
+    buffer,
+  });
+  await expect(page.locator(".image-editor-card")).toHaveCount(1);
+  await expect(page.locator(".editor-error")).toHaveCount(0);
+});
+
 test("40-photo galleries use responsive lazy images and the pinned story only mounts nearby photographs", async ({
   page,
 }) => {
