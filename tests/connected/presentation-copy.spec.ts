@@ -167,7 +167,10 @@ async function checkPresentation(
     /Nunito Sans Variable/,
   );
   if (prefix === "heritage") {
-    await expect(mortgageHeading).toHaveCSS("color", "rgb(0, 0, 0)");
+    const headingColor = await page
+      .locator("#heritage-details-title")
+      .evaluate((heading) => getComputedStyle(heading).color);
+    await expect(mortgageHeading).toHaveCSS("color", headingColor);
   }
   await expect(invitation).toContainText(
     "Nu mai pierde timpul cu vizionări inutile",

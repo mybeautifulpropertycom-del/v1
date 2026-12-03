@@ -807,10 +807,6 @@
   padding: clamp(8px, 2vw, 24px) clamp(0px, 1.3vw, 20px);
 }
 
-.heritage-gallery-intro h2 {
-  color: #000;
-}
-
 .heritage-gallery-intro p {
   max-width: 55ch;
   margin-top: 16px;

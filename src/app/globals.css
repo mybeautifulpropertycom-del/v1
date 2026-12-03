@@ -5044,7 +5044,7 @@ fieldset.editor-content {
 .heritage-website :is(.neighbourhood-heading, .mortgage-intro) h2 {
   font: 600 var(--heritage-section-heading-size)/1.2 var(--serif);
   letter-spacing: -0.03em;
-  color: #000;
+  color: var(--heritage-ink);
 }
 .atelier-website .presentation-section-heading { font-size:calc(clamp(27px,3.44vw,52px) - 4px); }
 .estate-contact .estate-agent > .presentation-agent-kicker { display:block; margin-bottom:18px; }

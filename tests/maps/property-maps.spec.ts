@@ -519,7 +519,10 @@ test("Minimal places the gallery between financing or the map and contact", asyn
     expect(headings).toHaveLength(3);
     expect(headings[0]).toEqual(headings[2]);
     expect(headings[1]).toEqual(headings[2]);
-    expect(headings[2].color).toBe("rgb(0, 0, 0)");
+    const headingColor = await page
+      .locator("#heritage-details-title")
+      .evaluate((heading) => getComputedStyle(heading).color);
+    expect(headings[2].color).toBe(headingColor);
   }
   await page.goto("/rent-price-test-minimal-apartment");
   await expect(

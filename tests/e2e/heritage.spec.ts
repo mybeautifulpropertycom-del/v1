@@ -175,7 +175,10 @@ test("Heritage shows every photograph in the restored gallery", async ({
   await expect(gallery.getByRole("heading")).toHaveText(
     "Fotografii care reflectă realitatea",
   );
-  await expect(gallery.getByRole("heading")).toHaveCSS("color", "rgb(0, 0, 0)");
+  const headingColor = await page
+    .locator("#heritage-details-title")
+    .evaluate((heading) => getComputedStyle(heading).color);
+  await expect(gallery.getByRole("heading")).toHaveCSS("color", headingColor);
   await expect(gallery.getByText("Galerie foto", { exact: true })).toHaveCount(
     0,
   );
