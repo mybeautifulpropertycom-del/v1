@@ -64,6 +64,7 @@ for (const source of ["saved", "sample", "published"] as const) {
       stage.locator(".heritage-facts > div:first-child dd"),
     ).toHaveCSS("font-family", headingFamily);
     await expect(page.locator(".heritage-nav")).toBeVisible();
+    await expect(stage.locator(".heritage-hero-address > svg")).toBeVisible();
     const photos = stage.getByRole("button", {
       name: /^Vezi cele \d+ fotografii$/,
     });

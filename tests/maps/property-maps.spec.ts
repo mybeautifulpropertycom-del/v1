@@ -353,6 +353,17 @@ test("Medical prioritizes a hospital missing from the type-filtered Google searc
   });
 });
 
+test("Minimal has no separator when the map immediately follows Details", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/photos-test-minimal");
+  const map = page.locator("#details + .property-neighbourhood");
+  await expect(map).toHaveCSS("border-top-width", "0px");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(map).toHaveCSS("border-top-width", "0px");
+});
+
 for (const [template, precedingSection, lastItem, videoPadding] of [
   ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
   ["editorial", ".estate-gallery", ".estate-gallery-grid", "128px"],

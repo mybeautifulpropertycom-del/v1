@@ -22,6 +22,7 @@ import {
   Expand,
   Film,
   Mail,
+  MapPin,
   Menu,
   Phone,
 } from "lucide-react";
@@ -324,11 +325,14 @@ export function HeritageWebsite({
                 />
               </h1>
               <p className="heritage-hero-address">
-                <EditableText
-                  field="location"
-                  value={property.location || "Adresa proprietății tale"}
-                  onEdit={onEdit}
-                />
+                <MapPin size={16} aria-hidden="true" />
+                <span>
+                  <EditableText
+                    field="location"
+                    value={property.location || "Adresa proprietății tale"}
+                    onEdit={onEdit}
+                  />
+                </span>
               </p>
             </div>
           </div>
