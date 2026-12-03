@@ -482,6 +482,21 @@ for (const [template, headerSelector, desktopWidth, mobileToggle] of [
   });
 }
 
+test("Minimal places the gallery between financing or the map and contact", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/sale-price-test-minimal-apartment");
+  await expect(
+    page.locator("#neighbourhood + #mortgage + #gallery + #contact"),
+  ).toBeVisible();
+  await page.goto("/rent-price-test-minimal-apartment");
+  await expect(
+    page.locator("#neighbourhood + #gallery + #contact"),
+  ).toBeVisible();
+  await expect(page.locator("#mortgage")).toHaveCount(0);
+});
+
 test("the property header hides links whose sections are absent", async ({
   page,
 }) => {

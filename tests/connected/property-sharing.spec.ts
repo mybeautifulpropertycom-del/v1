@@ -65,7 +65,7 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     }
   });
 
-  const startSection = template === "minimal" ? "#gallery" : "#details";
+  const startSection = template === "minimal" ? "#details-gallery" : "#details";
   test(`${template}: mobile seller actions appear at ${startSection} and the footer`, async ({
     page,
   }) => {

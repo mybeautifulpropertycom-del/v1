@@ -28,7 +28,8 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   ).toHaveCount(0);
   const story = page.locator(".heritage-story");
   await expect(page.locator(".heritage-story + #details")).toHaveCount(1);
-  await expect(page.locator("main > section#gallery")).toHaveCount(0);
+  await expect(page.locator("#mortgage + #gallery + #contact")).toBeVisible();
+  await expect(page.locator("#gallery .heritage-gallery-photo")).toHaveCount(3);
   await expect(
     story.getByText("O perspectivă nouă", { exact: true }),
   ).toBeVisible();

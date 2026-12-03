@@ -34,7 +34,7 @@ async function checkPresentation(
     ).toHaveCount(0);
   }
   const gallery = page.locator(`#gallery h2`);
-  if (prefix !== "estate") {
+  if (prefix === "atelier") {
     await expect(gallery).toHaveCount(0);
     await expect(page.locator("#details #gallery")).toBeVisible();
   } else {

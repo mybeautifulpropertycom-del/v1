@@ -72,7 +72,7 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
     await page.goto(`/modele/${theme}`);
     if (theme === "minimal") {
       await page
-        .locator("#gallery")
+        .locator("#details-gallery")
         .getByRole("button", { name: "Afișează fotografia 3", exact: true })
         .tap();
     }

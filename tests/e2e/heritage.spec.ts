@@ -162,30 +162,35 @@ test("every Schedule a tour CTA opens the calendar and sample requests never sen
   expect(submissions).toBe(0);
 });
 
-test("Heritage keeps all property photographs accessible from Details", async ({
+test("Heritage shows every photograph in the restored gallery", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
-  await expect(page.locator("main > section#gallery")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: /Descoperă proprietatea/ }),
-  ).toHaveCount(0);
   await page
     .locator(".heritage-nav")
     .getByRole("link", { name: "Galerie Foto" })
     .click();
   await expect(page).toHaveURL(/#gallery$/);
-  const gallery = page.locator("#details #gallery");
-  const thumbnails = gallery.getByRole("group", { name: "Miniaturi" });
-  await expect(thumbnails.getByRole("button")).toHaveCount(40);
-  await thumbnails
-    .getByRole("button", { name: "Afișează fotografia 40", exact: true })
-    .click();
-  await expect(gallery.locator(".heritage-details-photo-count")).toHaveText(
-    "40 / 40",
+  const gallery = page.locator("main > section#gallery");
+  await expect(gallery.getByRole("heading")).toHaveText(
+    /Descoperă proprietatea.*Fotografii care reflectă realitatea/s,
   );
+  await expect(gallery.getByText("Galerie foto", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(gallery.locator(".heritage-gallery-mosaic img")).toHaveCount(5);
+  await expect(gallery.locator(".heritage-gallery-more img")).toHaveCount(35);
+  await expect(
+    page
+      .locator("#details-gallery")
+      .getByRole("group", { name: "Miniaturi" })
+      .getByRole("button"),
+  ).toHaveCount(40);
   await gallery
-    .getByRole("button", { name: "Deschide galeria foto a proprietății" })
+    .getByRole("button", {
+      name: "Mărește fotografia proprietății 40",
+      exact: true,
+    })
     .click();
   const dialog = page.getByRole("dialog", {
     name: "Galeria foto a proprietății",
@@ -204,7 +209,8 @@ test("Heritage keeps all property photographs accessible from Details", async ({
     .locator("main > section[id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(ids.indexOf("film")).toBeGreaterThan(ids.indexOf("details"));
-  expect(ids.indexOf("contact")).toBeGreaterThan(ids.indexOf("film"));
+  expect(ids.indexOf("gallery")).toBeGreaterThan(ids.indexOf("film"));
+  expect(ids.indexOf("contact")).toBeGreaterThan(ids.indexOf("gallery"));
 });
 
 test("Heritage uses saved listing data, supports inline edits, and fits phones", async ({

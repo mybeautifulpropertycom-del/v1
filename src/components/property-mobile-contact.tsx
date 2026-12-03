@@ -18,7 +18,7 @@ export function PropertyMobileContact({
   phone: string;
   location: string;
   profileRole: PublicProfile["profile_role"];
-  startSection?: "details" | "gallery";
+  startSection?: "details" | "details-gallery";
 }) {
   const number = whatsappPhoneNumber(phone);
   const bar = useRef<HTMLElement>(null);

@@ -11,7 +11,7 @@ import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -34,6 +34,85 @@ import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { ViewingDialog } from "./viewing-dialog";
 import { HeritageContactForm } from "./heritage-contact-form";
 
+function HeritagePhotoGallery({
+  photographs,
+  title,
+  description,
+  onOpen,
+}: {
+  photographs: { src: string; index: number }[];
+  title: string;
+  description: ReactNode;
+  onOpen: (index: number) => void;
+}) {
+  const [first, second, third, fourth, fifth, ...rest] = photographs;
+  const tile = (photo: (typeof photographs)[number], sizes: string) => (
+    <button
+      key={photo.index}
+      className="heritage-gallery-photo"
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`Mărește fotografia proprietății ${photo.index + 1}`}
+      onClick={() => onOpen(photo.index)}
+    >
+      <PropertyImage
+        src={photo.src}
+        alt={`${title} — fotografia ${photo.index + 1}`}
+        sizes={sizes}
+        loading="lazy"
+      />
+    </button>
+  );
+
+  return (
+    <section
+      className="heritage-gallery heritage-pad"
+      id="gallery"
+      aria-labelledby="heritage-gallery-title"
+    >
+      <div className="heritage-gallery-mosaic">
+        <div className="heritage-gallery-column heritage-gallery-story">
+          <div className="heritage-gallery-intro">
+            <h2
+              id="heritage-gallery-title"
+              className="presentation-section-heading"
+            >
+              {presentationCopy.gallery.title}
+              <br />
+              <em>{presentationCopy.gallery.accent}</em>
+            </h2>
+            <p>{description}</p>
+          </div>
+          {first ? (
+            tile(first, "(max-width: 767px) 88vw, 35vw")
+          ) : (
+            <p className="heritage-gallery-empty">
+              Fotografiile proprietății vor apărea aici.
+            </p>
+          )}
+        </div>
+        {second && (
+          <div className="heritage-gallery-column heritage-gallery-main">
+            {tile(second, "(max-width: 767px) 44vw, 40vw")}
+            {third && tile(third, "(max-width: 767px) 44vw, 40vw")}
+          </div>
+        )}
+        {fourth && (
+          <div className="heritage-gallery-column heritage-gallery-side">
+            {tile(fourth, "(max-width: 767px) 44vw, 24vw")}
+            {fifth && tile(fifth, "(max-width: 767px) 44vw, 24vw")}
+          </div>
+        )}
+      </div>
+      {rest.length > 0 && (
+        <div className="heritage-gallery-more">
+          {rest.map((photo) => tile(photo, "(max-width: 767px) 44vw, 22vw"))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function HeritageDetailsGallery({
   photographs,
   title,
@@ -51,7 +130,7 @@ function HeritageDetailsGallery({
 
   if (!photograph)
     return (
-      <div className="heritage-details-media" id="gallery">
+      <div className="heritage-details-media" id="details-gallery">
         <div className="heritage-image-empty">
           Fotografiile proprietății vor apărea aici.
         </div>
@@ -75,7 +154,7 @@ function HeritageDetailsGallery({
   return (
     <div
       className="heritage-details-media"
-      id="gallery"
+      id="details-gallery"
       role="group"
       aria-label="Fotografiile proprietății"
     >
@@ -553,6 +632,21 @@ export function HeritageWebsite({
         )}
         <PropertyNeighbourhood property={property} sample={sample} />
         <PropertyMortgage property={property} />
+        <HeritagePhotoGallery
+          photographs={photographs}
+          title={property.title}
+          description={
+            <EditableText
+              field="copy.galleryBody"
+              value={
+                copy.galleryBody ||
+                "Descoperă fotografiile. Programează o vizionare pentru a vedea detaliile la fața locului."
+              }
+              onEdit={onEdit}
+            />
+          }
+          onOpen={setLightbox}
+        />
         <section
           className="heritage-contact heritage-pad"
           id="contact"
@@ -649,7 +743,7 @@ export function HeritageWebsite({
         phone={profile.phone}
         location={property.location}
         profileRole={profile.profile_role}
-        startSection="gallery"
+        startSection="details-gallery"
       />
       {viewing && (
         <ViewingDialog

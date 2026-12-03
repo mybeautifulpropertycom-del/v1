@@ -105,9 +105,9 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
   await expect(
     page.locator(".heritage-story > .heritage-section-heading"),
   ).toHaveCount(0);
-  await expect(
-    page.getByText(draft.content.galleryBody, { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.locator("#gallery .heritage-gallery-intro p")).toHaveText(
+    draft.content.galleryBody,
+  );
   await expect(page.locator(".heritage-invitation-copy")).toHaveText(
     propertyInvitation(state.property.location),
   );
