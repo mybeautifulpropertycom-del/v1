@@ -173,8 +173,9 @@ test("Heritage shows every photograph in the restored gallery", async ({
   await expect(page).toHaveURL(/#gallery$/);
   const gallery = page.locator("main > section#gallery");
   await expect(gallery.getByRole("heading")).toHaveText(
-    /Descoperă proprietatea.*Fotografii care reflectă realitatea/s,
+    "Fotografii care reflectă realitatea",
   );
+  await expect(gallery.getByRole("heading")).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(gallery.getByText("Galerie foto", { exact: true })).toHaveCount(
     0,
   );

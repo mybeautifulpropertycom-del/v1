@@ -490,6 +490,37 @@ test("Minimal places the gallery between financing or the map and contact", asyn
   await expect(
     page.locator("#neighbourhood + #mortgage + #gallery + #contact"),
   ).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const headings = await page
+      .locator(
+        ".neighbourhood-heading h2, .mortgage-intro h2, #heritage-gallery-title",
+      )
+      .evaluateAll((elements) =>
+        elements.map((heading) => {
+          const {
+            fontFamily,
+            fontSize,
+            fontWeight,
+            lineHeight,
+            letterSpacing,
+            color,
+          } = getComputedStyle(heading);
+          return {
+            fontFamily,
+            fontSize,
+            fontWeight,
+            lineHeight,
+            letterSpacing,
+            color,
+          };
+        }),
+      );
+    expect(headings).toHaveLength(3);
+    expect(headings[0]).toEqual(headings[2]);
+    expect(headings[1]).toEqual(headings[2]);
+    expect(headings[2].color).toBe("rgb(0, 0, 0)");
+  }
   await page.goto("/rent-price-test-minimal-apartment");
   await expect(
     page.locator("#neighbourhood + #gallery + #contact"),

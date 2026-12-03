@@ -77,9 +77,7 @@ function HeritagePhotoGallery({
               id="heritage-gallery-title"
               className="presentation-section-heading"
             >
-              {presentationCopy.gallery.title}
-              <br />
-              <em>{presentationCopy.gallery.accent}</em>
+              {presentationCopy.gallery.accent}
             </h2>
             <p>{description}</p>
           </div>

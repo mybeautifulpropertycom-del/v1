@@ -2,6 +2,7 @@
 .heritage-website {
   --sans: "Nunito Sans Variable", Arial, sans-serif;
   --serif: var(--sans);
+  --heritage-section-heading-size: calc(clamp(26px, 2.8vw, 42px) - 4px);
   --heritage-kicker-font: 500 9px/1.7 var(--sans);
   --heritage-kicker-spacing: 1.7px;
   --heritage-paper: #f6f3e9;
@@ -778,7 +779,7 @@
 }
 .heritage-gallery {
   --heritage-gallery-gap: 12px;
-  padding-block: clamp(24px, 2.4vw, 36px) 28px;
+  padding-block: clamp(24px, 2.4vw, 36px) 44px;
 }
 
 .heritage-gallery-mosaic,
@@ -804,6 +805,10 @@
 
 .heritage-gallery-intro {
   padding: clamp(8px, 2vw, 24px) clamp(0px, 1.3vw, 20px);
+}
+
+.heritage-gallery-intro h2 {
+  color: #000;
 }
 
 .heritage-gallery-intro p {
@@ -1163,6 +1168,7 @@
 @media (max-width: 767px) {
   .heritage-website {
     --heritage-content-gutter: 6%;
+    --heritage-section-heading-size: calc(clamp(26px, 6.4vw, 34px) - 2px);
   }
   .heritage-pad {
     padding-inline: 6%;
@@ -1415,6 +1421,7 @@
   }
   .heritage-gallery {
     --heritage-gallery-gap: 8px;
+    padding-block-end: 28px;
   }
 
   .heritage-gallery .heritage-gallery-mosaic,

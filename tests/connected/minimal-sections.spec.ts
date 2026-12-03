@@ -36,6 +36,10 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   await expect(page.locator("#contact form")).toBeVisible();
   for (const width of [1440, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 1000 });
+    await expect(page.locator("#gallery")).toHaveCSS(
+      "padding-bottom",
+      width >= 768 ? "44px" : "28px",
+    );
     await expect(page.locator(".heritage-story + #details")).toHaveCSS(
       "padding-top",
       width >= 768 ? "24px" : "12px",

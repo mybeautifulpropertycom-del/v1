@@ -37,6 +37,8 @@ async function checkPresentation(
   if (prefix === "atelier") {
     await expect(gallery).toHaveCount(0);
     await expect(page.locator("#details #gallery")).toBeVisible();
+  } else if (prefix === "heritage") {
+    await expect(gallery).toHaveText("Fotografii care reflectă realitatea");
   } else {
     await expect(gallery).toContainText("Descoperă proprietatea.");
     await expect(gallery.locator("em")).toHaveText(
@@ -147,18 +149,26 @@ async function checkPresentation(
         ? "rgb(225, 229, 198)"
         : "rgb(123, 115, 94)",
   );
-  await expect(page.locator(".mortgage-intro h2")).toHaveCSS(
+  const mortgageHeading = page.locator(".mortgage-intro h2");
+  await expect(mortgageHeading).toHaveCSS(
     "font-size",
-    page.viewportSize()!.width === 390 ? "29px" : "44px",
+    prefix === "heritage"
+      ? await gallery.evaluate((heading) => getComputedStyle(heading).fontSize)
+      : page.viewportSize()!.width === 390
+        ? "29px"
+        : "44px",
   );
-  await expect(page.locator(".mortgage-intro h2")).toHaveCSS(
+  await expect(mortgageHeading).toHaveCSS(
     "font-weight",
-    "500",
+    prefix === "heritage" ? "600" : "500",
   );
-  await expect(page.locator(".mortgage-intro h2")).toHaveCSS(
+  await expect(mortgageHeading).toHaveCSS(
     "font-family",
     /Nunito Sans Variable/,
   );
+  if (prefix === "heritage") {
+    await expect(mortgageHeading).toHaveCSS("color", "rgb(0, 0, 0)");
+  }
   await expect(invitation).toContainText(
     "Nu mai pierde timpul cu vizionări inutile",
   );
