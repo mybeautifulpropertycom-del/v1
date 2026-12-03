@@ -428,7 +428,7 @@ export function AtelierWebsite({
               )}
             </dl>
           </div>
-          <div className="atelier-detail-image">
+          <div className="atelier-detail-image" id="gallery">
             {detailIndex >= 0 ? (
               <>
                 {photo(
@@ -449,25 +449,6 @@ export function AtelierWebsite({
             )}
           </div>
           <div className="atelier-details-tour">{tour()}</div>
-        </section>
-        <section className="atelier-gallery atelier-pad" id="gallery">
-          <div className="atelier-section-heading">
-            <div>
-              <h2 className="presentation-section-heading">
-                {presentationCopy.gallery.title}
-                <em>{presentationCopy.gallery.accent}</em>
-              </h2>
-            </div>
-            <div>
-              <p>{text("galleryBody")}</p>
-            </div>
-          </div>
-          <div className="atelier-photo-grid">
-            {property.images.map((src, index) => (
-              <figure key={`${src}-${index}`}>{photo(src, index)}</figure>
-            ))}
-          </div>
-          {!property.images.length && <p>Fotografiile tale vor apărea aici.</p>}
         </section>
         {videoIncluded && (film?.src || isPreview) && (
           <section className="atelier-film atelier-pad" id="film">

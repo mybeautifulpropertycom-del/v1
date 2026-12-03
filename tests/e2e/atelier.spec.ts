@@ -26,16 +26,9 @@ test("Atelier opens with a real photo mosaic, and each tile opens the matching p
       exact: true,
     }),
   ).toBeFocused();
-  const gallery = page.locator(".atelier-photo-grid");
-  await expect(gallery.locator("figure")).toHaveCount(40);
-  await expect(gallery.locator("figcaption")).toHaveCount(0);
-  await gallery
-    .getByRole("button", {
-      name: "Mărește fotografia proprietății 4",
-      exact: true,
-    })
-    .click();
-  await expect(page.locator(".property-photo-count")).toHaveText("4 / 40");
+  await expect(page.locator("main > section#gallery")).toHaveCount(0);
+  await page.locator("#details #gallery .atelier-detail-cover").click();
+  await expect(page.locator(".property-photo-count")).toHaveText("3 / 40");
   await page.keyboard.press("Escape");
 });
 
@@ -61,6 +54,13 @@ test("Atelier navigation, feature details, tour popup and sample film work", asy
     .getByRole("link", { name: "Detalii" })
     .click();
   await expect(page.locator("#atelier-menu")).toHaveCount(0);
+  await menuButton.click();
+  await page
+    .locator("#atelier-menu")
+    .getByRole("link", { name: "Galerie Foto" })
+    .click();
+  await expect(page).toHaveURL(/#gallery$/);
+  await expect(page.locator("#details #gallery")).toBeVisible();
   await page.setViewportSize(desktopViewport);
   const amenitiesHeading = page
     .locator("#details")
@@ -79,16 +79,11 @@ test("Atelier navigation, feature details, tour popup and sample film work", asy
     "padding-bottom",
     "96px",
   );
-  await expect(page.locator("#gallery")).toHaveCSS("padding-top", "44px");
-  const detailsEnd = (await page
-    .locator("#details .atelier-details-tour")
-    .boundingBox())!;
-  const galleryHeading = (await page.locator("#gallery h2").boundingBox())!;
-  expect(
-    galleryHeading.y - detailsEnd.y - detailsEnd.height,
-  ).toBeLessThanOrEqual(100);
+  await expect(page.locator("#details + #film")).toBeVisible();
   const specs = page.locator(".atelier-spec-grid");
   await expect(specs.locator("div").first()).toHaveCSS("padding-top", "12px");
+  await expect(specs.locator("dd").first()).toHaveCSS("font-size", "20px");
+  await expect(specs.locator("dt").first()).toHaveCSS("font-size", "10px");
   const desktopPhoto = page.locator(".atelier-detail-cover");
   await expect(desktopPhoto).toBeVisible();
   const specsBox = (await specs.boundingBox())!;
@@ -202,14 +197,7 @@ test("Atelier fits phones and keeps the tour action available without blocking i
     "padding-bottom",
     "45px",
   );
-  await expect(page.locator("#gallery")).toHaveCSS("padding-top", "16px");
-  const detailsEnd = (await page
-    .locator("#details .atelier-details-tour")
-    .boundingBox())!;
-  const galleryHeading = (await page.locator("#gallery h2").boundingBox())!;
-  expect(
-    galleryHeading.y - detailsEnd.y - detailsEnd.height,
-  ).toBeLessThanOrEqual(48);
+  await expect(page.locator("#details + #film")).toBeVisible();
   const details = page.locator("#details");
   const kicker = details.locator(".atelier-details-heading .atelier-kicker");
   await expect(kicker).toHaveText("Caracteristici principale");
@@ -230,6 +218,7 @@ test("Atelier fits phones and keeps the tour action available without blocking i
   const specs = page.locator("#details .atelier-spec-grid");
   await expect(specs.locator("div").first()).toHaveCSS("padding-top", "6px");
   await expect(specs.locator("div").first()).toHaveCSS("padding-bottom", "6px");
+  await expect(specs.locator("dd").first()).toHaveCSS("font-size", "14px");
   const detailGallery = page.locator("#details .atelier-mobile-gallery");
   await expect(detailGallery).toBeVisible();
   const headingBox = (await heading.boundingBox())!;

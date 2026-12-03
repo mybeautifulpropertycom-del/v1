@@ -61,11 +61,11 @@
 :is(.estate-website, .atelier-website) {
   --gallery-map-gap: clamp(32px, 3.6vw, 56px);
 }
-:is(.estate-gallery, .atelier-gallery):has(+ .property-neighbourhood) {
+:is(.estate-gallery, .atelier-details):has(+ .property-neighbourhood) {
   padding-bottom: var(--gallery-map-gap);
 }
 :is(.estate-website, .atelier-website)
-  :is(.estate-gallery, .atelier-gallery)
+  :is(.estate-gallery, .atelier-details)
   + .property-neighbourhood {
   padding-top: var(--gallery-map-gap);
 }

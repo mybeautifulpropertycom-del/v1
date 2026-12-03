@@ -237,7 +237,8 @@ for (const touch of [false, true]) {
         "src",
         finalOrder[0]!,
       );
-      const galleryImages = page.locator(".atelier-photo-grid img");
+      await page.locator(".atelier-cover").click();
+      const galleryImages = page.locator(".property-photo-thumbnails img");
       await expect(galleryImages).toHaveCount(finalOrder.length);
       expect(await sources(galleryImages)).toEqual(finalOrder);
     });
@@ -272,22 +273,25 @@ test("each template has working gallery controls and honest preview contact beha
   for (const template of ["editorial", "minimal", "panorama"]) {
     await page.goto(`/modele/${template}`);
     await expect(page.locator(`.website-${template}`)).toBeVisible();
-    const gallery = page.locator("#gallery");
-    await expect(gallery.locator("img")).toHaveCount(40);
-    await gallery
-      .getByRole("button", {
-        name: "Mărește fotografia proprietății 1",
-        exact: true,
-      })
-      .click();
+    const inlineOnly = template === "panorama";
+    const gallery = page.locator(
+      inlineOnly ? ".property-photo-thumbnails" : "#gallery",
+    );
+    const opener = inlineOnly
+      ? page.locator(".atelier-cover")
+      : gallery.getByRole("button", {
+          name: "Mărește fotografia proprietății 1",
+          exact: true,
+        });
+    await opener.click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(gallery.locator("img")).toHaveCount(40);
     await page.keyboard.press("ArrowRight");
     await expect(page.locator(".property-photo-count")).toHaveText("2 / 40");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    if (!inlineOnly) await page.keyboard.press("Escape");
     // Offscreen photographs load lazily. Check them after bringing each
     // gallery image into view, rather than requiring every image at page load.
-    for (const photo of await page.locator("#gallery img").all()) {
+    for (const photo of await gallery.locator("img").all()) {
       await photo.scrollIntoViewIfNeeded();
       await expect
         .poll(() =>
@@ -295,6 +299,8 @@ test("each template has working gallery controls and honest preview contact beha
         )
         .toBeGreaterThan(0);
     }
+    if (inlineOnly) await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
   await page.getByLabel("Numele tău").fill("Alex Popescu");
   await page.getByLabel("Adresă de e-mail").fill("alex@example.com");

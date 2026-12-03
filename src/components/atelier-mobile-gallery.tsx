@@ -19,6 +19,7 @@ export function AtelierMobileGallery({
 }) {
   const [selected, setSelected] = useState(initial);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
   const count = images.length;
   const index = Math.min(selected, count - 1);
   const navigate = (direction: number) => {
@@ -33,8 +34,17 @@ export function AtelierMobileGallery({
       role="group"
       aria-label="Fotografiile proprietății"
     >
-      <div
+      <button
+        type="button"
         className="atelier-mobile-gallery-stage"
+        aria-label={`Mărește fotografia proprietății ${index + 1}`}
+        aria-haspopup="dialog"
+        onPointerDown={() => {
+          suppressClick.current = false;
+        }}
+        onClick={(event) => {
+          if (!suppressClick.current || event.detail === 0) onOpen(index);
+        }}
         onTouchStart={(event) => {
           const touch = event.touches[0];
           touchStart.current =
@@ -45,16 +55,25 @@ export function AtelierMobileGallery({
         onTouchEnd={(event) => {
           const start = touchStart.current;
           touchStart.current = null;
-          if (!start || event.touches.length || count < 2) return;
+          if (!start || event.touches.length) {
+            suppressClick.current = true;
+            return;
+          }
           const touch = event.changedTouches[0];
           const x = touch.clientX - start.x;
           const y = touch.clientY - start.y;
-          if (Math.abs(x) >= 40 && Math.abs(x) > Math.abs(y) * 1.2) {
+          suppressClick.current = Math.max(Math.abs(x), Math.abs(y)) >= 12;
+          if (
+            count > 1 &&
+            Math.abs(x) >= 40 &&
+            Math.abs(x) > Math.abs(y) * 1.2
+          ) {
             navigate(x < 0 ? 1 : -1);
           }
         }}
         onTouchCancel={() => {
           touchStart.current = null;
+          suppressClick.current = true;
         }}
       >
         <PropertyImage
@@ -62,14 +81,9 @@ export function AtelierMobileGallery({
           alt={captions[index] || `${title} — fotografia ${index + 1}`}
           sizes="100vw"
         />
-      </div>
-      <button
-        type="button"
-        className="atelier-mobile-gallery-control atelier-mobile-gallery-expand"
-        aria-label={`Mărește fotografia proprietății ${index + 1}`}
-        onClick={() => onOpen(index)}
-      >
-        <Expand size={19} aria-hidden="true" />
+        <span className="atelier-mobile-gallery-control atelier-mobile-gallery-expand">
+          <Expand size={19} aria-hidden="true" />
+        </span>
       </button>
       {count > 1 && (
         <div className="atelier-mobile-gallery-arrows">

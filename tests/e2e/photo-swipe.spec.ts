@@ -33,7 +33,7 @@ async function swipe(
   await new Promise((resolve) => setTimeout(resolve, 350));
 }
 
-test("Panorama keeps the inline photo slider under the details title and displays a separate photo grid", async ({
+test("Panorama opens the inline Details photograph by tapping the image or expand icon", async ({
   page,
   context,
 }) => {
@@ -49,23 +49,19 @@ test("Panorama keeps the inline photo slider under the details title and display
   const box = (await gallery.boundingBox())!;
   await swipe(client, -180, 0, false, box.y + box.height / 2);
   await expect(count).toHaveText("4 / 40");
-  await gallery
-    .getByRole("button", {
-      name: "Mărește fotografia proprietății 4",
-    })
-    .click();
-  await expect(page.locator(".property-photo-count")).toHaveText("4 / 40");
-  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const photos = page.locator("#gallery .atelier-photo-grid figure");
-  await expect(photos).toHaveCount(40);
-  await expect(photos.first()).toBeVisible();
-  const firstBox = (await photos.first().boundingBox())!;
-  const secondBox = (await photos.nth(1).boundingBox())!;
-  expect(secondBox.x).toBe(firstBox.x);
-  expect(secondBox.y).toBeGreaterThan(firstBox.y + firstBox.height);
-  await photos.nth(1).getByRole("button").click();
-  await expect(page.locator(".property-photo-count")).toHaveText("2 / 40");
+  for (const target of [
+    ".atelier-mobile-gallery-stage img",
+    ".atelier-mobile-gallery-expand",
+  ]) {
+    await gallery.locator(target).tap();
+    await expect(page.locator(".property-photo-count")).toHaveText("4 / 40");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await expect(page.locator("main > section#gallery")).toHaveCount(0);
+  await expect(page.locator("#details #gallery")).toBeVisible();
+  await client.detach();
 });
 
 for (const theme of ["editorial", "minimal", "panorama"]) {

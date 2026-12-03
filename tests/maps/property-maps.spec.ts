@@ -353,17 +353,17 @@ test("Medical prioritizes a hospital missing from the type-filtered Google searc
   });
 });
 
-for (const [template, gallery, videoPadding] of [
-  ["panorama", ".atelier-gallery", "100px"],
-  ["editorial", ".estate-gallery", "128px"],
+for (const [template, precedingSection, lastItem, videoPadding] of [
+  ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
+  ["editorial", ".estate-gallery", ".estate-gallery-grid", "128px"],
 ]) {
-  test(`${template}: balances the gallery-to-map spacing when the film section is absent`, async ({
+  test(`${template}: balances the spacing above the map when the film section is absent`, async ({
     page,
   }) => {
     await mockGoogleMaps(page);
     await page.goto(`/photos-test-${template}`);
     await expect(page.locator("#film")).toHaveCount(0);
-    const map = page.locator(`${gallery} + .property-neighbourhood`);
+    const map = page.locator(`${precedingSection} + .property-neighbourhood`);
     await expect(map).toBeVisible();
 
     for (const [width, spacing] of [
@@ -371,26 +371,25 @@ for (const [template, gallery, videoPadding] of [
       [390, 32],
     ]) {
       await page.setViewportSize({ width, height: 900 });
-      const gaps = await map.evaluate((section) => {
+      const gaps = await map.evaluate((section, selector) => {
         const top = section.getBoundingClientRect().top;
-        const photos = section.previousElementSibling!.querySelector(
-          ".atelier-photo-grid, .estate-gallery-grid",
-        )!;
+        const content =
+          section.previousElementSibling!.querySelector(selector)!;
         const heading = section.querySelector(".neighbourhood-heading")!;
         const border = parseFloat(getComputedStyle(section).borderTopWidth);
         return {
-          belowPhotos: top - photos.getBoundingClientRect().bottom,
+          belowContent: top - content.getBoundingClientRect().bottom,
           aboveHeading: heading.getBoundingClientRect().top - top - border,
         };
-      });
-      expect(gaps.belowPhotos).toBeCloseTo(spacing);
+      }, lastItem);
+      expect(gaps.belowContent).toBeCloseTo(spacing);
       expect(gaps.aboveHeading).toBeCloseTo(spacing);
     }
 
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(`/modele/${template}`);
     await expect(page.locator("#film + .property-neighbourhood")).toBeVisible();
-    await expect(page.locator(gallery)).toHaveCSS(
+    await expect(page.locator(precedingSection)).toHaveCSS(
       "padding-bottom",
       videoPadding,
     );
