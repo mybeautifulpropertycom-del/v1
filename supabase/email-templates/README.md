@@ -8,10 +8,33 @@ modifică automat configurația Supabase găzduită.
 | --- | --- | --- |
 | Reset password | Resetează parola | reset-password.html |
 | Confirm sign up | Confirmă adresa de e-mail | confirm-signup.html |
+| Change email address | Confirmă adresa de e-mail | confirm-email-change.html |
 
-Păstrați `{{ .ConfirmationURL }}` exact așa: Supabase construiește linkul de
-verificare cu tokenul și destinația autorizată. Adresa simplă a paginii de
-resetare nu înlocuiește acest link.
+## Acces imediat la panou
+
+1. Rulați integral [migrarea pentru înregistrare](../sql-editor-immediate-signup-workspace.sql)
+   în SQL Editor. Rezultatul este `MBP_IMMEDIATE_SIGNUP_WORKSPACE_READY`.
+2. În Authentication → URL Configuration, setați Site URL la
+   `https://urmatoarea-proprietate.ro` și adăugați
+   `https://urmatoarea-proprietate.ro/confirma-email` în Redirect URLs.
+   Păstrați intrările de resetare și cele necesare linkurilor deja trimise.
+3. Salvați cele două șabloane de confirmare din tabel. Lăsați **Confirm email**
+   activ și setați **Email OTP expiry** la **86400 secunde**. Apoi activați
+   **Allow anonymous sign-ins** în configurarea Authentication.
+
+Supabase folosește aceeași durată pentru toate linkurile și codurile OTP de
+e-mail, inclusiv pentru resetarea parolei.
+
+Supabase deschide o sesiune pentru înregistrare, salvează adresa de confirmat și
+trimite șablonul **Change email address**. Ramura pentru contul nou folosește
+`{{ .TokenHash }}` cu pagina `/confirma-email`. Persoana poate lucra în panou și
+salva ciorne. Confirmarea prin e-mail activează publicarea și păstrează același
+cont și aceleași ciorne. Ramura pentru schimbarea adresei unui cont existent și
+șablonul de resetare păstrează linkul standard `{{ .ConfirmationURL }}`.
+
+Pentru o înregistrare mai veche, linkul **Cere un link nou** apare la
+autentificare când contul încă așteaptă confirmarea. Dacă expiră linkul unei
+înregistrări noi, clientul poate cere altul în browserul în care a început-o.
 
 Sender email: contact@urmatoarea-proprietate.ro. Sender name: Următoarea
 Proprietate. Site URL și Redirect URLs se configurează separat conform ghidului
@@ -19,6 +42,15 @@ Proprietate. Site URL și Redirect URLs se configurează separat conform ghidulu
 mesajelor noi; e-mailurile deja primite își păstrează textul original. Nu este
 necesar un redeploy Vercel pentru schimbarea unui șablon în Supabase.
 
-La test, folosiți adresa unui cont propriu existent. Verificați expeditorul,
-textul și domeniul paginii deschise după apăsarea linkului. Nu distribuiți tokenul
-sau linkul complet de recuperare.
+## Livrare
+
+În Supabase → Authentication → SMTP Settings, folosiți SMTP-ul Resend al
+domeniului verificat. Verificați în Resend SPF și DKIM și în DNS politica DMARC.
+Dezactivați urmărirea clicurilor pentru mesajele de autentificare, ca adresa de
+confirmare să nu fie rescrisă. Folderul Inbox sau Spam este decis de furnizorul
+destinatarului.
+
+Testați cu o adresă nouă pe care o controlați. Verificați intrarea directă în
+panou, expeditorul și confirmarea linkului într-un browser separat. Verificați
+prezența aceleiași ciorne după confirmare. Păstrați tokenul și linkul complet
+în e-mail.

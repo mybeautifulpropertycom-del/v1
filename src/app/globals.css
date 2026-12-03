@@ -2351,6 +2351,15 @@ html:has(.image-editor-card[data-dragging]) {
 .state-screen .brand-symbol {
   margin-bottom: 15px;
 }
+.confirmation-resend {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 360px);
+  text-align: left;
+}
+.confirmation-resend input {
+  width: 100%;
+}
 .spin {
   animation: spin 1s linear infinite;
 }

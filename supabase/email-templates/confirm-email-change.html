@@ -1,0 +1,12 @@
+{{ if .Email }}
+<h2>Confirmă schimbarea adresei de e-mail</h2>
+<p>Pentru a continua schimbarea adresei din contul tău Următoarea Proprietate, deschide linkul de mai jos.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirmă schimbarea adresei</a></p>
+<p>Dacă nu ai solicitat această schimbare, poți ignora e-mailul.</p>
+{{ else }}
+<h2>Confirmă adresa de e-mail</h2>
+<p>Bine ai venit la Următoarea Proprietate.</p>
+<p>Confirmă adresa în următoarele 24 de ore pentru a activa publicarea proprietăților.</p>
+<p><a href="{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=email_change">Confirmă adresa de e-mail</a></p>
+<p>Dacă nu ai creat acest cont, poți ignora acest e-mail.</p>
+{{ end }}

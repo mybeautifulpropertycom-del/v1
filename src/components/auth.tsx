@@ -1,11 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
 import { getSupabase } from "@/lib/supabase";
+import {
+  confirmationPath,
+  confirmationRedirect,
+  legacySignupRedirect,
+} from "@/lib/account-confirmation";
 
 export function Auth({
   resetPassword = false,
@@ -25,7 +30,9 @@ export function Auth({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [canResend, setCanResend] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
+  const submitting = useRef(false);
   const router = useRouter();
   const supabase = getSupabase();
   const destination = publishListing ? "/panou/proprietati/noua" : "/panou";
@@ -35,7 +42,8 @@ export function Auth({
     void supabase.auth
       .getUser()
       .then(({ data: { user } }) => {
-        if (active && user) router.replace(destination);
+        if (active && user && (!user.is_anonymous || user.new_email))
+          router.replace(destination);
       })
       .catch(() => {
         /* Keep the login form available if the session cannot be checked. */
@@ -59,9 +67,11 @@ export function Auth({
   }, [resetPassword, supabase]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
+    setCanResend(false);
     setMessage("");
     try {
       if (resetPassword) {
@@ -78,21 +88,58 @@ export function Auth({
           "Dacă există un cont cu acest e-mail, vei primi un link de resetare. Verifică mesajele primite.",
         );
       } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { name },
-            // Existing confirmation links remain allowed and redirect to /panou/profil.
-            emailRedirectTo: `${window.location.origin}/dashboard/profile`,
-          },
-        });
-        if (error) throw error;
-        if (data.session) router.replace("/panou/profil");
-        else
-          setMessage(
-            "Verifică e-mailul pentru a confirma adresa. Apoi autentifică-te și completează profilul.",
-          );
+        const address = email.trim().toLowerCase();
+        const fullName = name.trim();
+        if (fullName.length < 2) {
+          setError("Adaugă numele și prenumele.");
+          return;
+        }
+        const emailRedirectTo = confirmationRedirect(window.location.origin);
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user && !session.user.is_anonymous) {
+          router.replace(destination);
+          return;
+        }
+        if (!session) {
+          const { error } = await supabase.auth.signInAnonymously({
+            options: { data: { name: fullName } },
+          });
+          if (error?.code === "anonymous_provider_disabled") {
+            const signup = await supabase.auth.signUp({
+              email: address,
+              password,
+              options: {
+                data: { name: fullName },
+                emailRedirectTo: legacySignupRedirect(window.location.origin),
+              },
+            });
+            if (signup.error) throw signup.error;
+            if (signup.data.session) router.replace(destination);
+            else {
+              setMessage(
+                "Ți-am trimis un e-mail pentru a finaliza înregistrarea.",
+              );
+              setCanResend(true);
+            }
+            return;
+          }
+          if (error) throw error;
+        }
+        const { error } = await supabase.auth.updateUser(
+          { email: address, password, data: { name: fullName } },
+          { emailRedirectTo },
+        );
+        if (
+          error &&
+          !(
+            error.code === "same_password" &&
+            session?.user.new_email === address
+          )
+        )
+          throw error;
+        router.replace(destination);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -110,6 +157,7 @@ export function Auth({
           "Confirmă adresa de e-mail înainte de autentificare.",
         weak_password: "Alege o parolă mai sigură, de cel puțin 8 caractere.",
         user_already_exists: "Există deja un cont cu această adresă de e-mail.",
+        email_exists: "Există deja un cont cu această adresă de e-mail.",
         over_email_send_rate_limit:
           "Au fost trimise prea multe e-mailuri. Așteaptă puțin și încearcă din nou.",
         over_request_rate_limit:
@@ -122,13 +170,23 @@ export function Auth({
         errors[code] ||
           "Nu am putut finaliza solicitarea. Verifică datele și conexiunea, apoi încearcă din nou.",
       );
+      setCanResend(
+        [
+          "email_not_confirmed",
+          "user_already_exists",
+          "email_exists",
+          "otp_expired",
+        ].includes(code),
+      );
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
   function changeMode(next: typeof mode) {
     setMode(next);
     setError("");
+    setCanResend(false);
     setMessage("");
   }
   return (
@@ -278,6 +336,11 @@ export function Auth({
             <p className="auth-message" role="status">
               {message}
             </p>
+          )}
+          {canResend && (
+            <Link href={confirmationPath} className="text-button">
+              Cere un link nou
+            </Link>
           )}
           {supabase && !resetPassword && (
             <div className="auth-switch">

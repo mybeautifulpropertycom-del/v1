@@ -31,6 +31,7 @@ import Link from "next/link";
 
 type WorkspaceContext = Workspace & {
   demo: boolean;
+  pendingRegistration: boolean;
   isAdmin: boolean;
   managedOwnerId?: string;
   unreadCount: number;
@@ -109,6 +110,7 @@ export function WorkspaceProvider({
   );
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [pendingRegistration, setPendingRegistration] = useState(false);
   const {
     guideStatus,
     guideCreationSeen,
@@ -157,6 +159,10 @@ export function WorkspaceProvider({
           router.replace("/autentificare");
           return;
         }
+        if (user.is_anonymous && !user.new_email) {
+          router.replace("/inregistrare");
+          return;
+        }
         const [profileResult, propertyResult, adminResult] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).single(),
           supabase
@@ -171,6 +177,7 @@ export function WorkspaceProvider({
             "Nu am putut încărca spațiul de lucru. Verifică conexiunea și configurarea Supabase.",
           );
         if (active) {
+          setPendingRegistration(user.is_anonymous === true);
           setIsAdmin(!adminResult.error && adminResult.data === true);
           commit({
             profile: profileResult.data as Profile,
@@ -185,8 +192,14 @@ export function WorkspaceProvider({
       }
     }
     void load();
-    const subscription = supabase?.auth.onAuthStateChange((event) => {
+    const subscription = supabase?.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") router.replace("/autentificare");
+      if (
+        !managedOwnerId &&
+        session &&
+        session.user.id === stateRef.current?.profile.id
+      )
+        setPendingRegistration(session.user.is_anonymous === true);
     });
     return () => {
       active = false;
@@ -194,6 +207,33 @@ export function WorkspaceProvider({
       clearTimeout(timer.current);
     };
   }, [commit, managedOwnerId, router]);
+
+  useEffect(() => {
+    if (!pendingRegistration) return;
+    let active = true;
+    function check() {
+      if (document.visibilityState !== "visible") return;
+      void getSupabase()
+        ?.auth.getUser()
+        .then(({ data: { user } }) => {
+          if (
+            active &&
+            user &&
+            user.id === stateRef.current?.profile.id &&
+            !user.is_anonymous
+          )
+            setPendingRegistration(false);
+        })
+        .catch(() => {});
+    }
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [pendingRegistration]);
 
   const refreshProperty = useCallback(
     async (id: string) => {
@@ -507,6 +547,7 @@ export function WorkspaceProvider({
       value={{
         ...state,
         demo: !supabaseConfigured,
+        pendingRegistration,
         isAdmin,
         managedOwnerId,
         unreadCount,

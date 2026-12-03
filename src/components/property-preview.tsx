@@ -21,6 +21,7 @@ export function PropertyPreview({ id }: { id: string }) {
     properties,
     profile,
     demo,
+    pendingRegistration,
     managedOwnerId,
     saveProperty,
     refreshProperty,
@@ -189,7 +190,7 @@ export function PropertyPreview({ id }: { id: string }) {
   const publication = usePropertyPublication({
     property,
     demo,
-    disabled: busy || preparing,
+    disabled: busy || preparing || pendingRegistration,
     prepare: save,
     onPublished: async () => {
       const value = await refreshProperty(id);
@@ -304,7 +305,7 @@ export function PropertyPreview({ id }: { id: string }) {
             >
               Vezi site-ul publicat <ExternalLink size={15} />
             </Link>
-          ) : (
+          ) : !pendingRegistration ? (
             <button
               className="button primary"
               data-guide-publish
@@ -314,7 +315,7 @@ export function PropertyPreview({ id }: { id: string }) {
               <Globe2 size={16} />
               Publică proprietatea
             </button>
-          )}
+          ) : null}
         </div>
       </div>
       <AgentGuide preview />

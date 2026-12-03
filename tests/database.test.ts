@@ -3748,3 +3748,74 @@ test("an administrator can edit only the selected account's profile and inbox wh
     5,
   );
 });
+
+test("an immediate registration owns its draft until native email verification unlocks publication", async () => {
+  const pending = "83838383-8383-4383-8383-838383838383";
+  const draft = "94949494-9494-4494-8494-949494949494";
+  const pendingEmail = "workspace-registration@example.com";
+  await db.exec("reset role");
+  await db.exec(
+    "alter table auth.users add column is_anonymous boolean not null default false, add column email_change text not null default '';",
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/sql-editor-immediate-signup-workspace.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.query(
+    `insert into auth.users(id,is_anonymous,raw_user_meta_data)
+     values($1,true,'{"name":"Client nou"}')`,
+    [pending],
+  );
+  await db.query("update auth.users set email_change=$2 where id=$1", [
+    pending,
+    pendingEmail,
+  ]);
+  assert.deepEqual(
+    (await db.query("select name,email from profiles where id=$1", [pending]))
+      .rows,
+    [{ name: "Client nou", email: pendingEmail }],
+  );
+  await db.query("update profiles set phone='0740100100' where id=$1", [
+    pending,
+  ]);
+  await asAgent(pending);
+  await db.query(
+    `insert into properties(id,owner_id,slug,title,description,location,area,price,images)
+     values($1,$2,'immediate-signup-draft','Locuință exemplu','O descriere completă pentru o prezentare de proprietate.',
+     'Strada Exemplu 10, București',72,85000,array['https://example.com/photo.webp'])`,
+    [draft, pending],
+  );
+  await db.exec("reset role");
+  await db.query(
+    "insert into public.property_legacy_access(property_id,owner_id) values($1,$2)",
+    [draft, pending],
+  );
+  await asAgent(pending);
+  await assert.rejects(
+    db.query("update properties set status='published' where id=$1", [draft]),
+    /Verify the registration before publishing/,
+  );
+  await db.exec("reset role");
+  await db.query(
+    "update auth.users set is_anonymous=false,email=$2,email_change='' where id=$1",
+    [pending, pendingEmail],
+  );
+  await asAgent(pending);
+  await db.query("update properties set status='published' where id=$1", [
+    draft,
+  ]);
+  assert.deepEqual(
+    (
+      await db.query("select owner_id,status from properties where id=$1", [
+        draft,
+      ])
+    ).rows,
+    [{ owner_id: pending, status: "published" }],
+  );
+  await db.exec("reset role");
+});

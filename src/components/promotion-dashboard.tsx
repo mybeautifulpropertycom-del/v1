@@ -612,7 +612,7 @@ export function ManagedPromotionDashboard({ ownerId }: { ownerId: string }) {
 }
 
 export function PromotionDashboard() {
-  const { properties, demo } = useWorkspace();
+  const { properties, demo, pendingRegistration } = useWorkspace();
   const published = properties.filter(
     (property) => property.status === "published",
   );
@@ -703,7 +703,7 @@ export function PromotionDashboard() {
       <CampaignSetup
         key={published.length ? "active" : "preview"}
         properties={published}
-        canPay={!demo && enabled && !loading}
+        canPay={!demo && !pendingRegistration && enabled && !loading}
         onUpdated={refresh}
       />
       {!loading && !enabled && (

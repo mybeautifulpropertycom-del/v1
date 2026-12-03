@@ -170,6 +170,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { user, db } = await billingUser(request);
+    if (user.is_anonymous)
+      throw new BillingError(
+        "Publicarea este disponibilă după activarea contului.",
+        403,
+      );
     let id: unknown;
     let embedded = false;
     let publishFree = false;

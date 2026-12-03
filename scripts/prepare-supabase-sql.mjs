@@ -62,6 +62,19 @@ commit;
 select 'MBP_ADMIN_ACCOUNT_WORKSPACE_READY' as status;
 `,
 );
+const immediateSignup = await readFile(
+  new URL("202612030003_immediate_signup_workspace.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-immediate-signup-workspace.sql", import.meta.url),
+  `-- Run before enabling anonymous sign-ins in Supabase Auth.
+begin;
+${immediateSignup.trim()}
+commit;
+select 'MBP_IMMEDIATE_SIGNUP_WORKSPACE_READY' as status;
+`,
+);
 const freePhotoPublication = await readFile(
   new URL("202611240003_free_photo_publication.sql", directory),
   "utf8",
