@@ -14,7 +14,6 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Asterisk,
   CalendarDays,
@@ -34,104 +33,6 @@ import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { ViewingDialog } from "./viewing-dialog";
 import { HeritageContactForm } from "./heritage-contact-form";
 
-function HeritagePhotoMosaic({
-  photographs,
-  title,
-  onOpen,
-}: {
-  photographs: { src: string; index: number }[];
-  title: string;
-  onOpen: (index: number) => void;
-}) {
-  const [selected, setSelected] = useState(0);
-  const count = photographs.length;
-  if (!count)
-    return (
-      <div className="heritage-gallery-empty">
-        Fotografiile proprietății vor apărea aici.
-      </div>
-    );
-
-  const current = Math.min(selected, count - 1);
-  const featured = photographs[current];
-  const tiles = photographs.filter((_, position) => position !== current);
-  const move = (offset: number) =>
-    setSelected((current + count + offset) % count);
-  const photoButton = (photo: (typeof photographs)[number], sizes: string) => (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-label={`Mărește fotografia proprietății ${photo.index + 1}`}
-      onClick={() => onOpen(photo.index)}
-    >
-      <PropertyImage
-        src={photo.src}
-        alt={`${title} — fotografia ${photo.index + 1}`}
-        sizes={sizes}
-        loading="lazy"
-      />
-    </button>
-  );
-
-  return (
-    <div className="heritage-photo-grid">
-      <div className="heritage-photo-top">
-        <figure className="heritage-photo-featured">
-          {photoButton(featured, "(max-width: 767px) 88vw, 46vw")}
-          {count > 1 && (
-            <div className="heritage-photo-controls">
-              <button
-                type="button"
-                aria-label="Fotografia anterioară"
-                onClick={() => move(-1)}
-              >
-                <ArrowLeft size={18} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Fotografia următoare"
-                onClick={() => move(1)}
-              >
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          <span
-            className="heritage-photo-count"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {String(current + 1).padStart(2, "0")} / {count}
-          </span>
-        </figure>
-        {tiles.length > 0 && (
-          <div className="heritage-photo-side">
-            {tiles.slice(0, 3).map((photo, index) => (
-              <figure key={photo.index}>
-                {photoButton(
-                  photo,
-                  index === 0
-                    ? "(max-width: 767px) 44vw, 35vw"
-                    : "(max-width: 767px) 44vw, 18vw",
-                )}
-              </figure>
-            ))}
-          </div>
-        )}
-      </div>
-      {tiles.length > 3 && (
-        <div className="heritage-photo-bottom">
-          {tiles.slice(3).map((photo) => (
-            <figure key={photo.index}>
-              {photoButton(photo, "(max-width: 767px) 44vw, 17vw")}
-            </figure>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function HeritageDetailsGallery({
   photographs,
   title,
@@ -149,7 +50,7 @@ function HeritageDetailsGallery({
 
   if (!photograph)
     return (
-      <div className="heritage-details-media">
+      <div className="heritage-details-media" id="gallery">
         <div className="heritage-image-empty">
           Fotografiile proprietății vor apărea aici.
         </div>
@@ -173,6 +74,7 @@ function HeritageDetailsGallery({
   return (
     <div
       className="heritage-details-media"
+      id="gallery"
       role="group"
       aria-label="Fotografiile proprietății"
     >
@@ -264,7 +166,6 @@ export function HeritageWebsite({
   const [viewing, setViewing] = useState(false);
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
-  const [highlights, setHighlights] = useState(false);
   const copy = propertyStory(property);
   const introductionField = propertyIntroductionField(property);
   const isPreview = preview || sample;
@@ -274,7 +175,6 @@ export function HeritageWebsite({
   const photographs = property.images
     .map((src, index) => ({ src, index }))
     .filter(({ src }) => src);
-  const visiblePhotographs = highlights ? photographs.slice(0, 3) : photographs;
   const secondaryPhoto = property.images[1] || property.images[0];
   const facts = [
     [
@@ -507,54 +407,6 @@ export function HeritageWebsite({
               {tourButton("heritage-link")}
             </div>
           </div>
-        </section>
-        <section
-          className="heritage-gallery heritage-section heritage-pad"
-          id="gallery"
-        >
-          <div className="heritage-section-heading">
-            <h2 className="presentation-section-heading">
-              {presentationCopy.gallery.title}
-              <br />
-              <em>{presentationCopy.gallery.accent}</em>
-            </h2>
-            <p>
-              <EditableText
-                field="copy.galleryBody"
-                value={
-                  copy.galleryBody ||
-                  "Descoperă fotografiile. Programează o vizionare pentru a vedea detaliile la fața locului."
-                }
-                onEdit={onEdit}
-              />
-            </p>
-          </div>
-          {photographs.length > 3 && (
-            <div className="heritage-gallery-tools">
-              <div role="group" aria-label="Selecție de fotografii">
-                <button
-                  type="button"
-                  aria-pressed={!highlights}
-                  onClick={() => setHighlights(false)}
-                >
-                  Toate fotografiile
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={highlights}
-                  onClick={() => setHighlights(true)}
-                >
-                  Prime impresii
-                </button>
-              </div>
-            </div>
-          )}
-          <HeritagePhotoMosaic
-            key={highlights ? "highlights" : "all"}
-            photographs={visiblePhotographs}
-            title={property.title}
-            onOpen={setLightbox}
-          />
         </section>
         <section
           className="heritage-details heritage-section heritage-pad"

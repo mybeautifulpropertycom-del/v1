@@ -34,7 +34,7 @@ async function checkPresentation(
     ).toHaveCount(0);
   }
   const gallery = page.locator(`#gallery h2`);
-  if (prefix === "atelier") {
+  if (prefix !== "estate") {
     await expect(gallery).toHaveCount(0);
     await expect(page.locator("#details #gallery")).toBeVisible();
   } else {
@@ -51,9 +51,6 @@ async function checkPresentation(
   );
   if (prefix === "heritage") {
     await expect(
-      page.locator(".heritage-gallery > .heritage-section-label"),
-    ).toHaveCount(0);
-    await expect(
       page.locator(".heritage-details-copy > .heritage-kicker"),
     ).toHaveCount(0);
     await expect(page.locator("#heritage-details-title")).toContainText(
@@ -66,9 +63,8 @@ async function checkPresentation(
       "font-style",
       "normal",
     );
-    await expect(page.locator("#heritage-details-title")).toHaveCSS(
-      "font-size",
-      await gallery.evaluate((heading) => getComputedStyle(heading).fontSize),
+    await expect(page.locator("#heritage-details-title")).toHaveClass(
+      "presentation-section-heading",
     );
     await expect(page.locator("#heritage-details-title em")).toHaveCSS(
       "color",

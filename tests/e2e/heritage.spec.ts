@@ -162,82 +162,49 @@ test("every Schedule a tour CTA opens the calendar and sample requests never sen
   expect(submissions).toBe(0);
 });
 
-test("Heritage gallery shows a mosaic and reaches every photograph", async ({
+test("Heritage keeps all property photographs accessible from Details", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
+  await expect(page.locator("main > section#gallery")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /Descoperă proprietatea/ }),
+  ).toHaveCount(0);
   await page
     .locator(".heritage-nav")
     .getByRole("link", { name: "Galerie Foto" })
     .click();
   await expect(page).toHaveURL(/#gallery$/);
-  const gallery = page.locator("main > #gallery");
-  await expect(gallery.getByRole("heading")).toContainText(
-    "Descoperă proprietatea.",
+  const gallery = page.locator("#details #gallery");
+  const thumbnails = gallery.getByRole("group", { name: "Miniaturi" });
+  await expect(thumbnails.getByRole("button")).toHaveCount(40);
+  await thumbnails
+    .getByRole("button", { name: "Afișează fotografia 40", exact: true })
+    .click();
+  await expect(gallery.locator(".heritage-details-photo-count")).toHaveText(
+    "40 / 40",
   );
-  await expect(gallery.locator(".heritage-photo-side figure")).toHaveCount(3);
-  await expect(gallery.locator(".heritage-photo-bottom figure")).toHaveCount(
-    36,
-  );
-  const count = gallery.locator(".heritage-photo-count");
-  await expect(count).toHaveText("01 / 40");
-  await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
-  await expect(count).toHaveText("02 / 40");
-  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
-  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
-  await expect(count).toHaveText("40 / 40");
-  await expect(gallery.locator(".heritage-photo-featured img")).toHaveAttribute(
-    "alt",
-    /fotografia 40$/,
-  );
-  await expect(gallery.locator("figure")).toHaveCount(40);
-  await gallery.getByRole("button", { name: "Prime impresii" }).click();
-  await expect(gallery.locator("figure")).toHaveCount(3);
   await gallery
-    .getByRole("button", {
-      name: "Mărește fotografia proprietății 3",
-      exact: true,
-    })
+    .getByRole("button", { name: "Deschide galeria foto a proprietății" })
     .click();
   const dialog = page.getByRole("dialog", {
     name: "Galeria foto a proprietății",
   });
   await expect(dialog.locator("[data-current-photo]")).toHaveAttribute(
     "alt",
-    /fotografia 3$/,
+    /fotografia 40$/,
   );
   await page.keyboard.press("ArrowRight");
   await expect(dialog.locator("[data-current-photo]")).toHaveAttribute(
     "alt",
-    /fotografia 4$/,
+    /fotografia 1$/,
   );
   await page.keyboard.press("Escape");
-  await gallery.getByRole("button", { name: "Toate fotografiile" }).click();
-  await expect(gallery.locator("figure")).toHaveCount(40);
-  await expect(count).toHaveText("01 / 40");
-  const tiles = gallery.locator(".heritage-photo-bottom figure");
-  await expect(tiles.nth(5)).toBeVisible();
-  expect((await tiles.nth(5).boundingBox())!.y).toBeGreaterThan(
-    (await tiles.first().boundingBox())!.y,
-  );
-  await expect(
-    page
-      .locator("#details")
-      .getByRole("group", { name: "Miniaturi" })
-      .getByRole("button"),
-  ).toHaveCount(40);
   const ids = await page
     .locator("main > section[id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(ids.indexOf("film")).toBeGreaterThan(ids.indexOf("details"));
   expect(ids.indexOf("contact")).toBeGreaterThan(ids.indexOf("film"));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(gallery.locator("figure")).toHaveCount(40);
-  await tiles.last().scrollIntoViewIfNeeded();
-  await expect(tiles.last()).toBeInViewport();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
 });
 
 test("Heritage uses saved listing data, supports inline edits, and fits phones", async ({

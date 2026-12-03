@@ -273,16 +273,19 @@ test("each template has working gallery controls and honest preview contact beha
   for (const template of ["editorial", "minimal", "panorama"]) {
     await page.goto(`/modele/${template}`);
     await expect(page.locator(`.website-${template}`)).toBeVisible();
-    const inlineOnly = template === "panorama";
+    const inlineOnly = template !== "editorial";
     const gallery = page.locator(
       inlineOnly ? ".property-photo-thumbnails" : "#gallery",
     );
-    const opener = inlineOnly
-      ? page.locator(".atelier-cover")
-      : gallery.getByRole("button", {
-          name: "Mărește fotografia proprietății 1",
-          exact: true,
-        });
+    const opener =
+      template === "panorama"
+        ? page.locator(".atelier-cover")
+        : template === "minimal"
+          ? page.locator("#gallery .heritage-details-image")
+          : gallery.getByRole("button", {
+              name: "Mărește fotografia proprietății 1",
+              exact: true,
+            });
     await opener.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(gallery.locator("img")).toHaveCount(40);

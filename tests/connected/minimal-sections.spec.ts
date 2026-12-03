@@ -27,9 +27,8 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     ),
   ).toHaveCount(0);
   const story = page.locator(".heritage-story");
-  await expect(
-    page.locator(".heritage-story + #gallery + #details"),
-  ).toHaveCount(1);
+  await expect(page.locator(".heritage-story + #details")).toHaveCount(1);
+  await expect(page.locator("main > section#gallery")).toHaveCount(0);
   await expect(
     story.getByText("O perspectivă nouă", { exact: true }),
   ).toBeVisible();
@@ -51,16 +50,16 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
         : text.bottom <= image.top && image.bottom <= action.top;
     });
     expect(order).toBe(true);
-    const desktop = width >= 768;
-    const storyEnd = await story
-      .locator(
-        desktop ? ".heritage-story-layout" : ".heritage-story-action button",
-      )
-      .boundingBox();
-    const heading = await page.locator("#gallery h2").boundingBox();
-    const gap = heading!.y - storyEnd!.y - storyEnd!.height;
-    expect(gap).toBeGreaterThanOrEqual(desktop ? 55 : 40);
-    expect(gap).toBeLessThanOrEqual(desktop ? 92 : 50);
+    const photograph = story.locator(".heritage-album-photo");
+    await expect(photograph).toHaveCSS("transform", "none");
+    await expect(photograph).toHaveCSS(
+      "padding-bottom",
+      width >= 768 ? "24px" : "19px",
+    );
+    await expect(photograph.locator("figcaption")).toHaveCSS(
+      "padding-top",
+      "10px",
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
