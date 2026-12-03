@@ -3,6 +3,8 @@ import { generatePropertyGroupPost } from "@/lib/property-group-post-generator";
 import { propertyShareSource } from "@/lib/property-sharing";
 import { PropertyStoryError } from "@/lib/property-story-error";
 import type { Property } from "@/lib/model";
+import { managedContext } from "@/lib/platform-admin";
+import { BillingError } from "@/lib/stripe-server";
 
 export const maxDuration = 60;
 const json = (body: unknown, status = 200) =>
@@ -50,11 +52,14 @@ export async function POST(request: Request) {
       !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(propertyId)
     )
       return json({ error: "Alege o proprietate publicată." }, 400);
-    const { data, error } = await db
+    const selected = new URL(request.url).searchParams.get("owner");
+    const managed =
+      selected === null ? null : await managedContext(request, selected);
+    const { data, error } = await (managed?.admin ?? db)
       .from("properties")
       .select("*")
       .eq("id", propertyId)
-      .eq("owner_id", user.id)
+      .eq("owner_id", managed?.owner ?? user.id)
       .single();
     if (error || !data)
       return json(
@@ -77,10 +82,12 @@ export async function POST(request: Request) {
         503,
       );
     // Reuse the existing durable per-agent AI budget; no separate migration.
-    const { data: reservation, error: quotaError } = await db.rpc(
-      "reserve_property_story",
-      { property_id: propertyId },
-    );
+    const { data: reservation, error: quotaError } = managed
+      ? await db.rpc("reserve_managed_property_story", {
+          property_id: propertyId,
+          property_owner: managed.owner,
+        })
+      : await db.rpc("reserve_property_story", { property_id: propertyId });
     if (quotaError)
       return json(
         {
@@ -106,6 +113,8 @@ export async function POST(request: Request) {
     });
     return json({ text, source: propertyShareSource(property) });
   } catch (error) {
+    if (error instanceof BillingError)
+      return json({ error: error.message }, error.status);
     const reference = crypto.randomUUID();
     console.warn(
       JSON.stringify({

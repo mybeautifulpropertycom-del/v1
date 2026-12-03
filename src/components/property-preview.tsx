@@ -290,10 +290,11 @@ export function PropertyPreview({ id }: { id: string }) {
                 Rescrie introducerea
               </button>
             )}
-          {!managedOwnerId &&
-            !demo &&
+          {!demo &&
             property.status === "published" &&
-            publication.film?.src && <OwnerVideoDownload propertyId={id} />}
+            publication.film?.src && (
+              <OwnerVideoDownload propertyId={id} ownerId={managedOwnerId} />
+            )}
           {property.status === "published" ? (
             <Link
               className="button primary"

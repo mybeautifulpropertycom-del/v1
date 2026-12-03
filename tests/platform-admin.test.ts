@@ -29,6 +29,8 @@ let PUBLISH: typeof import("../src/app/api/admin/publish/route").POST;
 let ACCOUNTS: typeof import("../src/app/api/admin/accounts/route").GET;
 let PROPERTIES: typeof import("../src/app/api/admin/properties/route").GET;
 let MANAGED: typeof import("../src/app/api/admin/managed-workspace/route");
+let MANAGED_PROFILE: typeof import("../src/app/api/admin/managed-profile/route");
+let MANAGED_INQUIRIES: typeof import("../src/app/api/admin/managed-inquiries/route");
 before(async () => {
   ({ POST: REPAIR } =
     await import("../src/app/api/admin/repair-film-duration/route"));
@@ -38,6 +40,9 @@ before(async () => {
   ({ GET: ACCOUNTS } = await import("../src/app/api/admin/accounts/route"));
   ({ GET: PROPERTIES } = await import("../src/app/api/admin/properties/route"));
   MANAGED = await import("../src/app/api/admin/managed-workspace/route");
+  MANAGED_PROFILE = await import("../src/app/api/admin/managed-profile/route");
+  MANAGED_INQUIRIES =
+    await import("../src/app/api/admin/managed-inquiries/route");
 });
 beforeEach(() => {
   authorized = roleFailure = incomplete = false;
@@ -100,6 +105,10 @@ globalThis.fetch = async (input, init) => {
   serviceReads++;
   if (url.pathname === "/rest/v1/account_cleanup_jobs")
     return Response.json([]);
+  if (url.pathname === "/rest/v1/inquiries") {
+    assert.equal(url.searchParams.get("owner_id"), `eq.${agent}`);
+    return Response.json([{ id, name: "Client Agent" }]);
+  }
   if (url.pathname === "/rest/v1/platform_account_directory") {
     assert.equal(url.searchParams.get("offset"), "25");
     assert.equal(url.searchParams.get("limit"), "25");
@@ -150,6 +159,14 @@ globalThis.fetch = async (input, init) => {
         { status: 400 },
       );
     return Response.json({ ...demo.properties[0], id, owner_id: agent });
+  }
+  if (url.pathname === "/rest/v1/rpc/admin_save_managed_profile") {
+    payload = JSON.parse(String(init?.body));
+    return Response.json({ ...demo.profile, id: agent });
+  }
+  if (url.pathname === "/rest/v1/rpc/admin_change_managed_inquiry") {
+    payload = JSON.parse(String(init?.body));
+    return Response.json({ id, owner_id: agent });
   }
   if (
     [
@@ -202,6 +219,19 @@ test("admin routes reject unauthenticated, forged metadata, revoked and unavaila
   assert.equal((await ACCOUNTS(get("accounts"))).status, 403);
   assert.equal((await PROPERTIES(get(`properties?id=${id}`))).status, 403);
   assert.equal(
+    (await MANAGED_INQUIRIES.GET(get(`managed-inquiries?owner=${agent}`)))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await MANAGED_PROFILE.POST(
+        request({ owner: agent, profile: demo.profile }),
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
     (await MANAGED.GET(get(`managed-workspace?owner=${agent}`))).status,
     403,
   );
@@ -213,6 +243,47 @@ test("admin routes reject unauthenticated, forged metadata, revoked and unavaila
   roleFailure = true;
   assert.equal((await PUBLISH(request())).status, 403);
   assert.equal(serviceReads, 0);
+});
+test("managed account APIs use the selected owner for inbox reads and the current administrator for edits", async () => {
+  authorized = true;
+  const inbox = await MANAGED_INQUIRIES.GET(
+    get(`managed-inquiries?owner=${agent}`),
+  );
+  assert.equal(inbox.status, 200);
+  assert.deepEqual((await inbox.json()).inquiries, [
+    { id, name: "Client Agent" },
+  ]);
+  const read = await MANAGED_INQUIRIES.POST(
+    request({ owner: agent, id, action: "read", actor_id: agent }),
+  );
+  assert.equal(read.status, 200);
+  assert.deepEqual(payload, {
+    p_actor: actor,
+    p_owner: agent,
+    p_inquiry: id,
+    p_action: "read",
+  });
+  const expected = { ...demo.profile, id: agent };
+  const profile = await MANAGED_PROFILE.POST(
+    request({
+      owner: agent,
+      profile: {
+        ...expected,
+        id: actor,
+        name: "Agent Actualizat",
+        profile_completed_at: "ignored",
+      },
+      expected,
+    }),
+  );
+  assert.equal(profile.status, 200);
+  const saved = payload as Record<string, unknown> | null;
+  assert.equal(saved?.p_actor, actor);
+  assert.equal(saved?.p_owner, agent);
+  const fields = saved?.p_fields as Record<string, unknown>;
+  assert.equal(fields.name, "Agent Actualizat");
+  assert.equal(fields.id, undefined);
+  assert.equal(fields.profile_completed_at, undefined);
 });
 test("managed saves use the signed-in actor, selected owner and last saved revision", async () => {
   authorized = true;

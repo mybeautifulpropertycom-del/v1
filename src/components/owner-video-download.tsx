@@ -2,7 +2,13 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
-export function OwnerVideoDownload({ propertyId }: { propertyId: string }) {
+export function OwnerVideoDownload({
+  propertyId,
+  ownerId,
+}: {
+  propertyId: string;
+  ownerId?: string;
+}) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function download() {
@@ -15,7 +21,10 @@ export function OwnerVideoDownload({ propertyId }: { propertyId: string }) {
         ? (await client.auth.getSession()).data.session
         : null;
       if (!session) throw new Error("Autentifică-te pentru a descărca filmul.");
-      const response = await fetch("/api/video/download", {
+      const query = ownerId
+        ? `?${new URLSearchParams({ owner: ownerId })}`
+        : "";
+      const response = await fetch(`/api/video/download${query}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

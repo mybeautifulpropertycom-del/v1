@@ -6,11 +6,21 @@ import {
   UUID,
 } from "@/lib/stripe-server";
 import { lifecycleDatabase } from "@/lib/account-cleanup";
-import { adminFailure } from "@/lib/platform-admin";
+import { adminFailure, managedContext } from "@/lib/platform-admin";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
-    const { user, db } = await billingUser(request);
+    const selected = new URL(request.url).searchParams.get("owner");
+    const { db, owner } =
+      selected === null
+        ? await billingUser(request).then(({ user, db }) => ({
+            db,
+            owner: user.id,
+          }))
+        : await managedContext(request, selected).then(({ admin, owner }) => ({
+            db: admin,
+            owner,
+          }));
     let body;
     try {
       body = JSON.parse(await readLimitedBody(request, 1024));
@@ -23,7 +33,7 @@ export async function POST(request: Request) {
       .from("properties")
       .select("id,status")
       .eq("id", body.propertyId)
-      .eq("owner_id", user.id)
+      .eq("owner_id", owner)
       .maybeSingle();
     if (error || !property)
       throw new BillingError(
@@ -38,7 +48,7 @@ export async function POST(request: Request) {
     const admin = lifecycleDatabase();
     const { data: access, error: accessError } = await admin.rpc(
       "property_has_live_access",
-      { listing_id: property.id, agent_id: user.id },
+      { listing_id: property.id, agent_id: owner },
     );
     if (accessError || access !== true)
       throw new BillingError("Este necesar dreptul de publicare.", 403);
@@ -46,7 +56,7 @@ export async function POST(request: Request) {
       .from("property_video_jobs")
       .select("order_id,video_url,status")
       .eq("property_id", property.id)
-      .eq("owner_id", user.id)
+      .eq("owner_id", owner)
       .maybeSingle();
     if (jobError || !job?.video_url || job.status === "cancelled")
       throw new BillingError(
@@ -55,7 +65,7 @@ export async function POST(request: Request) {
       );
     const url = new URL(job.video_url);
     const base = `/storage/v1/object/public/property-videos/`;
-    const expected = `${user.id}/${job.order_id}/`;
+    const expected = `${owner}/${job.order_id}/`;
     const path = url.pathname.slice(base.length);
     if (
       url.origin !== new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin ||

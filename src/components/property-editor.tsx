@@ -387,7 +387,7 @@ export function PropertyEditor({
           Adaugă numele, telefonul și e-mailul. Le includem pe fiecare site de
           proprietate.
         </p>
-        <Link href="/panou/profil" className="button primary">
+        <Link href={paths.profile} className="button primary">
           Completează profilul <ArrowRight size={17} />
         </Link>
       </div>
@@ -1084,12 +1084,9 @@ export function PropertyEditor({
                 Previzualizează site-ul salvat
               </Link>
             )}
-            {!managedOwnerId &&
-              !demo &&
-              !busy &&
-              existing?.status === "published" && (
-                <PropertySharing property={existing} />
-              )}
+            {!demo && !busy && existing?.status === "published" && (
+              <PropertySharing property={existing} ownerId={managedOwnerId} />
+            )}
             {dirty && (
               <small className="unsaved-hint">
                 Salvează modificările pentru a actualiza previzualizarea
@@ -1117,17 +1114,14 @@ export function PropertyEditor({
               <Mail size={14} />
               {profile.email}
             </span>
-            {managedOwnerId ? (
-              profileErrors(profile).length > 0 && (
-                <small>
-                  Profilul de contact trebuie completat înainte de publicare.
-                </small>
-              )
-            ) : (
-              <Link href="/panou/profil">
-                Editează datele de contact <ExternalLink size={12} />
-              </Link>
+            {managedOwnerId && profileErrors(profile).length > 0 && (
+              <small>
+                Profilul de contact trebuie completat înainte de publicare.
+              </small>
             )}
+            <Link href={paths.profile}>
+              Editează datele de contact <ExternalLink size={12} />
+            </Link>
           </div>
           {property.status === "published" && (
             <div className="published-card">

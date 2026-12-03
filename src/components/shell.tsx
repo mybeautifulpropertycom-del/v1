@@ -5,7 +5,7 @@ import { AgentAvatar } from "./agent-avatar";
 import { AgentGuide } from "./agent-guide";
 
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
 import { AdminAccountPicker } from "./admin-account-picker";
+import { ManagedAccountNotice } from "./admin-managed-workspace";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
 const nav = [
@@ -41,8 +42,24 @@ const nav = [
 ];
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { profile, demo, isAdmin, signOut, unreadCount } = useWorkspace();
-  const { ownerId } = useParams<{ ownerId?: string }>();
+  const { profile, demo, isAdmin, signOut, unreadCount, managedOwnerId } =
+    useWorkspace();
+  const paths = propertyWorkspacePaths(managedOwnerId);
+  const tabs = nav.map((item) => {
+    const href = paths.home + item.href.slice("/panou".length);
+    const label =
+      managedOwnerId && item.href === "/panou"
+        ? "Proprietățile contului"
+        : item.label;
+    return {
+      ...item,
+      href,
+      label,
+      active:
+        path === href ||
+        (href === paths.home && path.startsWith(`${paths.home}/proprietati/`)),
+    };
+  });
   const [menu, setMenu] = useState(false);
   const [help, setHelp] = useState(false);
   const [chooseAccount, setChooseAccount] = useState(false);
@@ -57,8 +74,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {demo
             ? "Cont demonstrativ"
             : isAdmin
-              ? ownerId
-                ? "Administrator · Cont selectat"
+              ? managedOwnerId
+                ? profile.name || profile.email || "Cont selectat"
                 : "Administrator"
               : profile.profile_role === "owner"
                 ? "Cont de proprietar"
@@ -79,7 +96,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       <aside className={`sidebar ${menu ? "open" : ""}`}>
         <Link
-          href="/panou"
+          href={paths.home}
           className="brand-link"
           onClick={() => setMenu(false)}
         >
@@ -100,7 +117,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <span className="nav-caption">SPAȚIUL TĂU DE LUCRU</span>
         <nav aria-label="Navigare principală">
-          {isAdmin && (
+          {isAdmin && !managedOwnerId && (
             <Link
               href="/panou/administrare"
               className={`nav-link ${path.startsWith("/panou/administrare") ? "active" : ""}`}
@@ -110,29 +127,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <span>Administrare</span>
             </Link>
           )}
-          {nav.map(({ href, label, icon: Icon }) => (
+          {tabs.map(({ href, label, icon: Icon, active }) => (
             <Link
               key={href}
-              href={
-                href === "/panou" && isAdmin
-                  ? propertyWorkspacePaths(ownerId).home
-                  : href
-              }
+              href={href}
               aria-label={
-                href === "/panou/mesaje" && unreadCount > 0
+                href === `${paths.home}/mesaje` && unreadCount > 0
                   ? `Mesaje, ${unreadCount} mesaje necitite`
                   : undefined
               }
-              className={`nav-link ${(href === "/panou" ? path === href || path.includes("/proprietati/") || Boolean(ownerId) : path === href) ? "active" : ""}`}
+              className={`nav-link ${active ? "active" : ""}`}
               onClick={() => setMenu(false)}
             >
               <Icon size={19} />
-              <span>
-                {href === "/panou" && isAdmin && ownerId
-                  ? "Proprietățile contului"
-                  : label}
-              </span>
-              {href === "/panou/mesaje" && unreadCount > 0 && (
+              <span>{label}</span>
+              {href === `${paths.home}/mesaje` && unreadCount > 0 && (
                 <span className="inbox-unread-badge" aria-hidden="true">
                   {unreadCount > 99
                     ? "99+"
@@ -152,25 +161,40 @@ export function Shell({ children }: { children: React.ReactNode }) {
               Detaliile fac diferența. Alege designul potrivit proprietății
               tale.
             </p>
-            <Link href="/panou/modele">
+            <Link href={`${paths.home}/modele`}>
               Alege stilul <ArrowUpRight size={16} />
             </Link>
           </div>
           <div className="account-row">
-            <Link href="/panou/profil" className="avatar">
+            <Link href={paths.profile} className="avatar">
               <AgentAvatar profile={profile} />
             </Link>
-            <Link href="/panou/profil" className="account-name">
+            <Link href={paths.profile} className="account-name">
               {profile.name || "Profilul tău"}
-              <small>{profile.agency || "Agent imobiliar"}</small>
+              <small>
+                {profile.agency ||
+                  (profile.profile_role === "owner"
+                    ? "Proprietar"
+                    : "Agent imobiliar")}
+              </small>
             </Link>
-            <button
-              className="icon-button"
-              onClick={signOut}
-              aria-label="Deconectare"
-            >
-              <LogOut size={16} />
-            </button>
+            {managedOwnerId ? (
+              <a
+                href="/panou"
+                className="icon-button"
+                aria-label="Ieși din contul administrat"
+              >
+                <LogOut size={16} />
+              </a>
+            ) : (
+              <button
+                className="icon-button"
+                onClick={signOut}
+                aria-label="Deconectare"
+              >
+                <LogOut size={16} />
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -190,7 +214,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <strong>
                 {path.startsWith("/panou/administrare")
                   ? "Administrare"
-                  : nav.find((n) => n.href === path)?.label ||
+                  : tabs.find((n) => n.href === path)?.label ||
                     "Editorul proprietății"}
               </strong>
             </span>
@@ -207,7 +231,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <CircleHelp size={19} />
             </button>
-            <Link className="avatar small" href="/panou/profil">
+            <Link className="avatar small" href={paths.profile}>
               <AgentAvatar profile={profile} />
             </Link>
           </div>
@@ -225,7 +249,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         )}
-        <main className="workspace-main">{children}</main>
+        <main className="workspace-main">
+          {managedOwnerId && <ManagedAccountNotice />}
+          {children}
+        </main>
         <AgentGuide />
         <footer className="workspace-footer">
           <span>O prezentare frumoasă pentru fiecare proprietate.</span>
@@ -236,7 +263,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
       {chooseAccount && isAdmin && (
         <AdminAccountPicker
-          selected={ownerId}
+          selected={managedOwnerId}
           onClose={() => setChooseAccount(false)}
         />
       )}
@@ -291,7 +318,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </ol>
             <div className="help-actions">
               <Link
-                href="/panou/proprietati/noua"
+                href={paths.edit("noua")}
                 className="button primary"
                 onClick={() => setHelp(false)}
               >

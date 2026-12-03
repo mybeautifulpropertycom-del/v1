@@ -3538,6 +3538,88 @@ test("managed properties keep the selected owner and require an auditable admini
       { actor_id: actor, owner_id: target, action: "edit_managed_property" },
     ],
   );
+  const { tomorrow } = (
+    await db.query<{ tomorrow: string }>(
+      "select (timezone('Europe/Bucharest',now())::date + 1)::text as tomorrow",
+    )
+  ).rows[0];
+  await asAnon();
+  for (const [email, date] of [
+    ["form-contact@example.com", null],
+    ["form-vizionare@example.com", tomorrow],
+  ]) {
+    const form = validateInquiry({
+      slug: property.slug,
+      name: "Cumpărător Test",
+      email,
+      phone: "0740100100",
+      message: "Doresc detalii despre proprietate.",
+      ...(date ? { preferredDate: date } : {}),
+    });
+    assert.ok(form.ok);
+    const submission = await db.query<{ status: string }>(
+      "select submit_property_inquiry_with_automatic_followup($1,$2,$3,$4,$5,$6::date) as status",
+      [
+        form.value.slug,
+        form.value.name,
+        form.value.email,
+        form.value.phone,
+        form.value.message,
+        form.value.preferredDate,
+      ],
+    );
+    assert.equal(submission.rows[0].status, "received");
+  }
+  await asAgent(actor);
+  assert.equal(
+    (
+      await db.query("select id from inquiries where property_id=$1", [
+        property.id,
+      ])
+    ).rows.length,
+    0,
+  );
+  await asAgent(target);
+  assert.deepEqual(
+    (
+      await db.query(
+        "select email,crm_stage,viewing_requested_on::text from inquiries where property_id=$1 and not is_demo order by email",
+        [property.id],
+      )
+    ).rows,
+    [
+      {
+        email: "form-contact@example.com",
+        crm_stage: "new",
+        viewing_requested_on: null,
+      },
+      {
+        email: "form-vizionare@example.com",
+        crm_stage: "new",
+        viewing_requested_on: tomorrow,
+      },
+    ],
+  );
+  await db.exec("reset role; set role service_role");
+  assert.deepEqual(
+    (
+      await db.query(
+        "select j.recipient,j.details->>'email' as buyer from lead_email_jobs j join inquiries i on i.id=j.inquiry_id where i.property_id=$1 order by buyer",
+        [property.id],
+      )
+    ).rows,
+    [
+      { recipient: "owner@example.com", buyer: "form-contact@example.com" },
+      { recipient: "owner@example.com", buyer: "form-vizionare@example.com" },
+    ],
+  );
+  const { message } = (
+    await db.query<{ message: string }>(
+      "select j.details->>'message' as message from lead_email_jobs j join inquiries i on i.id=j.inquiry_id where i.property_id=$1 and i.email='form-vizionare@example.com'",
+      [property.id],
+    )
+  ).rows[0];
+  assert.ok(message.includes(`(${tomorrow})`));
   await db.query("select admin_delete_property($1,$2)", [property.id, actor]);
   assert.equal(
     (await db.query("select id from properties where id=$1", [property.id]))
@@ -3553,4 +3635,116 @@ test("managed properties keep the selected owner and require an auditable admini
     /row-level security/,
   );
   await db.exec("reset role");
+});
+
+test("an administrator can edit only the selected account's profile and inbox while preserving the original login", async () => {
+  const actor = "55555555-5555-4555-8555-555555555555";
+  const target = "66666666-6666-4666-8666-666666666666";
+  const other = "77777777-7777-4777-8777-777777777777";
+  const lead = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  await db.exec("reset role");
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/sql-editor-admin-account-workspace.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.query(
+    "insert into auth.users(id,email) values($1,'workspace-admin@example.com'),($2,'workspace-agent@example.com'),($3,'workspace-owner@example.com')",
+    [actor, target, other],
+  );
+  await db.exec("select grant_platform_admin('workspace-admin@example.com')");
+  await db.query("update profiles set profile_role='agent' where id=$1", [
+    target,
+  ]);
+  await db.query("update profiles set profile_role='owner' where id=$1", [
+    other,
+  ]);
+  await db.query(
+    "insert into inquiries(id,owner_id,name,email,message,is_demo) values($1,$2,'Client Test','lead@example.com','Mesaj pentru agentul selectat.',true)",
+    [lead, target],
+  );
+  const fields = {
+    name: "Profil Agent",
+    email: "contact-nou@example.com",
+    phone: "0759773692",
+  };
+  const save = (administrator = actor) =>
+    db.query(
+      "select (admin_save_managed_profile($1,$2,$3::jsonb,$4::jsonb)).email",
+      [
+        administrator,
+        target,
+        JSON.stringify(fields),
+        JSON.stringify({ email: "workspace-agent@example.com" }),
+      ],
+    );
+  const change = (account: string, action: string, stage?: string) =>
+    db.query(
+      "select to_jsonb(admin_change_managed_inquiry($1,$2,$3,$4,$5)) as result",
+      [actor, account, lead, action, stage ?? null],
+    );
+  const portrait = `${target}/88888888-8888-4888-8888-888888888888.webp`;
+  await asAgent(other);
+  await assert.rejects(save(), /permission denied/);
+  await assert.rejects(change(target, "read"), /permission denied/);
+  await assert.rejects(
+    db.query(
+      "insert into storage.objects(bucket_id,name) values('agent-avatars',$1)",
+      [portrait],
+    ),
+    /row-level security/,
+  );
+  await asAgent(actor);
+  await db.query(
+    "insert into storage.objects(bucket_id,name) values('agent-avatars',$1)",
+    [portrait],
+  );
+  await db.exec("reset role; set role service_role");
+  await assert.rejects(save(other), /Administrator access required/);
+  await save();
+  await assert.rejects(save(), /Profile changed/);
+  await assert.rejects(change(other, "read"), /Inquiry not available/);
+  await change(target, "read");
+  await change(target, "move", "lost");
+  await change(target, "remove_crm");
+  const record = (
+    await db.query<{
+      read_at: string;
+      crm_stage: string;
+      crm_removed_at: string;
+    }>("select read_at,crm_stage,crm_removed_at from inquiries where id=$1", [
+      lead,
+    ])
+  ).rows[0];
+  assert.ok(record.read_at);
+  assert.equal(record.crm_stage, "lost");
+  assert.ok(record.crm_removed_at);
+  await change(target, "delete");
+  assert.equal(
+    (await db.query("select id from inquiries where id=$1", [lead])).rows
+      .length,
+    0,
+  );
+  await db.exec("reset role");
+  assert.deepEqual(
+    (await db.query("select email from auth.users where id=$1", [target])).rows,
+    [{ email: "workspace-agent@example.com" }],
+  );
+  assert.deepEqual(
+    (await db.query("select email from profiles where id=$1", [target])).rows,
+    [{ email: fields.email }],
+  );
+  assert.equal(
+    (
+      await db.query(
+        "select action from account_lifecycle_audit where actor_id=$1",
+        [actor],
+      )
+    ).rows.length,
+    5,
+  );
 });

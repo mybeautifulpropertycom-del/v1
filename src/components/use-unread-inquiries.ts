@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { adminRequest } from "@/lib/admin-client";
 
-export function useUnreadInquiries(ownerId?: string) {
+export function useUnreadInquiries(ownerId?: string, managed = false) {
   const [count, setCount] = useState(0);
   const owner = useRef(ownerId);
   const request = useRef(0);
@@ -11,18 +12,22 @@ export function useUnreadInquiries(ownerId?: string) {
     const db = getSupabase();
     if (!db || !ownerId) return;
     const current = ++request.current;
-    const result = await db
-      .from("inquiries")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_id", ownerId)
-      .is("read_at", null);
+    const result = managed
+      ? await adminRequest(
+          `managed-inquiries?${new URLSearchParams({ owner: ownerId, unread: "1" })}`,
+        ).catch(() => ({ error: true }))
+      : await db
+          .from("inquiries")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_id", ownerId)
+          .is("read_at", null);
     if (
       !result.error &&
       owner.current === ownerId &&
       current === request.current
     )
       setCount(result.count || 0);
-  }, [ownerId]);
+  }, [ownerId, managed]);
   useEffect(() => {
     setCount(0);
     const refresh = () => {

@@ -5,6 +5,10 @@ import type { Inquiry } from "@/lib/inquiry-crm";
 import { AgentInquiries } from "./agent-inquiries";
 import { InquiryInboxList } from "./inquiry-inbox-list";
 import { useWorkspace } from "./workspace-provider";
+import {
+  changeManagedInquiry,
+  readManagedInquiries,
+} from "@/lib/managed-inquiry-client";
 export function Inquiries() {
   const { demo, profile } = useWorkspace();
   const [unavailable, setUnavailable] = useState(false);
@@ -25,7 +29,8 @@ export function Inquiries() {
 }
 
 function InquiryInbox() {
-  const { demo, profile, properties, notify, refreshUnread } = useWorkspace();
+  const { demo, profile, properties, notify, refreshUnread, managedOwnerId } =
+    useWorkspace();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState("");
@@ -37,12 +42,14 @@ function InquiryInbox() {
     async function load() {
       if (!supabase || document.visibilityState !== "visible") return;
       const version = ++requestVersion.current;
-      const { data, error } = await supabase
-        .from("inquiries")
-        .select("*")
-        .eq("owner_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const { data, error } = managedOwnerId
+        ? await readManagedInquiries(managedOwnerId, 0, 100)
+        : await supabase
+            .from("inquiries")
+            .select("*")
+            .eq("owner_id", profile.id)
+            .order("created_at", { ascending: false })
+            .limit(100);
       if (!active || version !== requestVersion.current) return;
       if (error)
         setError(
@@ -67,16 +74,20 @@ function InquiryInbox() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [profile.id]);
+  }, [managedOwnerId, profile.id]);
   async function markRead(id: string) {
     const db = getSupabase();
     if (!db || marking) return;
     setMarking(id);
     try {
-      const { error } = await db.rpc("mark_inquiries_read", {
-        inquiry_ids: [id],
-      });
-      if (error) throw error;
+      if (managedOwnerId) {
+        await changeManagedInquiry(managedOwnerId, id, { action: "read" });
+      } else {
+        const { error } = await db.rpc("mark_inquiries_read", {
+          inquiry_ids: [id],
+        });
+        if (error) throw error;
+      }
       requestVersion.current++;
       setInquiries((current) =>
         current.map((item) =>
@@ -95,17 +106,21 @@ function InquiryInbox() {
   async function deleteInquiry(id: string) {
     const supabase = getSupabase();
     if (!supabase) return;
-    const { data, error } = await supabase
-      .from("inquiries")
-      .delete()
-      .eq("id", id)
-      .eq("owner_id", profile.id)
-      .select("id")
-      .single();
-    if (error || !data)
-      throw new Error(
-        "Mesajul nu a putut fi șters. Verifică conexiunea și încearcă din nou.",
-      );
+    if (managedOwnerId) {
+      await changeManagedInquiry(managedOwnerId, id, { action: "delete" });
+    } else {
+      const { data, error } = await supabase
+        .from("inquiries")
+        .delete()
+        .eq("id", id)
+        .eq("owner_id", profile.id)
+        .select("id")
+        .single();
+      if (error || !data)
+        throw new Error(
+          "Mesajul nu a putut fi șters. Verifică conexiunea și încearcă din nou.",
+        );
+    }
     requestVersion.current++;
     setInquiries((current) => current.filter((item) => item.id !== id));
     await refreshUnread();

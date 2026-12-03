@@ -9,7 +9,13 @@ import {
 } from "@/lib/property-sharing";
 import { PropertyGroupPost } from "./property-group-post";
 
-export function PropertySharing({ property }: { property: Property }) {
+export function PropertySharing({
+  property,
+  ownerId,
+}: {
+  property: Property;
+  ownerId?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -66,6 +72,7 @@ export function PropertySharing({ property }: { property: Property }) {
         <PropertyGroupPost
           key={propertyShareSource(property)}
           property={property}
+          ownerId={ownerId}
           onClose={() => setOpen(false)}
         />
       )}

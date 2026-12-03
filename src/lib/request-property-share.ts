@@ -5,16 +5,21 @@ import { getSupabase } from "./supabase";
 import { propertyShareSource } from "./property-sharing";
 
 const pending = new Map<string, Promise<string>>();
-export function requestPropertyShare(property: Property): Promise<string> {
+export function requestPropertyShare(
+  property: Property,
+  ownerId?: string,
+): Promise<string> {
   const source = propertyShareSource(property);
   const key = `${property.owner_id}:${property.id}:${source}`;
   const existing = pending.get(key);
   if (existing) return existing;
-  const job = request(property.id, source).finally(() => pending.delete(key));
+  const job = request(property.id, source, ownerId).finally(() =>
+    pending.delete(key),
+  );
   pending.set(key, job);
   return job;
 }
-async function request(propertyId: string, source: string) {
+async function request(propertyId: string, source: string, ownerId?: string) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const client = getSupabase();
@@ -39,7 +44,8 @@ async function request(propertyId: string, source: string) {
     clearTimeout(timer);
     if (!session)
       throw new Error("Autentifică-te din nou pentru a pregăti textul cu AI.");
-    const response = await fetch("/api/property-share", {
+    const query = ownerId ? `?${new URLSearchParams({ owner: ownerId })}` : "";
+    const response = await fetch(`/api/property-share${query}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

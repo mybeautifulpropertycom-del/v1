@@ -25,13 +25,12 @@ export function AdminManagedWorkspace({
     );
   return (
     <WorkspaceProvider key={ownerId} managedOwnerId={ownerId}>
-      <ManagedAccountNotice />
       {children}
     </WorkspaceProvider>
   );
 }
 
-function ManagedAccountNotice() {
+export function ManagedAccountNotice() {
   const { profile } = useWorkspace();
   return (
     <aside className="managed-account-notice" aria-label="Contul administrat">

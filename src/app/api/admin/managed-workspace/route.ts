@@ -1,4 +1,9 @@
-import { adminFailure, platformAdmin } from "@/lib/platform-admin";
+import {
+  adminFailure,
+  managedOwner,
+  managedProfile,
+  platformAdmin,
+} from "@/lib/platform-admin";
 import { slugify } from "@/lib/model";
 import {
   BillingError,
@@ -9,16 +14,6 @@ import {
 
 export const runtime = "nodejs";
 
-function managedOwner(value: unknown, actor: string) {
-  if (
-    typeof value !== "string" ||
-    !UUID.test(value) ||
-    value.toLowerCase() === actor
-  )
-    throw new BillingError("Alege un cont de agent sau proprietar.", 400);
-  return value.toLowerCase();
-}
-
 export async function GET(request: Request) {
   try {
     const { user, admin } = await platformAdmin(request);
@@ -27,19 +22,7 @@ export async function GET(request: Request) {
     const id = params.get("property");
     if (id !== null && !UUID.test(id))
       throw new BillingError("Alege o proprietate.", 400);
-    const [profile, cleanup] = await Promise.all([
-      admin.from("profiles").select("*").eq("id", owner).maybeSingle(),
-      admin
-        .from("account_cleanup_jobs")
-        .select("id")
-        .eq("kind", "account")
-        .eq("owner_id", owner)
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    if (profile.error || cleanup.error) throw new Error("Account unavailable");
-    if (!profile.data || cleanup.data)
-      throw new BillingError("Contul selectat nu mai este disponibil.", 404);
+    const profile = await managedProfile(admin, owner);
     const query = admin.from("properties").select("*").eq("owner_id", owner);
     if (id) {
       const { data, error } = await query.eq("id", id).maybeSingle();
@@ -55,7 +38,7 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .order("id");
     if (error) throw error;
-    return billingJson({ profile: profile.data, properties: data });
+    return billingJson({ profile, properties: data });
   } catch (error) {
     return adminFailure(error);
   }

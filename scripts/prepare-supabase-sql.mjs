@@ -35,12 +35,31 @@ const adminPropertyWorkspace = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-admin-property-workspace.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-admin-property-workspace.sql",
+    import.meta.url,
+  ),
   `-- Existing project with platform administration enabled. Run the entire file.
 begin;
 ${adminPropertyWorkspace.trim()}
 commit;
 select 'MBP_ADMIN_PROPERTY_WORKSPACE_READY' as status;
+`,
+);
+const adminAccountWorkspace = await readFile(
+  new URL("202612030002_admin_account_workspace.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL(
+    "../supabase/sql-editor-admin-account-workspace.sql",
+    import.meta.url,
+  ),
+  `-- Existing project with MBP_ADMIN_PROPERTY_WORKSPACE_READY. Run the entire file.
+begin;
+${adminAccountWorkspace.trim()}
+commit;
+select 'MBP_ADMIN_ACCOUNT_WORKSPACE_READY' as status;
 `,
 );
 const freePhotoPublication = await readFile(
@@ -62,7 +81,10 @@ const unavailablePropertyLinks = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-unavailable-property-links.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-unavailable-property-links.sql",
+    import.meta.url,
+  ),
   `-- Existing installations with address URLs. Safe to rerun.
 begin;
 ${unavailablePropertyLinks.trim()}
@@ -585,7 +607,10 @@ const viewingRequestReminder = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-viewing-request-reminder.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-viewing-request-reminder.sql",
+    import.meta.url,
+  ),
   `-- Existing installations with MBP_INQUIRY_EMAIL_SEQUENCE_READY. Run the whole file.
 begin;
 ${viewingRequestReminder.trim()}
@@ -613,7 +638,10 @@ const testClientAndCrmRemoval = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-test-client-and-crm-removal.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-test-client-and-crm-removal.sql",
+    import.meta.url,
+  ),
   `-- Existing installations with MBP_AGENT_INQUIRIES_CRM_READY. Run the whole file.
 begin;
 ${testClientAndCrmRemoval.trim()}
@@ -627,7 +655,10 @@ const automaticInquiryFollowup = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-automatic-inquiry-followup.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-automatic-inquiry-followup.sql",
+    import.meta.url,
+  ),
   `-- Existing installations with MBP_INQUIRY_EMAIL_SEQUENCE_READY. Run the whole file.
 begin;
 ${automaticInquiryFollowup.trim()}

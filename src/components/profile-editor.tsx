@@ -19,6 +19,7 @@ import {
   type Profile,
 } from "@/lib/model";
 import { requestProfileBio } from "@/lib/profile-bio-client";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 import {
   isProfileBioRole,
   profileBioRoles,
@@ -30,7 +31,9 @@ export function ProfileEditor() {
   const router = useRouter();
   const fileStatusId = useId();
   const [fileName, setFileName] = useState("");
-  const { profile, saveProfile, uploadAvatar, notify, demo } = useWorkspace();
+  const { profile, saveProfile, uploadAvatar, notify, demo, managedOwnerId } =
+    useWorkspace();
+  const { home, edit } = propertyWorkspacePaths(managedOwnerId);
   const [form, setForm] = useState<Profile>(() => ({
     ...profile,
     profile_role:
@@ -55,6 +58,7 @@ export function ProfileEditor() {
     void requestProfileBio(
       undefined,
       AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+      managedOwnerId,
     )
       .then(({ remaining: count }) => {
         if (!controller.signal.aborted && count !== undefined)
@@ -64,12 +68,12 @@ export function ProfileEditor() {
         // A failed quota check leaves manual editing and generation available.
       });
     return () => controller.abort();
-  }, [demo, profile.id]);
+  }, [demo, profile.id, managedOwnerId]);
   useEffect(() => {
     if (!redirecting) return;
-    const timer = setTimeout(() => router.push("/panou"), 3000);
+    const timer = setTimeout(() => router.push(home), 3000);
     return () => clearTimeout(timer);
-  }, [redirecting, router]);
+  }, [redirecting, router, home]);
   const t = ro.profile;
   function focusRoleField(control: HTMLElement | null) {
     if (control && focusRoleNext.current) {
@@ -123,11 +127,15 @@ export function ProfileEditor() {
     setGeneratingBio(true);
     setBioError("");
     try {
-      const result = await requestProfileBio({
-        role,
-        agency: role === "agent" ? form.agency : "",
-        previousBio: form.bio.slice(0, 1000),
-      });
+      const result = await requestProfileBio(
+        {
+          role,
+          agency: role === "agent" ? form.agency : "",
+          previousBio: form.bio.slice(0, 1000),
+        },
+        undefined,
+        managedOwnerId,
+      );
       if (result.remaining !== undefined) setRemaining(result.remaining);
       if (result.error) throw new Error(result.error);
       const bio = result.bio;
@@ -438,7 +446,7 @@ export function ProfileEditor() {
             <Link
               className="success-next"
               data-guide-next-property
-              href="/panou/proprietati/noua"
+              href={edit("noua")}
             >
               Profilul este pregătit. Adaugă prima proprietate{" "}
               <ArrowRight size={17} />

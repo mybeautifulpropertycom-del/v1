@@ -11,6 +11,10 @@ import {
   type InquiryStage,
 } from "@/lib/inquiry-crm";
 import { getSupabase } from "@/lib/supabase";
+import {
+  changeManagedInquiry,
+  readManagedInquiries,
+} from "@/lib/managed-inquiry-client";
 import { InquiryBoard } from "./inquiry-board";
 import { InquiryCalendar } from "./inquiry-calendar";
 import { InquiryDetails } from "./inquiry-details";
@@ -31,7 +35,8 @@ export function AgentInquiries({
 }: {
   onUnavailable: () => void;
 }) {
-  const { profile, properties, notify, refreshUnread } = useWorkspace();
+  const { profile, properties, notify, refreshUnread, managedOwnerId } =
+    useWorkspace();
   const [leads, setLeads] = useState<AgentInquiry[]>([]);
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("messages");
   const [selectedDay, setSelectedDay] = useState(bucharestToday);
@@ -60,14 +65,16 @@ export function AgentInquiries({
       let selection = `${fields},is_demo,crm_removed_at`;
       for (let offset = 0; ; offset += pageSize) {
         const readPage = () =>
-          db
-            .from("inquiries")
-            .select(selection)
-            .eq("owner_id", profile.id)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .range(offset, offset + pageSize - 1)
-            .overrideTypes<AgentInquiry[], { merge: false }>();
+          managedOwnerId
+            ? readManagedInquiries(managedOwnerId, offset, pageSize)
+            : db
+                .from("inquiries")
+                .select(selection)
+                .eq("owner_id", profile.id)
+                .order("created_at", { ascending: false })
+                .order("id", { ascending: false })
+                .range(offset, offset + pageSize - 1)
+                .overrideTypes<AgentInquiry[], { merge: false }>();
         let result = await readPage();
         if (
           selection !== fields &&
@@ -117,7 +124,7 @@ export function AgentInquiries({
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [profile.id, onUnavailable]);
+  }, [managedOwnerId, profile.id, onUnavailable]);
 
   const titles = new Map(
     properties.map((property) => [property.id, property.title]),
@@ -169,10 +176,25 @@ export function AgentInquiries({
     if ("scheduled_day" in change) setScheduleError("");
     try {
       await updateLead(lead.id, async () => {
-        const { data, error } = await db.rpc("update_agent_inquiry", {
-          inquiry_id: lead.id,
-          ...change,
-        });
+        const { data, error } = managedOwnerId
+          ? {
+              data: await changeManagedInquiry(
+                managedOwnerId,
+                lead.id,
+                "scheduled_day" in change
+                  ? {
+                      action: "schedule",
+                      day: change.scheduled_day,
+                      time: change.scheduled_time,
+                    }
+                  : { action: "move", stage: change.new_stage },
+              ),
+              error: null,
+            }
+          : await db.rpc("update_agent_inquiry", {
+              inquiry_id: lead.id,
+              ...change,
+            });
         if (error || !data) throw new Error("Nu am putut salva schimbarea.");
         const saved = data as Pick<
           AgentInquiry,
@@ -213,10 +235,14 @@ export function AgentInquiries({
     if (!db) return;
     try {
       await updateLead(id, async () => {
-        const { error } = await db.rpc("mark_inquiries_read", {
-          inquiry_ids: [id],
-        });
-        if (error) throw error;
+        if (managedOwnerId) {
+          await changeManagedInquiry(managedOwnerId, id, { action: "read" });
+        } else {
+          const { error } = await db.rpc("mark_inquiries_read", {
+            inquiry_ids: [id],
+          });
+          if (error) throw error;
+        }
         setLeads((items) =>
           items.map((item) =>
             item.id === id
@@ -235,15 +261,19 @@ export function AgentInquiries({
     const db = getSupabase();
     if (!db) return;
     await updateLead(id, async () => {
-      const { data, error } = await db
-        .from("inquiries")
-        .delete()
-        .eq("id", id)
-        .eq("owner_id", profile.id)
-        .select("id")
-        .single();
-      if (error || !data)
-        throw new Error("Mesajul nu a putut fi șters. Încearcă din nou.");
+      if (managedOwnerId) {
+        await changeManagedInquiry(managedOwnerId, id, { action: "delete" });
+      } else {
+        const { data, error } = await db
+          .from("inquiries")
+          .delete()
+          .eq("id", id)
+          .eq("owner_id", profile.id)
+          .select("id")
+          .single();
+        if (error || !data)
+          throw new Error("Mesajul nu a putut fi șters. Încearcă din nou.");
+      }
       setLeads((items) => items.filter((item) => item.id !== id));
       setOpened(null);
       await refreshUnread();
@@ -255,13 +285,19 @@ export function AgentInquiries({
     const db = getSupabase();
     if (!db) return;
     await updateLead(id, async () => {
-      const { data, error } = await db.rpc("remove_lost_crm_inquiry", {
-        inquiry_id: id,
-      });
-      if (error || data !== true)
-        throw new Error(
-          "Solicitarea nu a putut fi ștearsă din CRM. Verifică dacă este încă în «Client pierdut».",
-        );
+      if (managedOwnerId) {
+        await changeManagedInquiry(managedOwnerId, id, {
+          action: "remove_crm",
+        });
+      } else {
+        const { data, error } = await db.rpc("remove_lost_crm_inquiry", {
+          inquiry_id: id,
+        });
+        if (error || data !== true)
+          throw new Error(
+            "Solicitarea nu a putut fi ștearsă din CRM. Verifică dacă este încă în «Client pierdut».",
+          );
+      }
       setLeads((items) =>
         items.map((item) =>
           item.id === id

@@ -82,6 +82,9 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
             ? { property: managed }
             : { profile: seller, properties: managed ? [managed] : [] },
         });
+      case "managed-inquiries":
+        expect(url.searchParams.get("owner")).toBe(seller.id);
+        return route.fulfill({ json: { count: 0 } });
       case "properties":
         expect(url.searchParams.get("owner")).toBe(seller.id);
         expect(url.searchParams.get("id")).toBe(managed!.id);
@@ -186,6 +189,150 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
   await page.getByRole("link", { name: "Înapoi la contul meu" }).click();
   await expect(page).toHaveURL(/\/panou$/);
   await expect(page.locator(".property-card")).toHaveCount(1);
+});
+
+test("the selected account keeps its own profile, inbox, templates and promotions when navigating", async ({
+  page,
+}) => {
+  const personalInquiry = {
+    id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    property_id: id,
+    name: "Client Administrator",
+    email: "personal@example.com",
+    phone: "0740000000",
+    message: "Solicitare pentru administrator.",
+    created_at: "2026-12-03T08:00:00Z",
+    read_at: null,
+  };
+  const session = await workspace(page, {}, [personalInquiry], true);
+  let agent: Profile = {
+    ...session.profile,
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Mara Agent",
+    email: "mara@example.com",
+    profile_role: "agent",
+  };
+  const listing: Property = {
+    ...session.property,
+    owner_id: agent.id,
+    title: "Locuința Marei",
+  };
+  const inquiry = {
+    ...personalInquiry,
+    id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    name: "Client Mara",
+    email: "client-mara@example.com",
+    read_at: null as string | null,
+    crm_stage: "new",
+    viewing_requested_on: null,
+    viewing_scheduled_on: null,
+    viewing_scheduled_time: null,
+  };
+  const home = `/panou/cont/${agent.id}`;
+  await page.route("**/api/profile-bio?**", (route) => {
+    expect(new URL(route.request().url()).searchParams.get("owner")).toBe(
+      agent.id,
+    );
+    return route.fulfill({ json: { remaining: 3 } });
+  });
+  await page.route("**/api/admin/**", (route) => {
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    const url = new URL(route.request().url());
+    const body = route.request().postDataJSON();
+    if (url.pathname.endsWith("/accounts"))
+      return route.fulfill({
+        json: { accounts: [{ ...agent, login_email: agent.email }], total: 1 },
+      });
+    expect(body?.owner ?? url.searchParams.get("owner")).toBe(agent.id);
+    if (url.pathname.endsWith("/managed-workspace"))
+      return route.fulfill({ json: { profile: agent, properties: [listing] } });
+    if (url.pathname.endsWith("/managed-profile")) {
+      expect(body.expected.name).toBe(agent.name);
+      agent = { ...body.profile, id: agent.id };
+      return route.fulfill({ json: { profile: agent } });
+    }
+    if (url.pathname.endsWith("/managed-promotions"))
+      return route.fulfill({ json: { orders: [] } });
+    if (url.pathname.endsWith("/managed-inquiries")) {
+      if (body) {
+        expect(body).toMatchObject({ action: "read", id: inquiry.id });
+        inquiry.read_at = new Date().toISOString();
+        return route.fulfill({ json: { inquiry } });
+      }
+      return route.fulfill({
+        json: url.searchParams.has("unread")
+          ? { count: inquiry.read_at ? 0 : 1 }
+          : { inquiries: [inquiry] },
+      });
+    }
+    throw new Error(`Unexpected route ${url.pathname}`);
+  });
+
+  await page.goto("/panou");
+  await page
+    .getByRole("button", { name: /Spațiul meu de lucru.*Administrator/ })
+    .click();
+  await page.getByRole("link", { name: /Mara Agent/ }).click();
+  const menu = page.getByRole("navigation", { name: "Navigare principală" });
+  await expect(
+    page.getByRole("heading", { name: listing.title }),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole("link", { name: "Administrare", exact: true }),
+  ).toHaveCount(0);
+  await menu.getByRole("link", { name: /^Mesaje/ }).click();
+  await expect(page).toHaveURL(`${home}/mesaje`);
+  await expect(page.getByRole("tab", { name: "Calendar" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "CRM" })).toBeVisible();
+  await expect(page.getByText("Client Mara", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Client Administrator", { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", {
+      name: "Marchează mesajul de la Client Mara ca citit",
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Marchează mesajul de la Client Mara ca citit",
+    }),
+  ).toHaveCount(0);
+  await expect(
+    menu.getByRole("link", { name: "Mesaje", exact: true }),
+  ).toBeVisible();
+  await menu.getByRole("link", { name: "Profilul meu" }).click();
+  await expect(page).toHaveURL(`${home}/profil`);
+  const name = page.getByPlaceholder("Numele tău");
+  await expect(name).toHaveValue(agent.name);
+  await name.fill("Mara Actualizată");
+  await page
+    .getByRole("button", { name: "Salvează modificările", exact: true })
+    .click();
+  await expect(
+    page.getByRole("complementary", { name: "Contul administrat" }),
+  ).toContainText("Mara Actualizată");
+  await menu.getByRole("link", { name: "Modele prezentare" }).click();
+  await expect(
+    page.getByRole("link", { name: "Folosește acest design" }).first(),
+  ).toHaveAttribute("href", `${home}/proprietati/noua?template=editorial`);
+  await menu.getByRole("link", { name: "Promovare" }).click();
+  await expect(page).toHaveURL(`${home}/promovare`);
+  await expect(page.getByText("Contul nu are încă promovări.")).toBeVisible();
+  await menu.getByRole("link", { name: "Proprietățile contului" }).click();
+  await expect(
+    page.getByRole("heading", { name: listing.title }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Înapoi la contul meu" }).click();
+  await menu.getByRole("link", { name: /^Mesaje/ }).click();
+  await expect(page).toHaveURL(/\/panou\/mesaje$/);
+  await expect(
+    page.getByText("Client Administrator", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Client Mara", { exact: true })).toHaveCount(0);
+  expect(session.profile.name).not.toBe(agent.name);
 });
 
 async function admin(page: Page) {

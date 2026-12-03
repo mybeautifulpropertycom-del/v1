@@ -11,6 +11,7 @@ import {
   MAX_PROFILE_BIO_GENERATIONS,
 } from "@/lib/profile-bio";
 import { PropertyStoryError } from "@/lib/property-story-error";
+import { managedContext } from "@/lib/platform-admin";
 
 export const maxDuration = 60;
 const unavailable = "Generarea AI nu este disponibilă momentan.";
@@ -24,14 +25,20 @@ function generationConfig() {
   return { apiKey, db: billingDatabase({ serviceKey, supabaseUrl }) };
 }
 
+async function profileBioOwner(request: Request) {
+  const selected = new URL(request.url).searchParams.get("owner");
+  if (selected === null) return (await billingUser(request)).user.id;
+  return (await managedContext(request, selected)).owner;
+}
+
 export async function GET(request: Request) {
   try {
-    const { user } = await billingUser(request);
+    const owner = await profileBioOwner(request);
     const { db } = generationConfig();
     const { data, error } = await db
       .from("profile_bio_usage")
       .select("generations")
-      .eq("owner_id", user.id)
+      .eq("owner_id", owner)
       .maybeSingle();
     if (error) throw new BillingError(unavailable, 503);
     return json({
@@ -44,7 +51,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { user } = await billingUser(request);
+    const owner = await profileBioOwner(request);
     const raw = await readLimitedBody(request, 4096);
     let input;
     try {
@@ -62,7 +69,7 @@ export async function POST(request: Request) {
       throw new BillingError("Verifică datele pentru prezentare.", 400);
 
     const { db, apiKey } = generationConfig();
-    const attempt = { agent_id: user.id, attempt_id: crypto.randomUUID() };
+    const attempt = { agent_id: owner, attempt_id: crypto.randomUUID() };
     const { data: reserved, error: reservationError } = await db.rpc(
       "reserve_profile_bio",
       attempt,

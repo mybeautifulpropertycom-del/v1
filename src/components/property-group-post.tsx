@@ -26,9 +26,11 @@ import { trapDialogFocus } from "./website-dialog-focus";
 
 export function PropertyGroupPost({
   property,
+  ownerId,
   onClose,
 }: {
   property: Property;
+  ownerId?: string;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -93,7 +95,7 @@ export function PropertyGroupPost({
     let active = true;
     setLoading(true);
     setError("");
-    void requestPropertyShare(property)
+    void requestPropertyShare(property, ownerId)
       .then((result) => {
         if (!active || edited.current) return;
         setText(result);
@@ -113,7 +115,7 @@ export function PropertyGroupPost({
     return () => {
       active = false;
     };
-  }, [source, cacheKey, retry]);
+  }, [source, cacheKey, retry, ownerId]);
   async function copyText() {
     edited.current = true;
     setCopyError("");

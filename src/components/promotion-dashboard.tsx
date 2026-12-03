@@ -13,6 +13,7 @@ import {
 import { useWorkspace } from "./workspace-provider";
 import { PromotionRadiusMap } from "./promotion-radius-map";
 import { promotionRequest } from "@/lib/promotion-client";
+import { adminRequest } from "@/lib/admin-client";
 import {
   campaignLabels,
   defaultPromotionTargetArea,
@@ -313,10 +314,12 @@ function OrderCard({
   order,
   mode,
   onRefresh,
+  readOnly = false,
 }: {
   order: PromotionOrder;
   mode: string;
   onRefresh: () => void;
+  readOnly?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -442,7 +445,8 @@ function OrderCard({
           {(order.refunded_amount / 100).toLocaleString("ro-RO")} RON.
         </p>
       )}
-      {order.payment_status === "pending" &&
+      {!readOnly &&
+        order.payment_status === "pending" &&
         order.livemode === (mode === "live") && (
           <div className="promotion-order-actions">
             <button
@@ -463,7 +467,8 @@ function OrderCard({
             </button>
           </div>
         )}
-      {order.livemode &&
+      {!readOnly &&
+        order.livemode &&
         order.payment_status === "paid" &&
         !order.stop_required &&
         ["queued", "preparing", "active"].includes(order.campaign_status) && (
@@ -530,6 +535,79 @@ function OrderCard({
         </p>
       )}
     </article>
+  );
+}
+
+export function ManagedPromotionDashboard({ ownerId }: { ownerId: string }) {
+  const [orders, setOrders] = useState<PromotionOrder[]>([]);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  function refresh() {
+    setLoading(true);
+    setRevision((value) => value + 1);
+  }
+  useEffect(() => {
+    let active = true;
+    void adminRequest(
+      `managed-promotions?${new URLSearchParams({ owner: ownerId })}`,
+    )
+      .then(({ orders }) => {
+        if (!active) return;
+        setOrders(orders);
+        setError("");
+      })
+      .catch((cause) => {
+        if (active) setError(cause.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ownerId, revision]);
+  return (
+    <div className="promotion-page">
+      <header className="page-heading compact workspace-tab-heading">
+        <div>
+          <h1>Promovările contului</h1>
+          <p>
+            Consultă comenzile, starea campaniilor și rapoartele contului
+            selectat.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={refresh}
+          disabled={loading}
+        >
+          Actualizează
+        </button>
+      </header>
+      {loading ? (
+        <p role="status">Încărcăm comenzile…</p>
+      ) : error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : orders.length ? (
+        <section className="promotion-history" aria-label="Comenzile contului">
+          {orders.map((order) => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              mode="off"
+              onRefresh={refresh}
+              readOnly
+            />
+          ))}
+        </section>
+      ) : (
+        <p className="promotion-muted">Contul nu are încă promovări.</p>
+      )}
+    </div>
   );
 }
 

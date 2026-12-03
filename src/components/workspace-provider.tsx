@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { BrandSymbol } from "./brand-symbol";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Check, LoaderCircle, X } from "lucide-react";
 import type { Profile, Property, Workspace } from "@/lib/model";
 import {
@@ -98,10 +98,15 @@ export function WorkspaceProvider({
   managedOwnerId?: string;
 }) {
   const router = useRouter();
+  const { ownerId: routeOwnerId } = useParams<{ ownerId?: string }>();
   const [state, setState] = useState<Workspace | null>(null);
   const stateRef = useRef<Workspace | null>(null);
-  const ownProfileId = managedOwnerId ? undefined : state?.profile.id;
-  const { unreadCount, refreshUnread } = useUnreadInquiries(ownProfileId);
+  const ownProfileId =
+    routeOwnerId || managedOwnerId ? undefined : state?.profile.id;
+  const { unreadCount, refreshUnread } = useUnreadInquiries(
+    managedOwnerId ? state?.profile.id : ownProfileId,
+    Boolean(managedOwnerId),
+  );
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const {
@@ -228,7 +233,6 @@ export function WorkspaceProvider({
     [commit, managedOwnerId, refreshUnread],
   );
   async function saveProfile(profile: Profile) {
-    if (managedOwnerId) throw new Error("Editează profilul din contul tău.");
     const current = stateRef.current!;
     if (
       profile.bio !== current.profile.bio &&
@@ -239,7 +243,14 @@ export function WorkspaceProvider({
       );
     if (profile.profile_role === "owner") profile = { ...profile, agency: "" };
     const supabase = getSupabase();
-    if (supabase) {
+    if (managedOwnerId) {
+      const { profile: saved } = await adminRequest("managed-profile", {
+        owner: managedOwnerId,
+        profile,
+        expected: current.profile,
+      });
+      profile = saved;
+    } else if (supabase) {
       const { error, data } = await supabase
         .from("profiles")
         .update({
@@ -362,7 +373,6 @@ export function WorkspaceProvider({
   }
 
   async function uploadAvatar(file: File) {
-    if (managedOwnerId) throw new Error("Editează fotografia din contul tău.");
     const blob = await optimizeImage(file, 512);
     const supabase = getSupabase();
     if (!supabase)
