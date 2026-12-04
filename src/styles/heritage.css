@@ -8,6 +8,7 @@
   --heritage-background: #faf6f3;
   --heritage-paper: #f6f3e9;
   --heritage-card: #f4efea;
+  --heritage-light-card: #faf5f1;
   --heritage-ink: #304536;
   --heritage-muted: #727a66;
   --heritage-sage: #8b967a;
@@ -672,7 +673,7 @@
   padding: 7px 8px;
   border: 1px solid var(--heritage-line);
   border-radius: 8px;
-  background: #faf5f1;
+  background: var(--heritage-light-card);
   color: var(--heritage-ink);
   box-shadow: 0 2px 6px #00000014;
   font: 600 clamp(12px, 1vw, 14px) / 1.35 var(--sans);
@@ -974,7 +975,7 @@
 .heritage-inquiry {
   min-width: 0;
   padding: clamp(24px, 2.5vw, 36px);
-  background: var(--heritage-card);
+  background: var(--heritage-light-card);
   border: 1px solid var(--heritage-line);
   border-radius: 6px;
 }
