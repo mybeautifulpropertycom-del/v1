@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DashboardChat } from "@/components/dashboard-chat";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito-sans";
 import "@fontsource-variable/playfair-display";
@@ -33,10 +32,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang={htmlLanguage}>
-      <body>
-        {children}
-        <DashboardChat />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
