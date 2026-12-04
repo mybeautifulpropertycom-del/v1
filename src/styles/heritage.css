@@ -612,7 +612,7 @@
 }
 @media (min-width: 768px) {
   .heritage-story + .heritage-details {
-    padding-top: 40px;
+    padding-top: 48px;
   }
   body:has(.inline-edit-toolbar) .heritage-details-summary {
     top: 96px;
@@ -770,7 +770,7 @@
 }
 .heritage-gallery {
   --heritage-gallery-gap: 12px;
-  padding-block: clamp(24px, 2.4vw, 36px) 44px;
+  padding-block: clamp(24px, 2.4vw, 36px) 56px;
 }
 
 .heritage-gallery-mosaic,
@@ -1403,7 +1403,7 @@
   }
   .heritage-gallery {
     --heritage-gallery-gap: 8px;
-    padding-block-end: 28px;
+    padding-block-end: 36px;
   }
 
   .heritage-gallery .heritage-gallery-mosaic,

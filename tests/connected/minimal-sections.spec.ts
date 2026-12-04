@@ -53,11 +53,11 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     );
     await expect(page.locator("#gallery")).toHaveCSS(
       "padding-bottom",
-      width >= 768 ? "44px" : "28px",
+      width >= 768 ? "56px" : "36px",
     );
     await expect(page.locator(".heritage-story + #details")).toHaveCSS(
       "padding-top",
-      width >= 768 ? "40px" : "12px",
+      width >= 768 ? "48px" : "12px",
     );
     for (const selector of [
       ".heritage-details-specs",
