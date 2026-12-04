@@ -7,7 +7,7 @@
   --heritage-kicker-spacing: 1.7px;
   --heritage-background: #faf6f3;
   --heritage-paper: #f6f3e9;
-  --heritage-card: #fffefc;
+  --heritage-card: #f4efea;
   --heritage-ink: #304536;
   --heritage-muted: #727a66;
   --heritage-sage: #8b967a;
@@ -672,7 +672,7 @@
   padding: 7px 8px;
   border: 1px solid var(--heritage-line);
   border-radius: 8px;
-  background: var(--heritage-paper);
+  background: #faf5f1;
   color: var(--heritage-ink);
   box-shadow: 0 2px 6px #00000014;
   font: 600 clamp(12px, 1vw, 14px) / 1.35 var(--sans);

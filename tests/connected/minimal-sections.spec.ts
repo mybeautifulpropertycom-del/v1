@@ -51,9 +51,12 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     ]) {
       await expect(page.locator(selector)).toHaveCSS(
         "background-color",
-        "rgb(255, 254, 252)",
+        "rgb(244, 239, 234)",
       );
     }
+    await expect(
+      page.locator(".heritage-details-amenities li").first(),
+    ).toHaveCSS("background-color", "rgb(250, 245, 241)");
     const order = await story.evaluate((el) => {
       const text = el
         .querySelector(".heritage-story-copy")!
