@@ -27,6 +27,12 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     ),
   ).toHaveCount(0);
   const story = page.locator(".heritage-story");
+  await expect(
+    page.locator(
+      ".heritage-wordmark svg, .heritage-seal svg, .heritage-footer .footer-identity > svg",
+    ),
+  ).toHaveCount(0);
+  await expect(story.locator(".heritage-seal")).toBeVisible();
   await expect(page.locator(".heritage-story + #details")).toHaveCount(1);
   await expect(page.locator("#mortgage + #gallery + #contact")).toBeVisible();
   await expect(page.locator("#gallery .heritage-gallery-photo")).toHaveCount(3);

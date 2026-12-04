@@ -15,7 +15,6 @@ import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Asterisk,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -326,7 +325,6 @@ export function HeritageWebsite({
       <header className="heritage-nav heritage-pad">
         <a className="heritage-wordmark" href="#home">
           <span>{profile.agency || profile.name}</span>
-          <Asterisk size={21} strokeWidth={1} />
         </a>
         <nav aria-label="Navigarea proprietății">
           <PropertySectionLinks property={property} sample={sample} />
@@ -478,7 +476,6 @@ export function HeritageWebsite({
                 </div>
               )}
               <span className="heritage-seal">
-                <Asterisk size={18} strokeWidth={1} />
                 <strong>Următorul tău</strong>
                 <em>capitol</em>
               </span>
@@ -732,7 +729,6 @@ export function HeritageWebsite({
             <span>{profile.agency || profile.name}</span>
             <span className="footer-mobile-address">{property.location}</span>
           </span>
-          <Asterisk size={18} strokeWidth={1} />
         </a>
         <FooterBrand />
       </footer>

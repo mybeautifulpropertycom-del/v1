@@ -149,15 +149,11 @@
 .heritage-wordmark {
   display: flex;
   align-items: center;
-  gap: 16px;
   min-width: 0;
   max-width: 35%;
   font: 500 15px var(--serif);
   letter-spacing: 0.6px;
   overflow-wrap: anywhere;
-}
-.heritage-wordmark svg {
-  color: #889775;
 }
 .heritage-nav > nav {
   display: flex;
@@ -1211,10 +1207,6 @@
   .heritage-wordmark {
     max-width: 56%;
     font-size: 14px;
-    gap: 9px;
-  }
-  .heritage-wordmark svg {
-    width: 18px;
   }
   .heritage-nav-tour {
     padding-left: 17px;
