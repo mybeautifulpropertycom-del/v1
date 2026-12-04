@@ -131,13 +131,25 @@ export function parseDiscoveryFilters(
   };
 }
 
-export function discoveryTitle(
-  category: DiscoveryCategory,
-  city?: string | null,
-) {
-  const label =
-    category.kind === "toate" ? "Proprietăți" : listingKinds[category.kind];
-  const rooms = category.rooms === "8+" ? "8 sau mai multe" : category.rooms;
+const searchSubjects: Record<ListingKind, { title: string; question: string }> = {
+  toate: { title: "Proprietăți", question: "proprietăți" },
+  apartamente: { title: "Apartament", question: "un apartament" },
+  case: { title: "Casă sau vilă", question: "o casă sau o vilă" },
+  garsoniere: { title: "Garsonieră", question: "o garsonieră" },
+  "penthouse-uri": { title: "Penthouse", question: "un penthouse" },
+  terenuri: { title: "Teren", question: "un teren" },
+};
+
+function discoveryRoomLabel({ kind, rooms }: DiscoveryCategory) {
+  if (!rooms || kind === "garsoniere" || kind === "terenuri") return "";
+  // The existing search filter counts bedrooms. For apartments, include the living room.
+  if (kind === "apartamente" || kind === "penthouse-uri")
+    return rooms === "8+" ? "9 sau mai multe camere" : `${rooms + 1} camere`;
+  if (rooms === "8+") return "8 sau mai multe dormitoare";
+  return rooms === 1 ? "1 dormitor" : `${rooms} dormitoare`;
+}
+
+export function discoveryCopy(category: DiscoveryCategory, city?: string | null) {
   const cityLabel =
     city ??
     (category.city === "bucuresti" ? "București" : undefined) ??
@@ -147,12 +159,23 @@ export function discoveryTitle(
           .split("-")
           .map((word) => word[0].toUpperCase() + word.slice(1))
           .join(" ")));
-  return [
-    label,
-    rooms ? `cu ${rooms} ${rooms === 1 ? "cameră" : "camere"}` : "",
-    category.transaction === "sale" ? "de vânzare" : "de închiriat",
-    cityLabel ? `în ${cityLabel}` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const transaction =
+    category.transaction === "sale" ? "de vânzare" : "de închiriat";
+  const offer = cityLabel ? `${transaction} în ${cityLabel}` : transaction;
+  const rooms = discoveryRoomLabel(category);
+  const withRooms = rooms ? ` cu ${rooms}` : "";
+  const titleRooms =
+    rooms &&
+    category.rooms !== "8+" &&
+    (category.kind === "apartamente" || category.kind === "penthouse-uri")
+      ? ` ${rooms}`
+      : withRooms;
+  const subject = searchSubjects[category.kind];
+  const plural =
+    category.kind === "toate" ? subject.title : listingKinds[category.kind];
+  return {
+    title: `${plural}${withRooms} ${offer}`,
+    metaTitle: `${subject.title}${titleRooms} ${offer}`,
+    question: `Cauți ${subject.question}${withRooms} ${offer}?`,
+  };
 }

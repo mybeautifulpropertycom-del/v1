@@ -166,7 +166,7 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("Apartamente cu 2 camere de vânzare în București / Ilfov", {
+    page.getByText("Apartamente cu 3 camere de vânzare în București / Ilfov", {
       exact: true,
     }),
   ).toBeVisible();
@@ -230,6 +230,11 @@ test("canonical landing pages and the rent quiz show matching published listings
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain("Apartament în buget");
   await page.goto(category);
+  await expect(page).toHaveTitle("Apartament 3 camere de vânzare în București");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "Cauți un apartament cu 3 camere de vânzare în București? Vezi toate ofertele, compară prețurile și programează o vizionare.",
+  );
   await expect(
     page.getByRole("banner").getByRole("link", { name: "Publică anunțul" }),
   ).toBeVisible();
@@ -264,6 +269,9 @@ test("canonical landing pages and the rent quiz show matching published listings
     page.getByRole("heading", { name: "Casă de închiriat" }),
   ).toBeVisible();
   await expect(page.locator(".discovery-listing")).toHaveCount(1);
+  await expect(page).toHaveTitle(
+    "Casă sau vilă cu 3 dormitoare de închiriat în București / Ilfov",
+  );
   await page.goto("/cauta/de-vanzare/case/2-camere/cluj-napoca");
   await expect(
     page.getByRole("heading", { name: /Nu am găsit proprietăți/ }),

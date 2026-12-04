@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoWorkspace } from "../src/lib/demo";
+import { discoveryCopy } from "../src/lib/property-discovery";
 import {
   homeMetadata,
   homeJsonLd,
@@ -29,6 +30,28 @@ test("home metadata uses the requested copy and one canonical origin", () => {
     "https://urmatoarea-proprietate.ro/",
   );
   assert.equal(meta.openGraph?.description, HOME_DESCRIPTION);
+});
+
+test("search metadata uses the listing category and the count shown to buyers", () => {
+  const apartment = { kind: "apartamente", transaction: "sale" } as const;
+  assert.deepEqual(discoveryCopy({ ...apartment, rooms: 1, city: "bucuresti" }), {
+    title: "Apartamente cu 2 camere de vânzare în București",
+    metaTitle: "Apartament 2 camere de vânzare în București",
+    question: "Cauți un apartament cu 2 camere de vânzare în București?",
+  });
+  assert.equal(
+    discoveryCopy({
+      kind: "case",
+      transaction: "rent",
+      rooms: 4,
+      city: "bucuresti",
+    }).metaTitle,
+    "Casă sau vilă cu 4 dormitoare de închiriat în București",
+  );
+  assert.equal(
+    discoveryCopy({ ...apartment, rooms: 1 }).metaTitle,
+    "Apartament 2 camere de vânzare",
+  );
 });
 
 test("sale metadata uses the saved type, city and address", () => {
@@ -64,7 +87,7 @@ test("sale metadata uses the saved type, city and address", () => {
   );
 });
 
-test("rental metadata uses a confirmed neighborhood and the saved street", () => {
+test("rental metadata includes the rooms, confirmed neighborhood and saved street", () => {
   const property = {
     ...demoWorkspace().properties[1],
     transaction: "rent" as const,
@@ -74,28 +97,29 @@ test("rental metadata uses a confirmed neighborhood and the saved street", () =>
   const meta = propertyMetadata(property);
   assert.deepEqual(meta.title, {
     absolute:
-      "Apartament de închiriat la Unirii | Strada Unirii număr 15 București",
+      "Apartament 3 camere de închiriat la Unirii | Strada Unirii număr 15 București",
   });
   assert.equal(
     meta.description,
-    "Cauți un apartament de închiriat în zona Unirii, București? Vezi această proprietate deosebită și programează o vizionare.",
+    "Cauți un apartament cu 3 camere de închiriat în zona Unirii, București? Vezi această proprietate deosebită și programează o vizionare.",
   );
 });
 
-test("legacy metadata reads the locality after a postal code without treating the street as the neighborhood", () => {
+test("sale metadata counts the living room and reads the locality after a postal code", () => {
   const property = {
     ...demoWorkspace().properties[1],
+    bedrooms: 1,
     location: "Bulevardul Unirii 15, 040102 București, România",
     city: null,
   };
   const meta = propertyMetadata(property);
   assert.deepEqual(meta.title, {
     absolute:
-      "Apartament de vânzare în București | Bulevardul Unirii 15, 040102 București",
+      "Apartament 2 camere de vânzare în București | Bulevardul Unirii 15, 040102 București",
   });
   assert.match(
     meta.description!,
-    /^Cauți un apartament de vânzare în București\?/,
+    /^Cauți un apartament cu 2 camere de vânzare în București\?/,
   );
   assert.deepEqual(
     propertyMetadata({
@@ -104,7 +128,7 @@ test("legacy metadata reads the locality after a postal code without treating th
     }).title,
     {
       absolute:
-        "Apartament de vânzare în București | Strada Unirii număr 15 București",
+        "Apartament 2 camere de vânzare în București | Strada Unirii număr 15 București",
     },
   );
   assert.deepEqual(
@@ -114,12 +138,19 @@ test("legacy metadata reads the locality after a postal code without treating th
     }).title,
     {
       absolute:
-        "Apartament de vânzare în Domnești | Strada Șesului 12, Domnești, Județul Ilfov",
+        "Apartament 2 camere de vânzare în Domnești | Strada Șesului 12, Domnești, Județul Ilfov",
     },
   );
   assert.deepEqual(
     propertyMetadata({ ...property, location: "Strada Lalelelor 7" }).title,
-    { absolute: "Apartament de vânzare | Strada Lalelelor 7" },
+    { absolute: "Apartament 2 camere de vânzare | Strada Lalelelor 7" },
+  );
+  assert.deepEqual(
+    propertyMetadata({ ...property, bedrooms: 0 }).title,
+    {
+      absolute:
+        "Apartament de vânzare în București | Bulevardul Unirii 15, 040102 București",
+    },
   );
 });
 
@@ -134,7 +165,7 @@ test("a long address falls back to a factual description that fits the snippet",
   const meta = propertyMetadata(apartment);
   assert.match(
     meta.description!,
-    /^Cauți un apartament de închiriat în Cluj-Napoca\?/,
+    /^Cauți un apartament cu 3 camere de închiriat în Cluj-Napoca\?/,
   );
   assert.match(meta.description!, /de 135 m²/);
   assert.ok(meta.description!.length <= 160);
@@ -172,7 +203,7 @@ test("the listing uses its saved type and the correct article", () => {
   for (const [type, wording] of [
     ["Studio", "o garsonieră"],
     ["House", "o casă"],
-    ["Penthouse", "un penthouse"],
+    ["Penthouse", "un penthouse cu 5 camere"],
     ["Land", "un teren"],
   ] as const) {
     assert.ok(

@@ -224,6 +224,12 @@ export function propertyMetadata(
     searchWords(property.title).includes(" vila ")
       ? "Vilă"
       : propertyTypeLabel(property.type);
+  const rooms =
+    (property.type === "Condo" || property.type === "Penthouse") &&
+    Number.isInteger(property.bedrooms) &&
+    property.bedrooms > 0
+      ? `${property.bedrooms + 1} camere`
+      : "";
   const transaction =
     property.transaction === "rent" ? "de închiriat" : "de vânzare";
   const { city, zone, neighborhood, address, street } =
@@ -231,7 +237,7 @@ export function propertyMetadata(
   const titleArea = zone || city;
   const titlePreposition =
     neighborhood && searchWords(neighborhood) === " unirii " ? "la" : "în";
-  const searchTitle = `${type} ${transaction}${titleArea ? ` ${titlePreposition} ${titleArea}` : ""}`;
+  const searchTitle = `${type}${rooms ? ` ${rooms}` : ""} ${transaction}${titleArea ? ` ${titlePreposition} ${titleArea}` : ""}`;
   const title =
     address && searchWords(address) !== searchWords(titleArea)
       ? `${searchTitle} | ${limitText(address, 96)}`
@@ -244,7 +250,7 @@ export function propertyMetadata(
   ]
     .filter(Boolean)
     .join(", ");
-  const question = `Cauți ${article} ${type.toLocaleLowerCase("ro-RO")} ${transaction}${descriptionArea ? ` în ${limitText(descriptionArea, 58)}` : ""}?`;
+  const question = `Cauți ${article} ${type.toLocaleLowerCase("ro-RO")}${rooms ? ` cu ${rooms}` : ""} ${transaction}${descriptionArea ? ` în ${limitText(descriptionArea, 58)}` : ""}?`;
   const promotion = "Vezi această proprietate deosebită";
   const invitation = "și programează o vizionare.";
   const aboutStreet =

@@ -20,8 +20,8 @@ import {
 import { formatPrice, publicPath } from "@/lib/model";
 import {
   DISCOVERY_PAGE_SIZE,
+  discoveryCopy,
   discoveryPath,
-  discoveryTitle,
   listingKinds,
   parseDiscoveryCategory,
   parseDiscoveryFilters,
@@ -63,19 +63,23 @@ async function search(props: PageProps) {
     Math.max(1, Math.ceil(result.total / DISCOVERY_PAGE_SIZE)),
   );
   if (filters.page > resultPages) notFound();
-  const title = discoveryTitle(category, result.city);
-  return { category, filters, result, resultPages, title };
+  const copy = discoveryCopy(category, result.city);
+  return { category, filters, result, resultPages, copy };
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
-  const { category, filters, result, title } = await search(props);
+  const { category, filters, result, copy } = await search(props);
   const pageLabel = filters.page > 1 ? ` · Pagina ${filters.page}` : "";
   const canonical = discoveryPath(category, {
     page: filters.currency ? 1 : filters.page,
   });
+  const offers =
+    filters.page > 1 ? `ofertele de pe pagina ${filters.page}` : "toate ofertele";
   return {
-    title: `${title}${pageLabel}`,
-    description: `${title}${pageLabel}. Compară prețurile și vezi fotografiile, detaliile și opțiunile de vizionare din prezentările publicate.`,
+    title: { absolute: `${copy.metaTitle}${pageLabel}` },
+    description: result.total
+      ? `${copy.question} Vezi ${offers}, compară prețurile și programează o vizionare.`
+      : `${copy.question} Momentan nu avem oferte pentru această căutare.`,
     alternates: { canonical: siteUrl(canonical) },
     robots:
       result.total && !filters.currency
@@ -154,7 +158,8 @@ function ListingCard({ listing }: { listing: DiscoveryListing }) {
 }
 
 export default async function ResultsPage(props: PageProps) {
-  const { category, filters, result, resultPages, title } = await search(props);
+  const { category, filters, result, resultPages, copy } = await search(props);
+  const { title } = copy;
   const { items, total } = result;
   const count =
     total === 1
