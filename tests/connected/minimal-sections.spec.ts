@@ -61,13 +61,16 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     expect(order).toBe(true);
     const photograph = story.locator(".heritage-album-photo");
     await expect(photograph).toHaveCSS("transform", "none");
-    await expect(photograph).toHaveCSS(
-      "padding-bottom",
-      width >= 768 ? "24px" : "19px",
+    await expect(photograph).toHaveCSS("padding", "0px");
+    await expect(photograph).toHaveCSS("box-shadow", "none");
+    await expect(photograph.locator("figcaption")).toHaveCount(0);
+    await expect(photograph.getByRole("button")).toHaveCSS(
+      "border-radius",
+      "14px",
     );
-    await expect(photograph.locator("figcaption")).toHaveCSS(
-      "padding-top",
-      "10px",
+    await expect(photograph.getByRole("button")).toHaveCSS(
+      "overflow",
+      "hidden",
     );
     expect(
       await page.evaluate(

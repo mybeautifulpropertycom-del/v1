@@ -477,7 +477,6 @@ export function HeritageWebsite({
                   Adaugă o fotografie care să spună povestea.
                 </div>
               )}
-              <figcaption>{property.title}</figcaption>
               <span className="heritage-seal">
                 <Asterisk size={18} strokeWidth={1} />
                 <strong>Următorul tău</strong>
