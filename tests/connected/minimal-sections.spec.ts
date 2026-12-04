@@ -44,6 +44,16 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
       "padding-top",
       width >= 768 ? "40px" : "12px",
     );
+    for (const selector of [
+      ".heritage-details-specs",
+      ".heritage-details-amenities",
+      ".heritage-inquiry",
+    ]) {
+      await expect(page.locator(selector)).toHaveCSS(
+        "background-color",
+        "rgb(255, 254, 252)",
+      );
+    }
     const order = await story.evaluate((el) => {
       const text = el
         .querySelector(".heritage-story-copy")!
