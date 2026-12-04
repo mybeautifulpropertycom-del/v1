@@ -32,6 +32,7 @@ import { EditableText } from "./website-editable-text";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { ViewingDialog } from "./viewing-dialog";
 import { HeritageContactForm } from "./heritage-contact-form";
+import { usePhotoSwipe } from "./use-photo-swipe";
 
 function HeritagePhotoGallery({
   photographs,
@@ -125,15 +126,6 @@ function HeritageDetailsGallery({
   const index = Math.min(selected, count - 1);
   const photograph = photographs[index];
 
-  if (!photograph)
-    return (
-      <div className="heritage-details-media" id="details-gallery">
-        <div className="heritage-image-empty">
-          Fotografiile proprietății vor apărea aici.
-        </div>
-      </div>
-    );
-
   const select = (next: number) => {
     setSelected(next);
     const rail = thumbnails.current;
@@ -147,6 +139,18 @@ function HeritageDetailsGallery({
       ),
     );
   };
+  const navigate = (direction: 1 | -1) =>
+    select((index + direction + count) % count);
+  const swipe = usePhotoSwipe(count, navigate);
+
+  if (!photograph)
+    return (
+      <div className="heritage-details-media" id="details-gallery">
+        <div className="heritage-image-empty">
+          Fotografiile proprietății vor apărea aici.
+        </div>
+      </div>
+    );
 
   return (
     <div
@@ -162,6 +166,7 @@ function HeritageDetailsGallery({
           aria-label="Deschide galeria foto a proprietății"
           aria-haspopup="dialog"
           onClick={() => onOpen(photograph.index)}
+          {...swipe}
         >
           <PropertyImage
             src={photograph.src}
@@ -179,7 +184,7 @@ function HeritageDetailsGallery({
               type="button"
               className="heritage-details-photo-control heritage-details-previous"
               aria-label="Fotografia anterioară"
-              onClick={() => select((index - 1 + count) % count)}
+              onClick={() => navigate(-1)}
             >
               <ChevronLeft size={20} aria-hidden="true" />
             </button>
@@ -187,7 +192,7 @@ function HeritageDetailsGallery({
               type="button"
               className="heritage-details-photo-control heritage-details-next"
               aria-label="Fotografia următoare"
-              onClick={() => select((index + 1) % count)}
+              onClick={() => navigate(1)}
             >
               <ChevronRight size={20} aria-hidden="true" />
             </button>

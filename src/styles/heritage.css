@@ -1332,6 +1332,9 @@
   .heritage-details-media {
     grid-area: media;
   }
+  .heritage-details-image {
+    touch-action: pan-y pinch-zoom;
+  }
   .heritage-details-price {
     grid-area: price;
   }

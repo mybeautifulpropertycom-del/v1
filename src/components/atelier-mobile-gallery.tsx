@@ -1,8 +1,9 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { PropertyImage } from "./property-image";
+import { usePhotoSwipe } from "./use-photo-swipe";
 
 export function AtelierMobileGallery({
   images,
@@ -18,8 +19,6 @@ export function AtelierMobileGallery({
   onOpen: (index: number) => void;
 }) {
   const [selected, setSelected] = useState(initial);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const suppressClick = useRef(false);
   const count = images.length;
   const index = Math.min(selected, count - 1);
   const navigate = (direction: number) => {
@@ -27,6 +26,7 @@ export function AtelierMobileGallery({
       (current) => (Math.min(current, count - 1) + direction + count) % count,
     );
   };
+  const swipe = usePhotoSwipe(count, navigate);
 
   return (
     <div
@@ -39,42 +39,8 @@ export function AtelierMobileGallery({
         className="atelier-mobile-gallery-stage"
         aria-label={`Mărește fotografia proprietății ${index + 1}`}
         aria-haspopup="dialog"
-        onPointerDown={() => {
-          suppressClick.current = false;
-        }}
-        onClick={(event) => {
-          if (!suppressClick.current || event.detail === 0) onOpen(index);
-        }}
-        onTouchStart={(event) => {
-          const touch = event.touches[0];
-          touchStart.current =
-            event.touches.length === 1
-              ? { x: touch.clientX, y: touch.clientY }
-              : null;
-        }}
-        onTouchEnd={(event) => {
-          const start = touchStart.current;
-          touchStart.current = null;
-          if (!start || event.touches.length) {
-            suppressClick.current = true;
-            return;
-          }
-          const touch = event.changedTouches[0];
-          const x = touch.clientX - start.x;
-          const y = touch.clientY - start.y;
-          suppressClick.current = Math.max(Math.abs(x), Math.abs(y)) >= 12;
-          if (
-            count > 1 &&
-            Math.abs(x) >= 40 &&
-            Math.abs(x) > Math.abs(y) * 1.2
-          ) {
-            navigate(x < 0 ? 1 : -1);
-          }
-        }}
-        onTouchCancel={() => {
-          touchStart.current = null;
-          suppressClick.current = true;
-        }}
+        onClick={() => onOpen(index)}
+        {...swipe}
       >
         <PropertyImage
           src={images[index]}
