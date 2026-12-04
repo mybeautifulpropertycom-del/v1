@@ -75,6 +75,24 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
       "background-color",
       "rgb(250, 245, 241)",
     );
+    const [detailsGap, amenitiesGap] = await page
+      .locator("#details")
+      .evaluate((section) => {
+        const titleGap = (title: string, content: string) =>
+          section.querySelector(content)!.getBoundingClientRect().top -
+          section.querySelector(title)!.getBoundingClientRect().bottom;
+        return [
+          titleGap(
+            ".heritage-details-specs h3",
+            ".heritage-property-details dt",
+          ),
+          titleGap(
+            ".heritage-details-amenities h3",
+            ".heritage-details-amenities li",
+          ),
+        ];
+      });
+    expect(amenitiesGap).toBeCloseTo(detailsGap, 1);
     const order = await story.evaluate((el) => {
       const text = el
         .querySelector(".heritage-story-copy")!
