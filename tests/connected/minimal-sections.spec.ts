@@ -42,7 +42,7 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     );
     await expect(page.locator(".heritage-story + #details")).toHaveCSS(
       "padding-top",
-      width >= 768 ? "24px" : "12px",
+      width >= 768 ? "40px" : "12px",
     );
     const order = await story.evaluate((el) => {
       const text = el
