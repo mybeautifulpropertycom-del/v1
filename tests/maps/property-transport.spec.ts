@@ -10,6 +10,10 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     const section = page.locator(".property-neighbourhood");
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator(".neighbourhood-card")).toHaveCount(2);
+    await expect(section.locator(".neighbourhood-place-pin")).toHaveText([
+      "1",
+      "2",
+    ]);
     expect(await page.evaluate(() => window.__mapsTest.searches)).toHaveLength(
       1,
     );
@@ -24,6 +28,28 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       "Stația de tramvai Test",
       "Stația de metrou Test",
     ]);
+    const masks = new Set<string>();
+    for (const mode of ["bus", "tram", "metro"]) {
+      const marker = section.locator(
+        `.neighbourhood-place-pin[data-transport-icon="${mode}"]`,
+      );
+      const badge = section.locator(
+        `.neighbourhood-place-number[data-transport-icon="${mode}"]`,
+      );
+      await expect(marker).toBeVisible();
+      await expect(badge).toBeVisible();
+      const mask = await marker.evaluate(
+        (node) => getComputedStyle(node, "::before").maskImage,
+      );
+      expect(mask).toContain("data:image/svg+xml");
+      expect(
+        await badge.evaluate(
+          (node) => getComputedStyle(node, "::before").maskImage,
+        ),
+      ).toBe(mask);
+      masks.add(mask);
+    }
+    expect(masks.size).toBe(3);
     await expect(
       section.getByText("Stație îndepărtată", { exact: true }),
     ).toHaveCount(0);

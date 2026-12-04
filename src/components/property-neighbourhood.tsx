@@ -43,6 +43,18 @@ function isHospitalResult(place: google.maps.places.Place) {
   );
 }
 
+function stationIconMode(
+  mode: NearbyTransportMode,
+  types?: readonly string[] | null,
+) {
+  if (mode.id !== "all") return mode.id;
+  return nearbyTransportModes.find(
+    (candidate) =>
+      candidate.id !== "all" &&
+      candidate.types.some((type) => types?.includes(type)),
+  )?.id;
+}
+
 export function hasPropertyNeighbourhood(
   property: MappedProperty,
   sample = false,
@@ -428,7 +440,11 @@ function Neighbourhood({
       nearby.forEach((place, index) => {
         const label = document.createElement("div");
         label.className = "neighbourhood-place-pin";
-        label.textContent = String(index + 1);
+        const iconMode = transit
+          ? stationIconMode(mode, place.types)
+          : undefined;
+        if (iconMode) label.dataset.transportIcon = iconMode;
+        else label.textContent = String(index + 1);
         const marker = new AdvancedMarkerElement({
           map: map.current,
           position: place.location,
@@ -568,72 +584,81 @@ function Neighbourhood({
               </div>
             )}
             <div className="neighbourhood-cards">
-              {places.map((place, index) => (
-                <article
-                  key={`${category.id}:${place.id}`}
-                  className={`neighbourhood-card${selected === place.id ? " is-selected" : ""}`}
-                >
-                  <div className="neighbourhood-card-copy">
-                    <button
-                      type="button"
-                      onClick={() => focusPlace(place)}
-                      aria-pressed={selected === place.id}
-                    >
-                      <span className="neighbourhood-place-number">
-                        {index + 1}
-                      </span>
-                      <span>{place.displayName || "Loc din apropiere"}</span>
-                    </button>
-                    {isTransport && (
-                      <small className="neighbourhood-transport-type">
-                        {transportTypeLabel(place.types)}
-                      </small>
-                    )}
-                    <p>
-                      {isTransport
-                        ? formatNearbyDistance(
-                            distanceKilometers(
-                              centre.current!,
-                              place.location!.toJSON(),
-                            ),
-                          )
-                        : `${distanceKilometers(centre.current!, place.location!.toJSON()).toLocaleString("ro-RO", { maximumFractionDigits: 1 })} km`}{" "}
-                      distanță
-                    </p>
-                    {isTransport && (
-                      <a
-                        className="neighbourhood-directions"
-                        href={walkingDirectionsLink(
-                          centre.current!,
-                          place.location!.toJSON(),
-                          homePlaceId.current,
-                          place.id,
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Traseu pe jos către ${place.displayName || "stație"}`}
+              {places.map((place, index) => {
+                const iconMode = isTransport
+                  ? stationIconMode(transportMode, place.types)
+                  : undefined;
+                return (
+                  <article
+                    key={`${category.id}:${place.id}`}
+                    className={`neighbourhood-card${selected === place.id ? " is-selected" : ""}`}
+                  >
+                    <div className="neighbourhood-card-copy">
+                      <button
+                        type="button"
+                        onClick={() => focusPlace(place)}
+                        aria-pressed={selected === place.id}
                       >
-                        Traseu pe jos
-                      </a>
-                    )}
-                    {place.attributions?.map((attribution, i) => (
-                      <small key={i}>
-                        {safeExternalUrl(attribution.providerURI) ? (
-                          <a
-                            href={safeExternalUrl(attribution.providerURI)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {attribution.provider}
-                          </a>
-                        ) : (
-                          attribution.provider
-                        )}
-                      </small>
-                    ))}
-                  </div>
-                </article>
-              ))}
+                        <span
+                          className="neighbourhood-place-number"
+                          data-transport-icon={iconMode}
+                          aria-hidden={iconMode ? true : undefined}
+                        >
+                          {iconMode ? null : index + 1}
+                        </span>
+                        <span>{place.displayName || "Loc din apropiere"}</span>
+                      </button>
+                      {isTransport && (
+                        <small className="neighbourhood-transport-type">
+                          {transportTypeLabel(place.types)}
+                        </small>
+                      )}
+                      <p>
+                        {isTransport
+                          ? formatNearbyDistance(
+                              distanceKilometers(
+                                centre.current!,
+                                place.location!.toJSON(),
+                              ),
+                            )
+                          : `${distanceKilometers(centre.current!, place.location!.toJSON()).toLocaleString("ro-RO", { maximumFractionDigits: 1 })} km`}{" "}
+                        distanță
+                      </p>
+                      {isTransport && (
+                        <a
+                          className="neighbourhood-directions"
+                          href={walkingDirectionsLink(
+                            centre.current!,
+                            place.location!.toJSON(),
+                            homePlaceId.current,
+                            place.id,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Traseu pe jos către ${place.displayName || "stație"}`}
+                        >
+                          Traseu pe jos
+                        </a>
+                      )}
+                      {place.attributions?.map((attribution, i) => (
+                        <small key={i}>
+                          {safeExternalUrl(attribution.providerURI) ? (
+                            <a
+                              href={safeExternalUrl(attribution.providerURI)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {attribution.provider}
+                            </a>
+                          ) : (
+                            attribution.provider
+                          )}
+                        </small>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
           {ready && (
