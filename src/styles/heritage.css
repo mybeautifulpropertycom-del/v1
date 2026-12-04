@@ -660,7 +660,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
-  padding: var(--heritage-detail-row-padding) 0 0;
+  padding: calc(var(--heritage-detail-row-padding) / 2) 0 0;
   margin: 0;
 }
 .heritage-details-amenities li {

@@ -92,7 +92,8 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
           ),
         ];
       });
-    expect(amenitiesGap).toBeCloseTo(detailsGap, 1);
+    expect(detailsGap).toBeCloseTo(width >= 768 ? 19 : 17, 1);
+    expect(amenitiesGap).toBeCloseTo(width >= 768 ? 14.5 : 13.5, 1);
     const order = await story.evaluate((el) => {
       const text = el
         .querySelector(".heritage-story-copy")!
