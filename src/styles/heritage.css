@@ -5,6 +5,7 @@
   --heritage-section-heading-size: calc(clamp(26px, 2.8vw, 42px) - 4px);
   --heritage-kicker-font: 500 9px/1.7 var(--sans);
   --heritage-kicker-spacing: 1.7px;
+  --heritage-background: #faf6f3;
   --heritage-paper: #f6f3e9;
   --heritage-ink: #304536;
   --heritage-muted: #727a66;
@@ -16,7 +17,7 @@
   --estate-muted: var(--heritage-muted);
   --estate-sage: #7f8d6b;
   --estate-line: var(--heritage-line);
-  background: var(--heritage-paper);
+  background: var(--heritage-background);
   color: var(--heritage-ink);
   font-family: var(--sans);
 }
@@ -37,6 +38,7 @@
 }
 .heritage-website :is(.property-neighbourhood, .property-mortgage) {
   padding-inline: var(--heritage-content-gutter);
+  background-color: var(--heritage-background);
 }
 .heritage-website .property-neighbourhood {
   --heritage-neighbourhood-spacing: clamp(38px, 4.8vw, 72px);
@@ -186,7 +188,7 @@
   font-size: 10px;
 }
 .heritage-hero-stage {
-  background: var(--heritage-paper);
+  background: var(--heritage-background);
 }
 .heritage-hero {
   min-height: clamp(500px, 76svh, 860px);
@@ -474,7 +476,7 @@
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
   align-items: start;
   gap: 16px clamp(16px, 2vw, 28px);
-  background: var(--heritage-paper);
+  background: var(--heritage-background);
   color: var(--heritage-ink);
 }
 .heritage-details.heritage-section {
