@@ -35,6 +35,7 @@ type MapsTestState = {
   delay: number;
   failSearch: boolean;
   emptyTransport: boolean;
+  hasParks: boolean;
   hospitalCount: number;
   hospitalsByName: boolean;
 };
@@ -67,6 +68,7 @@ export async function mockGoogleMaps(page: Page) {
       delay: 0,
       failSearch: false,
       emptyTransport: false,
+      hasParks: false,
       hospitalCount: 2,
       hospitalsByName: false,
     });
@@ -266,7 +268,19 @@ export async function mockGoogleMaps(page: Page) {
             ),
           };
         }
-        if (request.includedTypes.includes("park")) return { places: [] };
+        if (request.includedTypes.includes("park")) {
+          return {
+            places: state.hasParks
+              ? [
+                  {
+                    id: "ChIJ-park",
+                    displayName: "Parcul Test",
+                    location: point(44.43, 26.1),
+                  },
+                ]
+              : [],
+          };
+        }
         const hospital = {
           id: "ChIJ-hospital-near",
           displayName: "Spitalul Municipal Test",

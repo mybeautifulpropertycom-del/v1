@@ -200,7 +200,7 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       .getByRole("button", { name: "Restaurante", exact: true })
       .click();
     await expect(
-      section.getByRole("button", { name: "1 Nearby Restaurant" }),
+      section.getByRole("button", { name: "Nearby Restaurant", exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => window.__mapsTest.searches[1].includedTypes),
@@ -290,6 +290,50 @@ for (const template of ["editorial", "minimal", "panorama"]) {
   });
 }
 
+test("the neighbourhood uses matching and distinct icons for each nearby category", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/map-test-editorial");
+  await page.evaluate(() => {
+    window.__mapsTest.hasParks = true;
+  });
+  const section = page.locator(".property-neighbourhood");
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator(".neighbourhood-card")).toHaveCount(2);
+  const masks = new Set<string>();
+  for (const [label, category] of [
+    ["Școli", "schools"],
+    ["Grădinițe", "childcare"],
+    ["Restaurante", "restaurants"],
+    ["Parcuri", "parks"],
+    ["Cumpărături", "shopping"],
+    ["Cultură", "culture"],
+    ["Medical", "medical"],
+  ]) {
+    await section.getByRole("button", { name: label, exact: true }).click();
+    const marker = section
+      .locator(`.neighbourhood-place-pin[data-place-icon="${category}"]`)
+      .first();
+    const badge = section
+      .locator(`.neighbourhood-place-badge[data-place-icon="${category}"]`)
+      .first();
+    await expect(marker).toBeVisible();
+    await expect(badge).toBeVisible();
+    const mask = await marker.evaluate(
+      (node) => getComputedStyle(node, "::before").maskImage,
+    );
+    expect(mask).toContain("data:image/svg+xml");
+    expect(
+      await badge.evaluate(
+        (node) => getComputedStyle(node, "::before").maskImage,
+      ),
+    ).toBe(mask);
+    masks.add(mask);
+  }
+  expect(masks.size).toBe(7);
+});
+
 for (const hospitalCount of [0, 6]) {
   test(`Medical uses other places only when needed with ${hospitalCount} nearby hospitals`, async ({
     page,
@@ -345,7 +389,9 @@ test("Medical prioritizes a hospital missing from the type-filtered Google searc
       /Cabinet Medical Test/,
     ],
   );
-  await expect(section.getByTitle("Spitalul Clinic Test")).toHaveText("1");
+  const firstMarker = section.locator(".neighbourhood-place-pin").first();
+  await expect(firstMarker).toHaveAttribute("title", "Spitalul Clinic Test");
+  await expect(firstMarker).toHaveAttribute("data-place-icon", "medical");
   const [lookup] = await page.evaluate(() => window.__mapsTest.textSearches);
   expect(lookup).toMatchObject({
     textQuery: "spital",

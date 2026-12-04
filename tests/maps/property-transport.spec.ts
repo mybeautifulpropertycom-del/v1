@@ -10,10 +10,9 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     const section = page.locator(".property-neighbourhood");
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator(".neighbourhood-card")).toHaveCount(2);
-    await expect(section.locator(".neighbourhood-place-pin")).toHaveText([
-      "1",
-      "2",
-    ]);
+    await expect(
+      section.locator('.neighbourhood-place-pin[data-place-icon="schools"]'),
+    ).toHaveCount(2);
     expect(await page.evaluate(() => window.__mapsTest.searches)).toHaveLength(
       1,
     );
@@ -31,10 +30,10 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     const masks = new Set<string>();
     for (const mode of ["bus", "tram", "metro"]) {
       const marker = section.locator(
-        `.neighbourhood-place-pin[data-transport-icon="${mode}"]`,
+        `.neighbourhood-place-pin[data-place-icon="${mode}"]`,
       );
       const badge = section.locator(
-        `.neighbourhood-place-number[data-transport-icon="${mode}"]`,
+        `.neighbourhood-place-badge[data-place-icon="${mode}"]`,
       );
       await expect(marker).toBeVisible();
       await expect(badge).toBeVisible();

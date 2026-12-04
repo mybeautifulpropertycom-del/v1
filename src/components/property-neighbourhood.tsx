@@ -43,10 +43,12 @@ function isHospitalResult(place: google.maps.places.Place) {
   );
 }
 
-function stationIconMode(
+function nearbyPlaceIcon(
+  category: NearbyCategory["id"],
   mode: NearbyTransportMode,
   types?: readonly string[] | null,
 ) {
+  if (category !== "transport") return category;
   if (mode.id !== "all") return mode.id;
   return nearbyTransportModes.find(
     (candidate) =>
@@ -440,10 +442,8 @@ function Neighbourhood({
       nearby.forEach((place, index) => {
         const label = document.createElement("div");
         label.className = "neighbourhood-place-pin";
-        const iconMode = transit
-          ? stationIconMode(mode, place.types)
-          : undefined;
-        if (iconMode) label.dataset.transportIcon = iconMode;
+        const icon = nearbyPlaceIcon(next.id, mode, place.types);
+        if (icon) label.dataset.placeIcon = icon;
         else label.textContent = String(index + 1);
         const marker = new AdvancedMarkerElement({
           map: map.current,
@@ -585,9 +585,11 @@ function Neighbourhood({
             )}
             <div className="neighbourhood-cards">
               {places.map((place, index) => {
-                const iconMode = isTransport
-                  ? stationIconMode(transportMode, place.types)
-                  : undefined;
+                const icon = nearbyPlaceIcon(
+                  category.id,
+                  transportMode,
+                  place.types,
+                );
                 return (
                   <article
                     key={`${category.id}:${place.id}`}
@@ -600,11 +602,11 @@ function Neighbourhood({
                         aria-pressed={selected === place.id}
                       >
                         <span
-                          className="neighbourhood-place-number"
-                          data-transport-icon={iconMode}
-                          aria-hidden={iconMode ? true : undefined}
+                          className="neighbourhood-place-badge"
+                          data-place-icon={icon}
+                          aria-hidden={icon ? true : undefined}
                         >
-                          {iconMode ? null : index + 1}
+                          {icon ? null : index + 1}
                         </span>
                         <span>{place.displayName || "Loc din apropiere"}</span>
                       </button>
