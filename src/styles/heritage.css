@@ -611,6 +611,9 @@
   overflow-wrap: anywhere;
 }
 @media (min-width: 768px) {
+  .heritage-story {
+    padding-top: clamp(57px, calc(7.5vw - 8px), 102px);
+  }
   .heritage-story + .heritage-details {
     padding-top: 48px;
   }
@@ -1407,7 +1410,7 @@
   }
   .heritage-gallery {
     --heritage-gallery-gap: 8px;
-    padding-block-end: 36px;
+    padding-block-end: 44px;
   }
 
   .heritage-gallery .heritage-gallery-mosaic,

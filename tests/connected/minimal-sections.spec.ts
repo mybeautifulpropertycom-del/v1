@@ -40,20 +40,21 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
     story.getByText("O perspectivă nouă", { exact: true }),
   ).toBeVisible();
   await expect(page.locator("#contact form")).toBeVisible();
-  for (const [width, heroTitleSize] of [
-    [1440, "52px"],
-    [1024, "37.376px"],
-    [390, "30.03px"],
-    [320, "28px"],
+  for (const [width, heroTitleSize, storyTopPadding] of [
+    [1440, "52px", "100px"],
+    [1024, "37.376px", "68.8px"],
+    [390, "30.03px", "60px"],
+    [320, "28px", "60px"],
   ] as const) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.locator(".heritage-hero h1")).toHaveCSS(
       "font-size",
       heroTitleSize,
     );
+    await expect(story).toHaveCSS("padding-top", storyTopPadding);
     await expect(page.locator("#gallery")).toHaveCSS(
       "padding-bottom",
-      width >= 768 ? "56px" : "36px",
+      width >= 768 ? "56px" : "44px",
     );
     await expect(page.locator(".heritage-story + #details")).toHaveCSS(
       "padding-top",
