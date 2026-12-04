@@ -550,45 +550,6 @@ export function EditorialWebsite({
             {viewingButton("Descoperă proprietatea la o vizionare")}
           </div>
         </section>
-        <section
-          className="estate-gallery estate-pad estate-space"
-          id="gallery"
-        >
-          <div className="estate-section-heading">
-            <div>
-              <h2 className="presentation-section-heading">
-                {presentationCopy.gallery.title}
-                <br />
-                <em>{presentationCopy.gallery.accent}</em>
-              </h2>
-            </div>
-            <p>Descoperă fotografiile acestei locuințe.</p>
-          </div>
-          <div className="estate-gallery-grid">
-            {property.images.map((image, index) => (
-              <button
-                key={`${image}-${index}`}
-                type="button"
-                aria-label={`Mărește fotografia proprietății ${index + 1}`}
-                onClick={() => setLightbox(index)}
-              >
-                <PropertyImage
-                  src={image}
-                  alt={`${property.title} — fotografia ${index + 1}`}
-                  loading="lazy"
-                />
-                <span>
-                  <Expand size={17} />
-                </span>
-              </button>
-            ))}
-          </div>
-          {!property.images.length && (
-            <p className="estate-gallery-empty">
-              Fotografiile proprietății vor apărea aici.
-            </p>
-          )}
-        </section>
         {showFilm && (
           <section
             className="estate-film estate-pad"
@@ -661,6 +622,45 @@ export function EditorialWebsite({
         )}
         <PropertyNeighbourhood property={property} sample={sample} />
         <PropertyMortgage property={property} />
+        <section
+          className="estate-gallery estate-pad estate-space"
+          id="gallery"
+        >
+          <div className="estate-section-heading">
+            <div>
+              <h2 className="presentation-section-heading">
+                {presentationCopy.gallery.title}
+                <br />
+                <em>{presentationCopy.gallery.accent}</em>
+              </h2>
+            </div>
+            <p>Descoperă fotografiile acestei locuințe.</p>
+          </div>
+          <div className="estate-gallery-grid">
+            {property.images.map((image, index) => (
+              <button
+                key={`${image}-${index}`}
+                type="button"
+                aria-label={`Mărește fotografia proprietății ${index + 1}`}
+                onClick={() => setLightbox(index)}
+              >
+                <PropertyImage
+                  src={image}
+                  alt={`${property.title} — fotografia ${index + 1}`}
+                  loading="lazy"
+                />
+                <span>
+                  <Expand size={17} />
+                </span>
+              </button>
+            ))}
+          </div>
+          {!property.images.length && (
+            <p className="estate-gallery-empty">
+              Fotografiile proprietății vor apărea aici.
+            </p>
+          )}
+        </section>
         <section
           className="estate-contact estate-pad estate-space"
           id="contact"

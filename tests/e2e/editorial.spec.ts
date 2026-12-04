@@ -150,10 +150,9 @@ test("the pinned photographs change on scroll and remain separate from the compl
   await expect(page.locator(".property-photo-count")).toHaveText("3 / 40");
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
-  const sections = await page
-    .locator("main > section[id]")
-    .evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(sections.indexOf("contact")).toBe(sections.indexOf("film") + 1);
+  await expect(
+    page.locator("#film ~ #mortgage + #gallery + #contact"),
+  ).toBeVisible();
 });
 
 test("mobile keeps the scroll gallery in reduced motion without animating photo changes", async ({

@@ -59,15 +59,15 @@
 }
 
 :is(.estate-website, .atelier-website) {
-  --gallery-map-gap: clamp(32px, 3.6vw, 56px);
+  --details-map-gap: clamp(32px, 3.6vw, 56px);
 }
-:is(.estate-gallery, .atelier-details):has(+ .property-neighbourhood) {
-  padding-bottom: var(--gallery-map-gap);
+:is(.estate-details, .atelier-details):has(+ .property-neighbourhood) {
+  padding-bottom: var(--details-map-gap);
 }
 :is(.estate-website, .atelier-website)
-  :is(.estate-gallery, .atelier-details)
+  :is(.estate-details, .atelier-details)
   + .property-neighbourhood {
-  padding-top: var(--gallery-map-gap);
+  padding-top: var(--details-map-gap);
 }
 
 .neighbourhood-heading {
@@ -418,7 +418,7 @@
 :is(.estate-website, .atelier-website) .property-neighbourhood {
   padding-bottom: clamp(28px, 3vw, 44px);
 }
-.property-neighbourhood + :is(.estate-contact, .atelier-contact) {
+.property-neighbourhood + .atelier-contact {
   padding-top: clamp(44px, 4vw, 60px);
 }
 @media (max-width: 640px) {

@@ -262,7 +262,8 @@ globalThis.fetch = async (input, init) => {
         template: priceCase[2],
         transaction: priceCase[1],
         type: priceCase[3] === "apartment" ? "Condo" : "House",
-        ...(priceCase[2] === "minimal"
+        ...(priceCase[2] === "minimal" ||
+        (priceCase[2] === "editorial" && priceCase[3] === "apartment")
           ? {
               location: "Strada Test 123, București, România",
               google_place_id: "ChIJ-test-home",

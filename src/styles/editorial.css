@@ -430,9 +430,6 @@
 .estate-details.estate-space {
   padding-bottom: clamp(36px, 4vw, 64px);
 }
-.estate-details + .estate-gallery {
-  padding-top: clamp(36px, 4vw, 64px);
-}
 .estate-details-photo {
   position: relative;
   min-height: 600px;
@@ -631,26 +628,12 @@
   gap: 10%;
   padding-block: clamp(56px, 6.8vw, 112px);
 }
-.property-mortgage + .estate-contact {
-  padding-top: clamp(26px, 3vw, 50px);
-}
-.estate-website .property-neighbourhood + .estate-contact {
-  padding-top: clamp(36px, 3.2vw, 48px);
-}
 @media (min-width: 1001px) {
-  .estate-gallery:has(+ .estate-film) {
-    padding-block-end: calc(var(--estate-section-padding) - 8px);
-  }
-  .estate-gallery + .estate-film {
+  .estate-details + .estate-film {
     padding-block-start: 77px;
   }
   .estate-contact {
     padding-block: clamp(42px, 5.1vw, 84px);
-  }
-  .property-mortgage + .estate-contact {
-    /* Match the worksheet above, whose content is capped at 1280px. */
-    padding-inline: max(6%, calc((100% - 1280px) / 2));
-    padding-top: clamp(18px, 2.25vw, 36px);
   }
 }
 .estate-contact .estate-agent h2 {
@@ -807,7 +790,8 @@
   margin-top: 18px;
   border-radius: 4px;
 }
-.estate-gallery {
+.estate-gallery.estate-space {
+  padding-block: clamp(36px, 4vw, 64px);
   background: #e9eee6;
 }
 .estate-gallery .estate-section-heading > p {
@@ -1427,9 +1411,6 @@
     grid-template-columns: 1fr;
     gap: 40px;
     padding-block: 48px;
-  }
-  .property-mortgage + .estate-contact {
-    padding-top: 22px;
   }
   .estate-agent-person strong {
     font-size: 25px;

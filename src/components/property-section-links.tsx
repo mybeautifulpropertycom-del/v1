@@ -14,15 +14,20 @@ export function PropertySectionLinks({
   onNavigate?: () => void;
   showArrow?: boolean;
 }) {
-  const links = [
-    { id: "details", label: "Detalii" },
-    { id: "gallery", label: "Galerie Foto" },
+  const gallery = { id: "gallery", label: "Galerie Foto" };
+  const locationAndFinancing = [
     ...(hasPropertyNeighbourhood(property, sample)
       ? [{ id: "neighbourhood", label: "Cunoaște Zonă" }]
       : []),
     ...(hasPropertyMortgage(property)
       ? [{ id: "mortgage", label: "Calculator de Credit" }]
       : []),
+  ];
+  const links = [
+    { id: "details", label: "Detalii" },
+    ...(property.template === "editorial"
+      ? [...locationAndFinancing, gallery]
+      : [gallery, ...locationAndFinancing]),
     { id: "contact", label: "Contact" },
   ];
 

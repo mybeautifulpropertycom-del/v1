@@ -412,7 +412,7 @@ test("Minimal has no separator when the map immediately follows Details", async 
 
 for (const [template, precedingSection, lastItem, videoPadding] of [
   ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
-  ["editorial", ".estate-gallery", ".estate-gallery-grid", "128px"],
+  ["editorial", ".estate-details", ".estate-details-copy", "64px"],
 ]) {
   test(`${template}: balances the spacing above the map when the film section is absent`, async ({
     page,
@@ -591,6 +591,36 @@ test("the property header hides links whose sections are absent", async ({
     header.getByRole("link", { name: "Calculator de Credit" }),
   ).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Contact" })).toBeVisible();
+});
+
+test("Editorial places the photo gallery immediately before contact for sales and rentals", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  for (const [offer, precedingSections] of [
+    ["sale", "#neighbourhood + #mortgage"],
+    ["rent", "#neighbourhood"],
+  ]) {
+    await page.goto(`/${offer}-price-test-editorial-apartment`);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(
+        page.locator(`${precedingSections} + #gallery + #contact`),
+      ).toBeVisible();
+    }
+
+    await expect(
+      await page.locator(".estate-nav nav a").evaluateAll((links) =>
+        links.map((link) => link.getAttribute("href")),
+      ),
+    ).toEqual([
+      "#details",
+      "#neighbourhood",
+      ...(offer === "sale" ? ["#mortgage"] : []),
+      "#gallery",
+      "#contact",
+    ]);
+  }
 });
 
 test("quota errors keep the property page usable and let the visitor retry", async ({
