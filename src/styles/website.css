@@ -8,6 +8,21 @@
   color: var(--site-ink);
   min-height: 100vh;
 }
+.property-hero-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.property-hero-address > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-top: 0.25em;
+}
+.property-hero-address > span {
+  min-width: 0;
+}
 .preview-bar {
   display: flex;
   align-items: center;

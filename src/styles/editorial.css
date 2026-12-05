@@ -194,7 +194,6 @@
   font-size: clamp(13px, calc(1.9vw - 5px), 21px);
   line-height: 1.45;
   color: #f0f1e7;
-  overflow-wrap: anywhere;
 }
 .estate-hero-actions {
   position: relative;

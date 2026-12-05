@@ -404,7 +404,7 @@ export function HeritageWebsite({
                   onEdit={onEdit}
                 />
               </h1>
-              <p className="heritage-hero-address">
+              <p className="heritage-hero-address property-hero-address">
                 <MapPin size={16} aria-hidden="true" />
                 <span>
                   <EditableText

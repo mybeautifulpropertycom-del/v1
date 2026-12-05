@@ -20,6 +20,7 @@ import {
   Expand,
   Film,
   Mail,
+  MapPin,
   Phone,
   Plus,
   X,
@@ -282,12 +283,15 @@ export function AtelierWebsite({
                   onEdit={onEdit}
                 />
               </h1>
-              <p className="atelier-intro-address">
-                <EditableText
-                  field="location"
-                  value={property.location || "Adresa proprietății"}
-                  onEdit={onEdit}
-                />
+              <p className="atelier-intro-address property-hero-address">
+                <MapPin size={16} aria-hidden="true" />
+                <span>
+                  <EditableText
+                    field="location"
+                    value={property.location || "Adresa proprietății"}
+                    onEdit={onEdit}
+                  />
+                </span>
               </p>
             </div>
             <dl className="atelier-facts">

@@ -238,24 +238,11 @@
   text-wrap: balance;
 }
 .heritage-hero-address {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
   max-width: 900px;
   margin-top: 12px;
   color: #f1f0e6;
   font-size: clamp(14px, 1.2vw, 17px);
   line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.heritage-hero-address > svg {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  margin-top: 0.25em;
-}
-.heritage-hero-address > span {
-  min-width: 0;
 }
 .heritage-hero-photos {
   position: absolute;

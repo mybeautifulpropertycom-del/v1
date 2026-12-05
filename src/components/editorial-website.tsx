@@ -20,6 +20,7 @@ import {
   Expand,
   Film,
   Mail,
+  MapPin,
   Menu,
   X,
   Phone,
@@ -364,12 +365,15 @@ export function EditorialWebsite({
                 onEdit={onEdit}
               />
             </h1>
-            <p className="estate-location">
-              <EditableText
-                field="location"
-                value={property.location || "Adresa proprietății tale"}
-                onEdit={onEdit}
-              />
+            <p className="estate-location property-hero-address">
+              <MapPin size={16} aria-hidden="true" />
+              <span>
+                <EditableText
+                  field="location"
+                  value={property.location || "Adresa proprietății tale"}
+                  onEdit={onEdit}
+                />
+              </span>
             </p>
           </div>
           <div className="estate-hero-actions">
