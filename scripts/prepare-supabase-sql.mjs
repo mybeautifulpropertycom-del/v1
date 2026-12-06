@@ -75,6 +75,19 @@ commit;
 select 'MBP_IMMEDIATE_SIGNUP_WORKSPACE_READY' as status;
 `,
 );
+const publishDuringRegistration = await readFile(
+  new URL("202612060001_publish_during_registration.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-publish-during-registration.sql", import.meta.url),
+  `-- Existing projects using immediate workspace access. Run the entire file.
+begin;
+${publishDuringRegistration.trim()}
+commit;
+select 'MBP_PUBLISH_DURING_REGISTRATION_READY' as status;
+`,
+);
 const freePhotoPublication = await readFile(
   new URL("202611240003_free_photo_publication.sql", directory),
   "utf8",

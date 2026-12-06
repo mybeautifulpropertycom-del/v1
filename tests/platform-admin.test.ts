@@ -388,16 +388,20 @@ test("a photo-only administrative publication needs no Stripe configuration and 
   assert.equal(payload?.include_video, false);
   assert.deepEqual(actions, ["publish"]);
 });
-test("administrative publication explains the selected owner's email verification requirement", async () => {
+test("administrative publication distinguishes the old confirmation gate from an incomplete signup", async () => {
   authorized = true;
   publicationError = "P0403";
+  const legacy = await PUBLISH(request({ propertyId: id, package: "photos" }));
+  assert.equal(legacy.status, 503);
+  assert.match((await legacy.json()).error, /necesită actualizarea Supabase/);
+  publicationError = "P0412";
   const response = await PUBLISH(
     request({ propertyId: id, package: "photos" }),
   );
   assert.equal(response.status, 403);
   assert.match(
     (await response.json()).error,
-    /Titularul contului trebuie să confirme/,
+    /Titularul contului trebuie să finalizeze înscrierea/,
   );
 });
 

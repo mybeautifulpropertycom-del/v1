@@ -4687,6 +4687,29 @@ for each row execute function public.require_verified_registration_for_publicati
 
 notify pgrst,'reload schema';
 
+
+-- A submitted registration can publish while email confirmation is pending.
+drop trigger if exists require_verified_registration_for_publication on public.properties;
+drop function if exists public.require_verified_registration_for_publication();
+
+create or replace function public.require_registration_for_publication() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if new.status='published' and exists(
+    select 1 from auth.users u where u.id=new.owner_id
+      and to_jsonb(u)->>'is_anonymous'='true'
+      and nullif(btrim(to_jsonb(u)->>'email_change'),'') is null
+  ) then
+    raise exception using errcode='P0412',message='Submit the registration before publishing';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.require_registration_for_publication() from public,anon,authenticated,service_role;
+drop trigger if exists require_registration_for_publication on public.properties;
+create trigger require_registration_for_publication before insert or update of status on public.properties
+for each row execute function public.require_registration_for_publication();
+
 notify pgrst, 'reload schema';
 commit;
 

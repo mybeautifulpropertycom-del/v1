@@ -13,7 +13,10 @@ modifică automat configurația Supabase găzduită.
 ## Acces imediat la panou
 
 1. Rulați integral [migrarea pentru înregistrare](../sql-editor-immediate-signup-workspace.sql)
-   în SQL Editor. Rezultatul este `MBP_IMMEDIATE_SIGNUP_WORKSPACE_READY`.
+   în SQL Editor. Rezultatul este `MBP_IMMEDIATE_SIGNUP_WORKSPACE_READY`. Rulați
+   apoi [migrarea pentru publicare din prima sesiune](../sql-editor-publish-during-registration.sql)
+   și verificați `MBP_PUBLISH_DURING_REGISTRATION_READY`. Pentru un proiect cu
+   acces imediat deja activ, rulați doar migrarea pentru publicare.
 2. În Authentication → URL Configuration, setați Site URL la
    `https://urmatoarea-proprietate.ro` și adăugați
    `https://urmatoarea-proprietate.ro/confirma-email` în Redirect URLs.
@@ -27,9 +30,10 @@ e-mail, inclusiv pentru resetarea parolei.
 
 Supabase deschide o sesiune pentru înregistrare, salvează adresa de confirmat și
 trimite șablonul **Change email address**. Ramura pentru contul nou folosește
-`{{ .TokenHash }}` cu pagina `/confirma-email`. Persoana poate lucra în panou și
-salva ciorne. Confirmarea prin e-mail activează publicarea și păstrează același
-cont și aceleași ciorne. Ramura pentru schimbarea adresei unui cont existent și
+`{{ .TokenHash }}` cu pagina `/confirma-email`. După înscriere, persoana poate
+publica din prima sesiune, iar administratorul poate publica în numele ei.
+Confirmarea permite autentificarea ulterioară cu e-mailul și parola în același
+cont. Ramura pentru schimbarea adresei unui cont existent și
 șablonul de resetare păstrează linkul standard `{{ .ConfirmationURL }}`.
 
 Pentru o înregistrare mai veche, linkul **Cere un link nou** apare la

@@ -3749,9 +3749,11 @@ test("an administrator can edit only the selected account's profile and inbox wh
   );
 });
 
-test("an immediate registration owns its draft until native email verification unlocks publication", async () => {
+test("the account owner and administrator can publish after signup while email confirmation is pending", async () => {
   const pending = "83838383-8383-4383-8383-838383838383";
   const draft = "94949494-9494-4494-8494-949494949494";
+  const managedDraft = "96969696-9696-4696-8696-969696969696";
+  const administrator = "85858585-8585-4585-8585-858585858585";
   const pendingEmail = "workspace-registration@example.com";
   await db.exec("reset role");
   await db.exec(
@@ -3783,39 +3785,87 @@ test("an immediate registration owns its draft until native email verification u
   await db.query("update profiles set phone='0740100100' where id=$1", [
     pending,
   ]);
-  await asAgent(pending);
   await db.query(
-    `insert into properties(id,owner_id,slug,title,description,location,area,price,images)
-     values($1,$2,'immediate-signup-draft','Locuință exemplu','O descriere completă pentru o prezentare de proprietate.',
-     'Strada Exemplu 10, București',72,85000,array['https://example.com/photo.webp'])`,
-    [draft, pending],
+    "insert into auth.users(id,email) values($1,'signup-publication-admin@example.com')",
+    [administrator],
   );
-  await db.exec("reset role");
   await db.query(
-    "insert into public.property_legacy_access(property_id,owner_id) values($1,$2)",
-    [draft, pending],
+    "select grant_platform_admin('signup-publication-admin@example.com')",
   );
   await asAgent(pending);
-  await assert.rejects(
-    db.query("update properties set status='published' where id=$1", [draft]),
-    /Verify the registration before publishing/,
-  );
+  for (const id of [draft, managedDraft]) {
+    await db.query(
+      `insert into properties(id,owner_id,slug,title,description,location,area,price,images)
+       values($1,$2,$3,'Locuință exemplu','O descriere completă pentru o prezentare de proprietate.',
+       'Strada Exemplu 10, București',72,85000,array['https://example.com/photo.webp'])`,
+      [id, pending, `immediate-signup-${id}`],
+    );
+  }
+  const publishManaged = () =>
+    db.query<{ result: { published: boolean } }>(
+      "select admin_publish_property($1,$2,'Managed photos',null,null,false) as result",
+      [managedDraft, administrator],
+    );
+  const publishOwn = () =>
+    db.query<{ result: { published: boolean } }>(
+      "select publish_property_photos($1,$2,null,null) as result",
+      [draft, pending],
+    );
+  await db.exec("reset role; set role service_role");
+  await assert.rejects(publishManaged(), { code: "P0403" });
   await db.exec("reset role");
+  const upgrade = await readFile(
+    new URL(
+      "../supabase/sql-editor-publish-during-registration.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.equal(
+      (await db.exec(upgrade)).at(-1)?.rows[0].status,
+      "MBP_PUBLISH_DURING_REGISTRATION_READY",
+    );
+  }
+  await db.query("update auth.users set email_change='' where id=$1", [
+    pending,
+  ]);
+  await db.exec("set role service_role");
+  await assert.rejects(publishOwn(), { code: "P0412" });
+  await db.exec("reset role");
+  await db.query("update auth.users set email_change=$2 where id=$1", [
+    pending,
+    pendingEmail,
+  ]);
+  await db.exec("set role service_role");
+  assert.equal((await publishOwn()).rows[0].result.published, true);
+  assert.equal((await publishManaged()).rows[0].result.published, true);
+  await db.exec("reset role");
+  assert.deepEqual(
+    (
+      await db.query(
+        "select is_anonymous,email_change from auth.users where id=$1",
+        [pending],
+      )
+    ).rows,
+    [{ is_anonymous: true, email_change: pendingEmail }],
+  );
   await db.query(
     "update auth.users set is_anonymous=false,email=$2,email_change='' where id=$1",
     [pending, pendingEmail],
   );
   await asAgent(pending);
-  await db.query("update properties set status='published' where id=$1", [
-    draft,
-  ]);
   assert.deepEqual(
     (
-      await db.query("select owner_id,status from properties where id=$1", [
-        draft,
-      ])
+      await db.query(
+        "select id,owner_id,status from properties where id in ($1,$2) order by id",
+        [draft, managedDraft],
+      )
     ).rows,
-    [{ owner_id: pending, status: "published" }],
+    [
+      { id: draft, owner_id: pending, status: "published" },
+      { id: managedDraft, owner_id: pending, status: "published" },
+    ],
   );
   await db.exec("reset role");
 });

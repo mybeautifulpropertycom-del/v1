@@ -8,7 +8,7 @@ const password = "Test-session-only-12";
 const tokenHash = "a".repeat(56);
 const registrationName = "Iulia Test";
 
-test("signup opens the workspace, and a fresh browser confirms the same account and draft", async ({
+test("signup opens the workspace and enables publication before email confirmation", async ({
   page,
   browser,
 }) => {
@@ -140,7 +140,8 @@ test("signup opens the workspace, and a fresh browser confirms the same account 
   ).toBeVisible();
   await expect(
     toolbar.getByRole("button", { name: "Publică proprietatea" }),
-  ).toHaveCount(0);
+  ).toBeEnabled();
+  expect(confirmations).toBe(0);
 
   const mobile = await browser.newContext({
     baseURL: new URL(page.url()).origin,

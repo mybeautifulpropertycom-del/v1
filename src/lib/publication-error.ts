@@ -10,9 +10,14 @@ export function publicationDatabaseError(
   const code = error?.code ?? "";
   if (code === "P0403") {
     return new BillingError(
+      "Publicarea înainte de confirmarea e-mailului necesită actualizarea Supabase.",
+    );
+  }
+  if (code === "P0412") {
+    return new BillingError(
       operation === "admin_publish_property"
-        ? "Titularul contului trebuie să confirme adresa de e-mail înainte de publicare."
-        : "Confirmă adresa de e-mail pentru a putea publica proprietatea.",
+        ? "Titularul contului trebuie să finalizeze înscrierea înainte de publicare."
+        : "Finalizează înscrierea înainte de publicare.",
       403,
     );
   }

@@ -11,6 +11,8 @@ const owner = "11111111-1111-4111-8111-111111111111",
   id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   orderId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const demo = demoWorkspace();
+let anonymous = false;
+let signupEmail: string | undefined;
 let order: Record<string, unknown>,
   active = false,
   allowed = false,
@@ -35,6 +37,8 @@ before(async () => {
   ({ POST: WEBHOOK } = await import("../src/app/api/stripe/webhook/route"));
 });
 beforeEach(() => {
+  anonymous = false;
+  signupEmail = undefined;
   stripeAmount = 24900;
   delete process.env.HIGGSFIELD_ENABLED;
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_live_fake";
@@ -161,7 +165,9 @@ globalThis.fetch = async (input, init) => {
   if (url.pathname === "/auth/v1/user")
     return Response.json({
       id: owner,
-      email: "agent@example.com",
+      email: anonymous ? "" : "agent@example.com",
+      is_anonymous: anonymous,
+      new_email: signupEmail,
       role: "authenticated",
       aud: "authenticated",
     });
@@ -613,7 +619,9 @@ const photoRequest = (publishFree = true) =>
     }),
   });
 
-test("photos publish for free without requiring Stripe configuration or creating a charge", async () => {
+test("photos publish from the signup session without email confirmation or a Stripe charge", async () => {
+  anonymous = true;
+  signupEmail = "agent@example.com";
   delete process.env.STRIPE_SECRET_KEY;
   process.env.STRIPE_CHECKOUT_MODE = "off";
   const response = await POST(photoRequest());
@@ -645,6 +653,14 @@ test("photos publish for free without requiring Stripe configuration or creating
     videoIncluded: false,
     publicPath: `/p/${demo.properties[0].slug}`,
   });
+});
+
+test("an anonymous browser that has not submitted a registration cannot publish", async () => {
+  anonymous = true;
+  const response = await POST(photoRequest());
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /Finalizează înscrierea/);
+  assert.equal(allowed, false);
 });
 
 test("switching to free photos expires the existing video checkout before publication", async () => {
