@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { LockKeyhole, X } from "lucide-react";
 import { StripePaymentForm, type BillingDetails } from "./stripe-payment-form";
 import { promotionRequest } from "@/lib/promotion-client";
-import type { PromotionOrder } from "@/lib/promotion-packages";
+import { paymentLabels, type PromotionOrder } from "@/lib/promotion-packages";
 
 export type PromotionPayment = {
   orderId: string;
@@ -13,6 +13,35 @@ export type PromotionPayment = {
   amount?: number;
   processing?: boolean;
 };
+
+export function PromotionPaymentConfirmation({
+  order,
+}: {
+  order: PromotionOrder;
+}) {
+  const awaitingLaunch =
+    !order.stop_required &&
+    (order.campaign_status === "queued" ||
+      order.campaign_status === "preparing");
+  return (
+    <div className="promotion-payment-result" role="status">
+      <h3>
+        {order.livemode ? paymentLabels.paid : "Plată de test confirmată"}
+      </h3>
+      {!order.livemode ? (
+        <p>Comanda de test nu lansează o campanie reală.</p>
+      ) : awaitingLaunch ? (
+        <p>
+          Anunțul dumneavoastră va fi promovat în căutările Google după lansarea
+          campaniei. Vă vom contacta înainte de lansare pentru a stabili
+          detaliile.
+        </p>
+      ) : (
+        <p>Găsiți starea campaniei în secțiunea „Promovările tale”.</p>
+      )}
+    </div>
+  );
+}
 
 export function PromotionDialog({
   children,
@@ -71,7 +100,9 @@ export function PromotionPaymentPanel({
   onBusyChange: (busy: boolean) => void;
 }) {
   const [confirming, setConfirming] = useState(Boolean(payment.processing));
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<PromotionOrder | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const updated = useRef(onUpdated);
   updated.current = onUpdated;
@@ -96,7 +127,7 @@ export function PromotionPaymentPanel({
           (item) => item.id === payment.orderId,
         );
         if (order?.payment_status === "paid") {
-          setConfirmed(true);
+          setConfirmedOrder(order);
           updated.current();
           return;
         }
@@ -127,16 +158,8 @@ export function PromotionPaymentPanel({
       if (timer) clearTimeout(timer);
     };
   }, [confirming, payment.orderId]);
-  if (confirmed)
-    return (
-      <div className="promotion-payment-result" role="status">
-        <h3>Plată confirmată</h3>
-        <p>
-          Am primit comanda. Te contactăm pentru detaliile campaniei înainte de
-          lansare.
-        </p>
-      </div>
-    );
+  if (confirmedOrder)
+    return <PromotionPaymentConfirmation order={confirmedOrder} />;
   return (
     <div className="promotion-payment">
       {confirming ? (

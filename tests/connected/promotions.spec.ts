@@ -276,6 +276,9 @@ test("buying Plus uses the existing card form inside the dialog and only confirm
   await expect(
     dialog.getByRole("heading", { name: "Plată confirmată" }),
   ).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText(
+    "Anunțul dumneavoastră va fi promovat în căutările Google după lansarea campaniei.",
+  );
   await expect(page).toHaveURL(/\/panou\/promovare$/);
   expect(
     await page.evaluate(
@@ -359,17 +362,33 @@ test("Bucharest targeting retains the district, lets the agent choose keywords, 
   ]);
 });
 
-test("a return URL cannot mark an unpaid promotion as paid", async ({
+test("the return from Stripe shows confirmation only for the matching verified order", async ({
   page,
 }) => {
   const state = await fixture(page);
-  state.orders = [order()];
+  state.orders = [
+    order(),
+    order({
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      payment_status: "paid",
+    }),
+  ];
   await page.goto(`/panou/promovare?payment=success&order=${orderId}`);
   await expect(
     page.getByText("Plată în așteptare", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Plată confirmată", { exact: true })).toHaveCount(
     0,
+  );
+  state.orders = [
+    order({ payment_status: "paid", campaign_status: "preparing" }),
+  ];
+  const confirmation = page.locator(".promotion-payment-result");
+  await expect(
+    confirmation.getByRole("heading", { name: "Plată confirmată" }),
+  ).toBeVisible();
+  await expect(confirmation).toContainText(
+    "promovat în căutările Google după lansarea campaniei",
   );
   expect(state.posts).toHaveLength(0);
 });

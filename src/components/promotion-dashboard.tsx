@@ -30,6 +30,7 @@ import {
 import { publicPath, type Property } from "@/lib/model";
 import {
   PromotionDialog,
+  PromotionPaymentConfirmation,
   PromotionPaymentPanel,
   type PromotionPayment,
 } from "./promotion-payment";
@@ -622,13 +623,21 @@ export function PromotionDashboard() {
     [loading, setLoading] = useState(!demo),
     [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const [returned, setReturned] = useState<"success" | "cancelled" | null>(
-    null,
-  );
+  const [returned, setReturned] = useState<{
+    result: "success" | "cancelled";
+    orderId: string | null;
+  } | null>(null);
+  const returnedOrder =
+    returned?.result === "success"
+      ? orders.find((order) => order.id === returned.orderId)
+      : undefined;
+  const paymentStatus = returnedOrder?.payment_status;
   const refresh = () => setRevision((value) => value + 1);
   useEffect(() => {
-    const value = new URLSearchParams(location.search).get("payment");
-    if (value === "success" || value === "cancelled") setReturned(value);
+    const params = new URLSearchParams(location.search);
+    const result = params.get("payment");
+    if (result === "success" || result === "cancelled")
+      setReturned({ result, orderId: params.get("order") });
   }, []);
   useEffect(() => {
     if (demo) return;
@@ -655,14 +664,18 @@ export function PromotionDashboard() {
     };
   }, [demo, revision]);
   useEffect(() => {
-    if (returned !== "success") return;
+    if (
+      returned?.result !== "success" ||
+      (paymentStatus && paymentStatus !== "pending")
+    )
+      return;
     const timer = setInterval(refresh, 4000);
     const timeout = setTimeout(() => clearInterval(timer), 60000);
     return () => {
       clearInterval(timer);
       clearTimeout(timeout);
     };
-  }, [returned]);
+  }, [returned, paymentStatus]);
   return (
     <div className="promotion-page">
       <div className="page-heading compact workspace-tab-heading">
@@ -685,12 +698,18 @@ export function PromotionDashboard() {
           </p>
         </div>
       </div>
-      {returned && (
-        <p className="promotion-return" role="status">
-          {returned === "success"
-            ? "Ai revenit din Stripe. Starea comenzii se actualizează după confirmarea plății."
-            : "Ai revenit fără să finalizezi plata. O poți continua sau anula din comenzile tale."}
-        </p>
+      {returnedOrder?.payment_status === "paid" ? (
+        <PromotionPaymentConfirmation order={returnedOrder} />
+      ) : (
+        returned && (
+          <p className="promotion-return" role="status">
+            {returned.result === "cancelled"
+              ? "Ai revenit fără să finalizezi plata. O poți continua sau anula din comenzile tale."
+              : paymentStatus && paymentStatus !== "pending"
+                ? `${paymentLabels[paymentStatus]}. Găsești detaliile în Promovările tale.`
+                : "Ai revenit din Stripe. Starea comenzii se actualizează după confirmarea plății."}
+          </p>
+        )
       )}
       {!published.length && (
         <div className="promotion-empty" id="promotion-preview-requirement">
