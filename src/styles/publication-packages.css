@@ -1,8 +1,5 @@
 .publish-dialog-heading .publication-choice-heading {
-  font:
-    600 34px/1.23 "Nunito Sans Variable",
-    Arial,
-    sans-serif;
+  font: 600 34px/1.23 var(--workspace-font);
   letter-spacing: -0.035em;
 }
 .publication-packages {

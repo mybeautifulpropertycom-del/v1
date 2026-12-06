@@ -150,8 +150,22 @@ test("customers can switch from the 249 RON video selection to free photo public
     .locator(".inline-edit-toolbar")
     .getByRole("button", { name: "Publică proprietatea" })
     .click();
-  await expect(page.getByRole("dialog")).toContainText("Gratuit");
-  await expect(page.getByRole("dialog")).toContainText("249");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Gratuit");
+  await expect(dialog).toContainText("249");
+  const workspaceFont = '"Nunito Sans Variable", Arial, sans-serif';
+  for (const selector of [
+    "h2",
+    "legend",
+    ".publication-package-name",
+    ".publication-package-content strong",
+    ".publish-choice-continue",
+  ]) {
+    await expect(dialog.locator(selector).first()).toHaveCSS(
+      "font-family",
+      workspaceFont,
+    );
+  }
   expect(setup.posts).toBe(0);
   await page
     .getByRole("dialog")
@@ -166,6 +180,9 @@ test("customers can switch from the 249 RON video selection to free photo public
     ),
   ).toBe(true);
   await chooseVideo(page);
+  await expect(
+    dialog.getByRole("heading", { name: "Plată securizată" }),
+  ).toHaveCSS("font-family", workspaceFont);
   await expect(
     page.getByRole("button", { name: "Plătește 249 RON" }),
   ).toBeVisible();

@@ -4572,6 +4572,7 @@ fieldset.editor-content {
 }
 
 .publish-dialog {
+  --sans: var(--workspace-font);
   position: fixed;
   inset: 0;
   margin: auto;
@@ -4582,6 +4583,7 @@ fieldset.editor-content {
   border-radius: 18px;
   background: #fafbf7;
   color: #25382e;
+  font-family: var(--workspace-font);
   overflow-y: auto;
   box-shadow: 0 30px 100px #14271c40;
 }
@@ -4608,7 +4610,7 @@ fieldset.editor-content {
   padding-right: 36px;
 }
 .publish-dialog-heading h2 {
-  font: 38px/1.15 var(--serif);
+  font: 600 38px/1.15 var(--workspace-font);
   margin: 18px 0 10px;
 }
 .publish-dialog-heading p {

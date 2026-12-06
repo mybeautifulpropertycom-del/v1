@@ -220,9 +220,11 @@ test("choosing a design saves photos and prepares the page without a separate AI
   page,
 }) => {
   const state = await workspace(page);
+  const storyResponse = Promise.withResolvers<void>();
   let requests = 0;
   await page.route("**/api/property-story", async (route) => {
     requests++;
+    await storyResponse.promise;
     await route.fulfill({
       json: {
         draft: storyFixture(state.property),
@@ -233,6 +235,13 @@ test("choosing a design saves photos and prepares the page without a separate AI
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
   await page.getByRole("button", { name: "Alege designul" }).click();
+  try {
+    await expect(page.locator("[data-guide-editor-next]")).toHaveText(
+      "Pregătim prezentarea…",
+    );
+  } finally {
+    storyResponse.resolve();
+  }
   await expect(page.locator(".template-choices")).toBeVisible();
   expect(state.property.website_copy?.description).toBe(
     storyFixture(state.property).description,

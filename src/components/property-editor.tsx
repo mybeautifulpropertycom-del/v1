@@ -72,6 +72,7 @@ const bathroomOptions = Array.from(
   { length: MAX_PROPERTY_BATHROOMS },
   (_, index) => index + 1,
 );
+const preparingPresentation = "Pregătim prezentarea…";
 
 function PropertySelect(props: ComponentProps<"select">) {
   return (
@@ -461,7 +462,7 @@ export function PropertyEditor({
           >
             <Save size={16} />
             {preparing
-              ? "Se pregătește site-ul…"
+              ? preparingPresentation
               : busy
                 ? ro.common.saving
                 : ro.common.save}
@@ -1022,7 +1023,7 @@ export function PropertyEditor({
                 onClick={() => goToStep(step + 1)}
               >
                 {preparing
-                  ? "Se pregătește site-ul…"
+                  ? preparingPresentation
                   : step === 0
                     ? "Adaugă fotografiile"
                     : "Alege designul"}
@@ -1042,7 +1043,7 @@ export function PropertyEditor({
               >
                 <Globe2 size={16} />
                 {preparing
-                  ? "Se pregătește site-ul…"
+                  ? preparingPresentation
                   : "Deschide editorul site-ului"}
               </button>
             )}
