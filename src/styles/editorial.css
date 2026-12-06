@@ -421,111 +421,206 @@
   color: #e5e9dc;
   line-height: 1.8;
 }
-.estate-details {
-  display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
-  gap: 8%;
-}
 .estate-details.estate-space {
   padding-bottom: clamp(36px, 4vw, 64px);
 }
-.estate-details-photo {
-  position: relative;
-  min-height: 600px;
-  background: #e0e4d8;
+.estate-details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  grid-template-areas: "copy gallery";
+  align-items: start;
+  gap: clamp(24px, 3.2vw, 48px);
+  padding: clamp(16px, 2.4vw, 36px);
+  border: 1px solid var(--estate-line);
+  border-radius: 22px;
+  background: #fafaf5;
+  box-shadow: 0 12px 30px #17332d0d;
 }
-.estate-details-photo > img {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
+.estate-details-gallery {
+  grid-area: gallery;
+  --details-photo-ratio: 10 / 9;
+  --details-photo-radius: 18px;
+  --details-thumbnail-ratio: 1;
+  --details-thumbnail-radius: 13px;
 }
-.estate-details-photo > button {
-  position: absolute;
-  bottom: 22px;
-  left: 22px;
-  right: 22px;
+.estate-details-gallery .property-details-expand {
+  border-radius: 50%;
+}
+.estate-details-gallery .property-details-photo-count {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: #183d31de;
-  color: #fff;
-  font-size: 8px;
-  letter-spacing: 1.3px;
-  padding: 16px 18px;
+  gap: 7px;
+  right: auto;
+  left: 12px;
+  padding: 7px 10px;
+  border-radius: 20px;
 }
 .estate-details-copy {
-  padding-block: 10px;
+  grid-area: copy;
+  min-width: 0;
 }
 .estate-details h2 {
   font-size: clamp(29px, 2.88vw, 43px);
-}
-.estate-details-copy > p {
-  font-size: 14px;
-  line-height: 1.9;
-  margin-top: 25px;
-  color: var(--estate-muted);
-}
-.estate-specifications {
-  margin: 26px 0 0;
-}
-.estate-specifications > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 25px;
-  border-bottom: 1px solid var(--estate-line);
-  padding-block: 13px;
-  font-size: 12px;
-}
-.estate-specifications dt {
-  color: var(--estate-muted);
-}
-.estate-specifications dd {
-  margin: 0;
-  text-align: right;
-  max-width: 60%;
+  text-wrap: initial;
   overflow-wrap: anywhere;
 }
-.estate-amenities {
-  list-style: none;
-  padding: 0;
-  margin: 26px 0 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.estate-details h2 em {
+  font-style: italic;
 }
-.estate-amenities li {
+.estate-details h2::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 14px;
+  background: var(--estate-ink);
+}
+.estate-details-copy > p {
+  margin-top: 14px;
+  color: var(--estate-muted);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.estate-details-summary {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
   align-items: center;
-  gap: 12px;
+  margin-top: 20px;
+}
+.estate-details-price {
+  max-width: 100%;
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 14px 14px 14px 3px;
+  color: var(--estate-paper);
+  background: var(--estate-ink);
+}
+.estate-details-price dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.estate-details-price dd {
+  margin: 0;
+  font: 600 clamp(21px, 2.2vw, 32px)/1.16 var(--sans);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.estate-details-address {
+  flex: 1 1 135px;
   min-width: 0;
-  padding: 16px 14px;
-  border: 1px solid #dce4d9;
-  border-radius: 5px;
-  background: #eef2eb;
-  color: #304d40;
+  color: var(--estate-ink);
+  font-weight: 700;
   font-size: 12px;
   line-height: 1.5;
 }
-.estate-amenities li > span:last-child {
-  min-width: 0;
+.estate-specifications {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 16px 0 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--estate-paper);
+}
+.estate-specifications > div {
+  padding: 10px clamp(8px, 1.05vw, 15px);
   overflow-wrap: anywhere;
 }
-.estate-amenity-mark {
+.estate-specifications > div:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--estate-line);
+}
+.estate-specifications > div:nth-child(n + 4) {
+  border-top: 1px solid var(--estate-line);
+}
+.estate-specifications dt {
+  color: var(--estate-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.estate-specifications dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 750;
+}
+.estate-details-amenities {
+  margin-top: 18px;
+}
+.estate-details-amenities h3 {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font: 600 clamp(19px, 2.1vw, 27px)/1.2 var(--sans);
+  letter-spacing: -0.025em;
+}
+.estate-details-amenities h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--estate-line);
+}
+.estate-amenities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.estate-amenities li {
   display: grid;
   place-items: center;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #dce6d7;
-  color: #476348;
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 9px;
+  color: var(--estate-ink);
+  background: var(--estate-wash);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .estate-details .estate-button {
-  margin-top: 28px;
+  margin-top: 21px;
   font-size: 11px;
-  padding: 15px 20px;
+  padding: 13px 15px;
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .estate-details-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "gallery" "copy";
+    gap: 17px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+  .estate-details-gallery {
+    --details-photo-ratio: 4 / 3;
+    --details-photo-radius: 13px;
+    --details-thumbnail-radius: 9px;
+  }
+  .estate-details h2 {
+    font-size: clamp(25px, 6.7vw, 33px);
+  }
+  .estate-details-copy > p {
+    font-size: 13px;
+  }
+  .estate-details-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .estate-details-address {
+    flex-basis: auto;
+  }
+  .estate-amenities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .estate-section-heading {
   display: flex;
@@ -1209,9 +1304,6 @@
   .estate-inquiry {
     padding: 25px;
   }
-  .estate-details {
-    gap: 5%;
-  }
   .viewing-dialog {
     padding: 35px;
   }
@@ -1339,8 +1431,7 @@
     margin-left: 10px;
     font-size: 10px;
   }
-  .estate-story,
-  .estate-details {
+  .estate-story {
     grid-template-columns: 1fr;
     gap: 27px;
   }
@@ -1363,20 +1454,6 @@
   }
   .estate-scene-copy p {
     font-size: 11px;
-  }
-  .estate-details-photo {
-    min-height: 440px;
-  }
-  .estate-details-copy {
-    padding-top: 8px;
-  }
-  .estate-amenities {
-    gap: 8px;
-  }
-  .estate-amenities li {
-    padding: 13px 10px;
-    gap: 8px;
-    font-size: 12px;
   }
   .estate-film {
     padding-block: 60px;

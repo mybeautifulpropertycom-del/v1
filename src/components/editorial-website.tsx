@@ -31,6 +31,7 @@ import type { PropertyWebsiteProps } from "./property-website";
 import { EditableText } from "./website-editable-text";
 import { ViewingDialog } from "./viewing-dialog";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
+import { PropertyDetailsGallery } from "./property-details-gallery";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
@@ -443,115 +444,104 @@ export function EditorialWebsite({
         <section
           className="estate-details estate-pad estate-space"
           id="details"
+          aria-labelledby="estate-details-title"
         >
-          <div className="estate-details-photo">
-            {property.images[1] || property.images[0] ? (
-              <>
-                <PropertyImage
-                  src={property.images[1] || property.images[0]}
-                  alt={`${property.title} — o privire mai atentă`}
-                  loading="lazy"
-                />
-                <button
-                  type="button"
-                  onClick={() => setLightbox(property.images[1] ? 1 : 0)}
-                >
-                  CU UN PAS MAI APROAPE DE ACASĂ <Expand size={15} />
-                </button>
-              </>
-            ) : (
-              <div className="estate-photo-empty">
-                Adaugă fotografiile proprietății.
-              </div>
-            )}
-          </div>
-          <div className="estate-details-copy">
-            <h2>
-              <EditableText
-                field="copy.storyTitle"
-                value={copy.storyTitle}
-                onEdit={onEdit}
-              />
-              <br />
-              <em>
+          <div className="estate-details-layout">
+            <PropertyDetailsGallery
+              className="estate-details-gallery"
+              showCounterIcon
+              images={property.images}
+              title={property.title}
+              onOpen={setLightbox}
+            />
+            <div className="estate-details-copy">
+              <h2 id="estate-details-title">
                 <EditableText
-                  field="copy.storyAccent"
-                  value={copy.storyAccent}
+                  field="copy.storyTitle"
+                  value={copy.storyTitle}
                   onEdit={onEdit}
                 />
-              </em>
-            </h2>
-            <p>
-              <EditableText
-                field="copy.storyBody"
-                value={copy.storyBody}
-                onEdit={onEdit}
-              />
-            </p>
-            <dl className="estate-specifications">
-              <div>
-                <dt>Tipul proprietății</dt>
-                <dd>{propertyTypeLabel(property.type)}</dd>
+                <br />
+                <em>
+                  <EditableText
+                    field="copy.storyAccent"
+                    value={copy.storyAccent}
+                    onEdit={onEdit}
+                  />
+                </em>
+              </h2>
+              <p>
+                <EditableText
+                  field="copy.storyBody"
+                  value={copy.storyBody}
+                  onEdit={onEdit}
+                />
+              </p>
+              <div className="estate-details-summary">
+                <dl className="estate-details-price">
+                  <dt>
+                    {property.transaction === "rent"
+                      ? "Chirie lunară"
+                      : "Preț solicitat"}
+                  </dt>
+                  <dd>{formatPrice(property)}</dd>
+                </dl>
+                <p className="property-hero-address estate-details-address">
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>{property.location || "—"}</span>
+                </p>
               </div>
-              {property.construction_year != null && (
+              <dl className="estate-specifications">
                 <div>
-                  <dt>Anul de construcție</dt>
-                  <dd>{property.construction_year}</dd>
+                  <dt>Tipul proprietății</dt>
+                  <dd>{propertyTypeLabel(property.type)}</dd>
+                </div>
+                {property.construction_year != null && (
+                  <div>
+                    <dt>Anul de construcție</dt>
+                    <dd>{property.construction_year}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>
+                    {property.type === "Land"
+                      ? "Suprafață teren"
+                      : "Suprafață utilă"}
+                  </dt>
+                  <dd>
+                    {property.area.toLocaleString("ro-RO")} {unit}
+                  </dd>
+                </div>
+                {extraDetail && (
+                  <div>
+                    <dt>{extraDetail.label}</dt>
+                    <dd>{extraDetail.value}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Dormitoare</dt>
+                  <dd>{property.bedrooms}</dd>
+                </div>
+                <div>
+                  <dt>Băi</dt>
+                  <dd>{property.bathrooms}</dd>
+                </div>
+              </dl>
+              {property.amenities.length > 0 && (
+                <div className="estate-details-amenities">
+                  <h3 id="estate-amenities-title">Facilități și dotări</h3>
+                  <ul
+                    className="estate-amenities"
+                    aria-labelledby="estate-amenities-title"
+                  >
+                    {property.amenities.map((amenity, index) => (
+                      <li key={`${amenity}-${index}`}>{amenity}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
-              <div>
-                <dt>
-                  {property.type === "Land"
-                    ? "Suprafață teren"
-                    : "Suprafață utilă"}
-                </dt>
-                <dd>
-                  {property.area.toLocaleString("ro-RO")} {unit}
-                </dd>
-              </div>
-              {extraDetail && (
-                <div>
-                  <dt>{extraDetail.label}</dt>
-                  <dd>{extraDetail.value}</dd>
-                </div>
-              )}
-              <div>
-                <dt>Dormitoare</dt>
-                <dd>{property.bedrooms}</dd>
-              </div>
-              <div>
-                <dt>Băi</dt>
-                <dd>{property.bathrooms}</dd>
-              </div>
-              <div>
-                <dt>Adresă</dt>
-                <dd>{property.location || "—"}</dd>
-              </div>
-              <div>
-                <dt>
-                  {property.transaction === "rent"
-                    ? "Chirie lunară"
-                    : "Preț solicitat"}
-                </dt>
-                <dd>{formatPrice(property)}</dd>
-              </div>
-            </dl>
-            {property.amenities.length > 0 && (
-              <ul
-                className="estate-amenities"
-                aria-label="Dotările proprietății"
-              >
-                {property.amenities.map((amenity) => (
-                  <li key={amenity}>
-                    <span className="estate-amenity-mark" aria-hidden="true">
-                      <Check size={14} />
-                    </span>
-                    <span>{amenity}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {viewingButton("Descoperă proprietatea la o vizionare")}
+              {viewingButton("Descoperă proprietatea la o vizionare")}
+            </div>
           </div>
         </section>
         {showFilm && (

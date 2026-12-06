@@ -155,6 +155,55 @@ test("the pinned photographs change on scroll and remain separate from the compl
   ).toBeVisible();
 });
 
+test("Editorial details place the interactive gallery to the right on desktop and first on phones", async ({
+  page,
+}) => {
+  await page.goto("/modele/editorial");
+  const section = page.locator("#details");
+  const gallery = section.locator(".estate-details-gallery");
+  const details = section.locator(".estate-details-copy");
+  await expect(details.locator(".estate-details-price dd")).toHaveText(
+    "850.000 EUR",
+  );
+  await expect(details.locator(".estate-details-address")).toContainText(
+    "București",
+  );
+  await expect(
+    details.getByRole("heading", { name: "Facilități și dotări" }),
+  ).toBeVisible();
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const photoBounds = (await gallery.boundingBox())!;
+    const textBounds = (await details.boundingBox())!;
+    if (width >= 768) {
+      expect(photoBounds.x).toBeGreaterThanOrEqual(
+        textBounds.x + textBounds.width,
+      );
+    } else {
+      expect(textBounds.y).toBeGreaterThanOrEqual(
+        photoBounds.y + photoBounds.height,
+      );
+    }
+    expect(photoBounds.x + photoBounds.width).toBeLessThanOrEqual(width);
+  }
+  const count = gallery.locator(".property-details-photo-count");
+  await expect(count).toHaveText("1 / 40");
+  await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
+  await expect(count).toHaveText("2 / 40");
+  await gallery
+    .getByRole("button", { name: "Afișează fotografia 5", exact: true })
+    .click();
+  await expect(count).toHaveText("5 / 40");
+  await gallery
+    .getByRole("button", { name: "Deschide galeria foto a proprietății" })
+    .click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Galeria foto a proprietății" })
+      .locator(".property-photo-count"),
+  ).toHaveText("5 / 40");
+});
+
 test("mobile keeps the scroll gallery in reduced motion without animating photo changes", async ({
   page,
 }) => {

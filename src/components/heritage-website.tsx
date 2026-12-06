@@ -16,7 +16,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CalendarDays,
-  ChevronLeft,
   ChevronRight,
   Expand,
   Film,
@@ -32,7 +31,7 @@ import { EditableText } from "./website-editable-text";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { ViewingDialog } from "./viewing-dialog";
 import { HeritageContactForm } from "./heritage-contact-form";
-import { usePhotoSwipe } from "./use-photo-swipe";
+import { PropertyDetailsGallery } from "./property-details-gallery";
 
 function HeritagePhotoGallery({
   photographs,
@@ -108,129 +107,6 @@ function HeritagePhotoGallery({
         </div>
       )}
     </section>
-  );
-}
-
-function HeritageDetailsGallery({
-  photographs,
-  title,
-  onOpen,
-}: {
-  photographs: { src: string; index: number }[];
-  title: string;
-  onOpen: (index: number) => void;
-}) {
-  const [selected, setSelected] = useState(0);
-  const thumbnails = useRef<HTMLDivElement>(null);
-  const count = photographs.length;
-  const index = Math.min(selected, count - 1);
-  const photograph = photographs[index];
-
-  const select = (next: number) => {
-    setSelected(next);
-    const rail = thumbnails.current;
-    const thumbnail = rail?.children.item(next);
-    if (!rail || !(thumbnail instanceof HTMLElement)) return;
-    rail.scrollLeft = Math.min(
-      thumbnail.offsetLeft,
-      Math.max(
-        rail.scrollLeft,
-        thumbnail.offsetLeft + thumbnail.offsetWidth - rail.clientWidth,
-      ),
-    );
-  };
-  const navigate = (direction: 1 | -1) =>
-    select((index + direction + count) % count);
-  const swipe = usePhotoSwipe(count, navigate);
-
-  if (!photograph)
-    return (
-      <div className="heritage-details-media" id="details-gallery">
-        <div className="heritage-image-empty">
-          Fotografiile proprietății vor apărea aici.
-        </div>
-      </div>
-    );
-
-  return (
-    <div
-      className="heritage-details-media"
-      id="details-gallery"
-      role="group"
-      aria-label="Fotografiile proprietății"
-    >
-      <div className="heritage-details-stage">
-        <button
-          type="button"
-          className="heritage-details-image"
-          aria-label="Deschide galeria foto a proprietății"
-          aria-haspopup="dialog"
-          onClick={() => onOpen(photograph.index)}
-          {...swipe}
-        >
-          <PropertyImage
-            src={photograph.src}
-            alt={`${title} — fotografia ${photograph.index + 1}`}
-            sizes="(max-width: 767px) 88vw, 46vw"
-            loading="lazy"
-          />
-          <span className="heritage-details-photo-control heritage-details-expand">
-            <Expand size={17} aria-hidden="true" />
-          </span>
-        </button>
-        {count > 1 && (
-          <>
-            <button
-              type="button"
-              className="heritage-details-photo-control heritage-details-previous"
-              aria-label="Fotografia anterioară"
-              onClick={() => navigate(-1)}
-            >
-              <ChevronLeft size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="heritage-details-photo-control heritage-details-next"
-              aria-label="Fotografia următoare"
-              onClick={() => navigate(1)}
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-          </>
-        )}
-        <span
-          className="heritage-details-photo-count"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {index + 1} / {count}
-        </span>
-      </div>
-      {count > 1 && (
-        <div
-          ref={thumbnails}
-          className="heritage-details-thumbnails"
-          role="group"
-          aria-label="Miniaturi"
-        >
-          {photographs.map((photo, photoIndex) => (
-            <button
-              key={photo.index}
-              type="button"
-              aria-current={photoIndex === index ? "true" : undefined}
-              aria-label={`Afișează fotografia ${photo.index + 1}`}
-              onClick={() => select(photoIndex)}
-            >
-              <PropertyImage
-                src={photo.src}
-                alt=""
-                sizes="(max-width: 767px) 23vw, 10vw"
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -550,8 +426,10 @@ export function HeritageWebsite({
             </div>
           </div>
           <div className="heritage-details-visuals">
-            <HeritageDetailsGallery
-              photographs={photographs}
+            <PropertyDetailsGallery
+              id="details-gallery"
+              className="heritage-details-media"
+              images={property.images}
               title={property.title}
               onOpen={setLightbox}
             />

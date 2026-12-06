@@ -64,44 +64,53 @@ test("Panorama opens the inline Details photograph by tapping the image or expan
   await client.detach();
 });
 
-test("Minimal swipes through photographs inline and lets vertical gestures scroll the page", async ({
-  page,
-  context,
-}) => {
-  await page.goto("/modele/minimal");
-  const client = await context.newCDPSession(page);
-  const gallery = page.locator("#details-gallery");
-  const photo = gallery.getByRole("button", {
-    name: "Deschide galeria foto a proprietății",
+for (const theme of ["minimal", "editorial"]) {
+  test(`${theme}: details photos swipe inline and vertical gestures scroll the page`, async ({
+    page,
+    context,
+  }) => {
+    await page.goto(`/modele/${theme}`);
+    if (theme === "editorial") {
+      await expect(page.locator(".estate-scroll-stage")).toHaveAttribute(
+        "data-pinned",
+        "true",
+      );
+    }
+    const client = await context.newCDPSession(page);
+    const gallery = page.locator("#details .property-details-gallery");
+    const photo = gallery.getByRole("button", {
+      name: "Deschide galeria foto a proprietății",
+    });
+    const count = gallery.locator(".property-details-photo-count");
+    await expect(count).toHaveText("1 / 40");
+    await photo.scrollIntoViewIfNeeded();
+    await expect(photo).toBeInViewport({ ratio: 1 });
+    const box = (await photo.boundingBox())!;
+    const y = box.y + box.height / 3;
+
+    await swipe(client, -180, 0, false, y);
+    await expect(count).toHaveText("2 / 40");
+    await expect(gallery.locator('[aria-current="true"]')).toHaveAttribute(
+      "aria-label",
+      "Afișează fotografia 2",
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await swipe(client, 180, 0, false, y);
+    await expect(count).toHaveText("1 / 40");
+
+    const scrollY = await page.evaluate(() => window.scrollY);
+    await swipe(client, 0, -120, false, y);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(scrollY);
+    await expect(count).toHaveText("1 / 40");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await photo.tap();
+    await expect(page.locator(".property-photo-count")).toHaveText("1 / 40");
+    await client.detach();
   });
-  const count = gallery.locator(".heritage-details-photo-count");
-  await expect(count).toHaveText("1 / 40");
-  await photo.scrollIntoViewIfNeeded();
-  const box = (await photo.boundingBox())!;
-  const y = box.y + box.height / 2;
-
-  await swipe(client, -180, 0, false, y);
-  await expect(count).toHaveText("2 / 40");
-  await expect(gallery.locator('[aria-current="true"]')).toHaveAttribute(
-    "aria-label",
-    "Afișează fotografia 2",
-  );
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await swipe(client, 180, 0, false, y);
-  await expect(count).toHaveText("1 / 40");
-
-  const scrollY = await page.evaluate(() => window.scrollY);
-  await swipe(client, 0, -120, false, y);
-  await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThan(scrollY);
-  await expect(count).toHaveText("1 / 40");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await photo.tap();
-  await expect(page.locator(".property-photo-count")).toHaveText("1 / 40");
-  await client.detach();
-});
+}
 
 for (const theme of ["editorial", "minimal", "panorama"]) {
   test(`${theme}: touch swipes navigate without closing; arrows and keyboard still work`, async ({

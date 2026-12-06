@@ -412,7 +412,7 @@ test("Minimal has no separator when the map immediately follows Details", async 
 
 for (const [template, precedingSection, lastItem, videoPadding] of [
   ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
-  ["editorial", ".estate-details", ".estate-details-copy", "64px"],
+  ["editorial", ".estate-details", ".estate-details-layout", "64px"],
 ]) {
   test(`${template}: balances the spacing above the map when the film section is absent`, async ({
     page,

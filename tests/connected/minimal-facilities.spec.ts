@@ -53,7 +53,7 @@ for (const count of [3, 4, 9, amenities.length]) {
     const panel = section.locator(".heritage-details-amenities");
     await expect(section.locator("li")).toHaveText(amenities.slice(0, count));
     await expect(section.locator("li svg, p")).toHaveCount(0);
-    const mainPhoto = section.locator(".heritage-details-image img");
+    const mainPhoto = section.locator(".property-details-image img");
     await expect(mainPhoto).toHaveAttribute("src", "/images/villa.jpg");
 
     for (const width of [1440, 390, 320]) {
@@ -143,7 +143,7 @@ for (const count of [3, 4, 9, amenities.length]) {
         await expect(thumbnails).toHaveCSS("scrollbar-width", "none");
         await expect(thumbnails).toHaveCSS("overflow-x", "auto");
         await expect(thumbnails.getByRole("button")).toHaveCount(6);
-        const photoCount = section.locator(".heritage-details-photo-count");
+        const photoCount = section.locator(".property-details-photo-count");
         await expect(photoCount).toHaveText("1 / 6");
         const next = section.getByRole("button", {
           name: "Fotografia următoare",
@@ -153,7 +153,7 @@ for (const count of [3, 4, 9, amenities.length]) {
         });
         await expect(next).toHaveCSS("width", desktop ? "42px" : "36px");
         await expect(previous).toHaveCSS("width", desktop ? "42px" : "36px");
-        await expect(section.locator(".heritage-details-expand")).toHaveCSS(
+        await expect(section.locator(".property-details-expand")).toHaveCSS(
           "width",
           desktop ? "36px" : "32px",
         );
