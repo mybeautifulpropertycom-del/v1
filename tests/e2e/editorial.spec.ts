@@ -160,6 +160,7 @@ test("Editorial details place the interactive gallery to the left on desktop and
 }) => {
   await page.goto("/modele/editorial");
   const section = page.locator("#details");
+  const layout = section.locator(".estate-details-layout");
   const gallery = section.locator(".estate-details-gallery");
   const details = section.locator(".estate-details-copy");
   await expect(details.locator(".estate-details-price dd")).toHaveText(
@@ -168,13 +169,34 @@ test("Editorial details place the interactive gallery to the left on desktop and
   await expect(details.locator(".estate-details-address")).toContainText(
     "București",
   );
-  await expect(
-    details.getByRole("heading", { name: "Facilități și dotări" }),
-  ).toBeVisible();
+  const amenitiesHeading = details.getByRole("heading", {
+    name: "Facilități și dotări",
+  });
+  await expect(amenitiesHeading).toBeVisible();
+  const accent = details.locator("h2 em");
+  await expect(accent).toHaveCSS("font-style", "normal");
+  await expect(accent).toHaveCSS("color", "rgb(106, 128, 104)");
+  for (const heading of [details.locator("h2"), amenitiesHeading]) {
+    expect(
+      await heading.evaluate((el) => getComputedStyle(el, "::after").content),
+    ).toBe("none");
+  }
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    await expect(layout).toHaveCSS("border-left-width", "0px");
+    await expect(layout).toHaveCSS("box-shadow", "none");
+    const storyBounds = await page.locator("#story").evaluate((el) => {
+      const bounds = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        left: bounds.left + parseFloat(style.paddingLeft),
+        right: bounds.right - parseFloat(style.paddingRight),
+      };
+    });
     const photoBounds = (await gallery.boundingBox())!;
     const textBounds = (await details.boundingBox())!;
+    expect(photoBounds.x).toBeCloseTo(storyBounds.left, 1);
+    expect(textBounds.x + textBounds.width).toBeCloseTo(storyBounds.right, 1);
     if (width >= 768) {
       expect(textBounds.x).toBeGreaterThanOrEqual(
         photoBounds.x + photoBounds.width,
