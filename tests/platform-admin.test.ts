@@ -388,6 +388,32 @@ test("a photo-only administrative publication needs no Stripe configuration and 
   assert.equal(payload?.include_video, false);
   assert.deepEqual(actions, ["publish"]);
 });
+test("administrative publication explains the selected owner's email verification requirement", async () => {
+  authorized = true;
+  publicationError = "P0403";
+  const response = await PUBLISH(
+    request({ propertyId: id, package: "photos" }),
+  );
+  assert.equal(response.status, 403);
+  assert.match(
+    (await response.json()).error,
+    /Titularul contului trebuie să confirme/,
+  );
+});
+
+test("administrative publication distinguishes a missing database function from invalid listing details", async () => {
+  authorized = true;
+  publicationError = "PGRST202";
+  const response = await PUBLISH(
+    request({ propertyId: id, package: "photos" }),
+  );
+  assert.equal(response.status, 503);
+  assert.match(
+    (await response.json()).error,
+    /lipsește din schema Supabase\. Referință [a-f0-9]{8}\./,
+  );
+});
+
 test("in-flight payments and concurrent checkout or role changes do not receive a success response", async () => {
   authorized = true;
   checkout = "cs_live_existing";

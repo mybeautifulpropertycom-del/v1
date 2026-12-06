@@ -14,6 +14,7 @@ import { publicationPackages } from "@/lib/publication-packages";
 import { publicationErrors, type Property, type Profile } from "@/lib/model";
 import { recordLiveSession } from "@/lib/stripe-live";
 import { wakeVideoWorker } from "@/lib/higgsfield-worker";
+import { publicationDatabaseError } from "@/lib/publication-error";
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export async function POST(request: Request) {
@@ -59,7 +60,8 @@ export async function POST(request: Request) {
       .select("id,status,checkout_session_id,attempt")
       .eq("property_id", id)
       .maybeSingle();
-    if (orderError) throw orderError;
+    if (orderError)
+      throw publicationDatabaseError("read_property_order", orderError);
     // Stop an already-open payment form before granting publication at no cost.
     if (order?.checkout_session_id && order.status === "pending") {
       const config = stripeConfiguration();
@@ -100,15 +102,12 @@ export async function POST(request: Request) {
         throw new BillingError("Este necesar accesul de administrator.", 403);
       if (publishError.code === "P0409")
         throw new BillingError(
-          "Checkout changed while you were publishing. Refresh and try again.",
+          "Starea publicării s-a schimbat. Reîncarcă pagina și încearcă din nou.",
           409,
         );
-      throw new BillingError(
-        "Publication could not be completed. Check the admin database upgrade and the property details.",
-      );
     }
-    if (!result?.published)
-      throw new BillingError("Publication is not confirmed yet.");
+    if (publishError || !result?.published)
+      throw publicationDatabaseError("admin_publish_property", publishError);
     if (result.videoIncluded && videoEnabled()) after(wakeVideoWorker);
     return billingJson(result);
   } catch (error) {

@@ -1,4 +1,5 @@
 import { recordLiveSession } from "./stripe-live";
+import { publicationDatabaseError } from "./publication-error";
 import {
   billingDatabase,
   BillingError,
@@ -18,7 +19,7 @@ export async function publishPropertyPhotos(
     .eq("owner_id", ownerId)
     .maybeSingle();
   if (orderError)
-    throw new BillingError("Starea publicării nu a putut fi verificată.");
+    throw publicationDatabaseError("read_property_order", orderError);
 
   if (order?.status === "pending" && order.checkout_session_id) {
     const config = stripeConfiguration();
@@ -65,8 +66,6 @@ export async function publishPropertyPhotos(
       400,
     );
   if (error || !data?.published)
-    throw new BillingError(
-      "Publicarea gratuită nu a putut fi confirmată. Încearcă din nou.",
-    );
+    throw publicationDatabaseError("publish_property_photos", error);
   return data;
 }
