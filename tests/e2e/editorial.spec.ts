@@ -100,44 +100,17 @@ test("calendar handles December to January and the maximum year of requests", as
   ).toBeEnabled();
 });
 
-test("the pinned photographs change on scroll and remain separate from the complete gallery", async ({
+test("the introduction leads directly to the details and the complete gallery still opens", async ({
   page,
 }) => {
   await page.goto("/modele/editorial");
-  const scroll = page.locator(".estate-scroll-stage");
-  await expect(scroll).toHaveAttribute("data-pinned", "true");
-  await expect(scroll.locator(".estate-scene")).toHaveCount(20);
+  await expect(page.locator("#story + #details")).toBeVisible();
   await expect(page.locator(".estate-footer")).not.toContainText(
     "Property information supplied by the listing agent.",
   );
   await expect(page.locator(".estate-footer")).not.toContainText(
     "Details are subject to verification.",
   );
-  await page.evaluate(() => {
-    const root = document.querySelector(".estate-scroll-stage")!;
-    window.scrollTo({
-      top:
-        root.getBoundingClientRect().top +
-        window.scrollY +
-        window.innerHeight * 0.85,
-      behavior: "instant",
-    });
-  });
-  await expect(page.locator(".estate-scene.is-active img")).toHaveAttribute(
-    "alt",
-    /fotografia 2$/,
-  );
-  await expect(page.locator(".estate-scroll-sticky")).toHaveCSS(
-    "position",
-    "sticky",
-  );
-  const bounds = await page.locator(".estate-scenes").boundingBox();
-  expect(bounds?.y).toBeCloseTo(0, 0);
-  expect(bounds?.height).toBe(page.viewportSize()!.height);
-  await expect(page.locator(".estate-scroll-heading")).toHaveCount(0);
-  await expect(scroll.locator("button, a, svg")).toHaveCount(0);
-  await expect(scroll).not.toContainText("Take a closer look");
-  await expect(scroll).not.toContainText("SCROLL TO DISCOVER");
   await expect(page.locator(".estate-gallery-grid > button")).toHaveCount(40);
   const photo = page.getByRole("button", {
     name: "Mărește fotografia proprietății 3",
@@ -163,12 +136,22 @@ test("Editorial details place the interactive gallery to the left on desktop and
   const layout = section.locator(".estate-details-layout");
   const gallery = section.locator(".estate-details-gallery");
   const details = section.locator(".estate-details-copy");
+  const specifications = details.locator(".estate-specifications > div");
   await expect(details.locator(".estate-details-price dd")).toHaveText(
     "850.000 EUR",
   );
   await expect(details.locator(".estate-details-address")).toContainText(
     "București",
   );
+  await expect(details.locator(".estate-details-address")).toHaveCSS(
+    "font-size",
+    "13px",
+  );
+  await expect(details.locator(".estate-amenities li").first()).toHaveCSS(
+    "font-size",
+    "12px",
+  );
+  await expect(specifications).toHaveCount(6);
   const amenitiesHeading = details.getByRole("heading", {
     name: "Facilități și dotări",
   });
@@ -183,6 +166,15 @@ test("Editorial details place the interactive gallery to the left on desktop and
   }
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
+    const rows = await specifications.evaluateAll((features) => {
+      const byTop = new Map<number, number>();
+      for (const feature of features) {
+        const { top } = feature.getBoundingClientRect();
+        byTop.set(top, (byTop.get(top) ?? 0) + 1);
+      }
+      return [...byTop.values()];
+    });
+    expect(rows).toEqual(width >= 768 ? [3, 3] : [2, 2, 2]);
     await expect(layout).toHaveCSS("border-left-width", "0px");
     await expect(layout).toHaveCSS("box-shadow", "none");
     const storyBounds = await page.locator("#story").evaluate((el) => {
@@ -226,54 +218,15 @@ test("Editorial details place the interactive gallery to the left on desktop and
   ).toHaveText("5 / 40");
 });
 
-test("mobile keeps the scroll gallery in reduced motion without animating photo changes", async ({
+test("the mobile viewing calendar stays accessible after browsing the photos", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/modele/editorial");
-  const stage = page.locator(".estate-scroll-stage");
-  await expect(stage).toHaveAttribute("data-pinned", "true");
-  await expect(stage.locator(".estate-scene")).toHaveCount(20);
-  await expect(stage.locator(".estate-scene.is-active")).toHaveCSS(
-    "transition-duration",
-    "0s",
-  );
-  for (const preference of ["reduce", "no-preference"] as const) {
-    await page.emulateMedia({ reducedMotion: preference });
-    for (const index of [1, 19]) {
-      await stage.evaluate((root, index) => {
-        const viewport = root.querySelector(".estate-scroll-sticky")!;
-        const bounds = root.getBoundingClientRect();
-        const travel = bounds.height - viewport.getBoundingClientRect().height;
-        window.scrollTo({
-          top: bounds.top + scrollY + (travel * index) / 19,
-          behavior: "instant",
-        });
-      }, index);
-      await expect(
-        stage.locator(".estate-scene.is-active img"),
-      ).toHaveAttribute("alt", new RegExp(`fotografia ${index + 1}$`));
-      await expect(stage.locator(".estate-scroll-sticky")).toHaveCSS(
-        "position",
-        "sticky",
-      );
-      const bounds = await stage.locator(".estate-scenes").boundingBox();
-      expect(bounds?.y).toBeCloseTo(0, 0);
-      expect(bounds?.height).toBe(844);
-    }
-  }
-  await expect(stage.locator("img")).toHaveCount(2);
-  await expect(page.locator(".estate-gallery-grid > button")).toHaveCount(40);
-  await page.locator(".estate-scroll-stage").evaluate((root) => {
-    window.scrollTo({
-      top: root.getBoundingClientRect().bottom + scrollY,
-      behavior: "instant",
-    });
-  });
-  expect(
-    (await page.locator(".estate-scroll-sticky").boundingBox())!.y,
-  ).toBeLessThan(0);
+  await page
+    .locator("#details .estate-details-gallery")
+    .scrollIntoViewIfNeeded();
   await page
     .locator(".estate-nav")
     .getByRole("button", { name: "Programează o vizionare", exact: true })

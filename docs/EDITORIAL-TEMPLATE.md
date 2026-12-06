@@ -1,9 +1,8 @@
 # The Editorial
 
-The English Editorial design follows the supplied reference screenshots: an
-image-led hero, cream story section, forest-green scroll sequence, a photograph
-alongside the property specifications, a separate complete gallery, film, agent
-contact, and a final viewing invitation. The Heritage and Panorama remain available.
+The Editorial design includes an image-led hero, a cream introduction,
+property specifications with an inline gallery, a separate complete gallery,
+film, agent contact, and a final viewing invitation.
 
 The residence title, description, location, price, dimensions, rooms, amenities,
 and photographs come from the saved property. The agent's identity, brokerage,
@@ -13,12 +12,10 @@ the notes in [ASSETS.md](ASSETS.md).
 
 ## Photography
 
-The introduction scrolls out of view before the photograph sequence begins.
-On larger screens, only the photographs and their captions fill the pinned
-viewport, changing as the visitor scrolls. The sequence has no buttons, numbers,
-arrows, progress lines, or scrolling prompts. On smaller screens and with reduced
-motion enabled, all featured photographs follow one another in the normal page
-flow. The complete gallery is independent and opens a keyboard-accessible lightbox.
+The details section follows the introduction. On desktop, the inline gallery
+sits on the left beside the property specifications. On phones, the gallery
+sits above the specifications, which use two columns. The inline and complete
+galleries both open the keyboard-accessible lightbox.
 
 ## Viewing requests
 
@@ -50,8 +47,8 @@ generation or video persistence is implemented in this change.
 - `npm test`: model, inquiry validation, calendar date boundaries, and PostgreSQL
   checks for viewing-request persistence and owner isolation.
 - `npm run build` and `npm run typecheck`.
-- `npm run test:e2e` with a demo build: pinned photographs, independent gallery,
-  reduced motion, mobile layout, calendar navigation, focus behavior, preview
+- `npm run test:e2e` with a demo build: inline gallery, complete gallery,
+  mobile layout, calendar navigation, focus behavior, preview
   non-submission, inline editing, and shared profile updates across all designs.
 
 The browser tests use empty Supabase environment variables. Rebuild with the real

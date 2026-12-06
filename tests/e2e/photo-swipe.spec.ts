@@ -70,12 +70,6 @@ for (const theme of ["minimal", "editorial"]) {
     context,
   }) => {
     await page.goto(`/modele/${theme}`);
-    if (theme === "editorial") {
-      await expect(page.locator(".estate-scroll-stage")).toHaveAttribute(
-        "data-pinned",
-        "true",
-      );
-    }
     const client = await context.newCDPSession(page);
     const gallery = page.locator("#details .property-details-gallery");
     const photo = gallery.getByRole("button", {

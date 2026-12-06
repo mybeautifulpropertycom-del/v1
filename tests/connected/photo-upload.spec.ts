@@ -109,7 +109,7 @@ test("uploads an optimized WebP even when the browser canvas only returns PNG", 
   await expect(page.locator(".editor-error")).toHaveCount(0);
 });
 
-test("40-photo galleries use responsive lazy images and the pinned story only mounts nearby photographs", async ({
+test("the Editorial details and complete galleries support 40 responsive lazy photos", async ({
   page,
 }) => {
   const images = Array.from(
@@ -135,11 +135,9 @@ test("40-photo galleries use responsive lazy images and the pinned story only mo
     "srcset",
     /_next\/image\?.*640w/,
   );
-  await expect(page.locator(".estate-scroll-stage")).toHaveAttribute(
-    "data-pinned",
-    "true",
-  );
-  await expect(page.locator(".estate-scene img")).toHaveCount(2);
+  const thumbnails = page.locator("#details .property-details-thumbnails img");
+  await expect(thumbnails).toHaveCount(40);
+  await expect(thumbnails.last()).toHaveAttribute("loading", "lazy");
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByRole("button", { name: /Fotografii/ }).click();
   await expect(page.locator(".upload-area")).toContainText("40/40 fotografii");

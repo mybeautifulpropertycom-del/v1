@@ -11,7 +11,7 @@ import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -35,131 +35,6 @@ import { PropertyDetailsGallery } from "./property-details-gallery";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
-
-const SCROLL_GALLERY_CAPTIONS = [
-  ["Imaginează-ți", "cum ar fi să locuiești aici."],
-  ["Fă loc", "următorului tău capitol."],
-  ["Vino acasă", "în spațiul tău."],
-  ["Mai rămâi puțin.", "Privește mai atent."],
-  ["O nouă adresă.", "Un nou început."],
-  ["Imaginează-ți", "viața de zi cu zi aici."],
-  ["Vino cu planurile tale.", "Transformă acest loc în acasă."],
-  ["Găsește un loc", "în care să prinzi rădăcini."],
-  ["Următoarea ta mutare", "ar putea începe aici."],
-  ["Gândește-te la oamenii", "pe care i-ai primi aici."],
-  ["Un loc în care să revii.", "Un loc al tău."],
-  ["Privește în tihnă.", "Descoperă ce ți se potrivește."],
-  ["Dă-ți voie să te", "simți acasă."],
-  ["Un nou început", "cu loc pentru tine."],
-  ["Transformă o posibilitate", "în casa ta."],
-  ["Descoperă detaliile.", "Imaginează-ți zilele aici."],
-  ["Unde ar putea", "începe povestea ta?"],
-  ["Imaginează-ți momentul", "în care primești cheile."],
-  ["Mai sunt multe", "de descoperit aici."],
-  ["Descoperă locul personal.", "Imaginează-ți ce urmează."],
-] as const;
-
-function ScrollGallery({ images, title }: { images: string[]; title: string }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const sticky = useRef<HTMLDivElement>(null);
-  const [supportsSticky, setSupportsSticky] = useState(false);
-  const [active, setActive] = useState(0);
-  const steps = images.length - 1;
-  const pinned = supportsSticky && steps > 0;
-
-  useEffect(() => {
-    setSupportsSticky(
-      window.CSS?.supports?.("position", "sticky") ||
-        window.CSS?.supports?.("position", "-webkit-sticky") ||
-        false,
-    );
-  }, []);
-
-  useEffect(() => {
-    const root = stage.current;
-    const viewport = sticky.current;
-    if (!pinned || !root || !viewport) return;
-    let frame = 0;
-    const visualViewport = window.visualViewport;
-    const update = () => {
-      frame = 0;
-      const distance = Math.max(1, root.offsetHeight - viewport.offsetHeight);
-      const progress = -root.getBoundingClientRect().top / distance;
-      setActive(Math.max(0, Math.min(steps, Math.round(progress * steps))));
-    };
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    visualViewport?.addEventListener("resize", schedule);
-    update();
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      visualViewport?.removeEventListener("resize", schedule);
-    };
-  }, [pinned, steps]);
-
-  if (!images.length) return null;
-  return (
-    <section
-      className="estate-scroll-gallery"
-      aria-label="Descoperă proprietatea în fotografii"
-    >
-      <div
-        className="estate-scroll-stage"
-        ref={stage}
-        data-pinned={pinned ? "true" : undefined}
-        style={{ "--estate-scroll-steps": steps } as CSSProperties}
-      >
-        <div className="estate-scroll-sticky" ref={sticky}>
-          <div
-            className="estate-scenes"
-            role="group"
-            aria-label="Fotografiile proprietății"
-          >
-            {images.map((image, index) => {
-              const caption = SCROLL_GALLERY_CAPTIONS[index];
-              return (
-                <div
-                  key={`${image}-${index}`}
-                  className={`estate-scene ${active === index ? "is-active" : ""}`}
-                  aria-hidden={active !== index || undefined}
-                >
-                  {(pinned
-                    ? Math.abs(index - active) <= 1
-                    : active === index) && (
-                    <PropertyImage
-                      src={image}
-                      alt={`${title} — fotografia ${index + 1}`}
-                      loading="lazy"
-                      sizes="100vw"
-                    />
-                  )}
-                  <div className="estate-scene-copy">
-                    <span className="estate-eyebrow">O altă perspectivă</span>
-                    <h3>
-                      {caption[0]}
-                      <br />
-                      <em>{caption[1]}</em>
-                    </h3>
-                    <p>
-                      O locuință înseamnă mai mult decât prima impresie.
-                      <br />
-                      Imaginează-te aici.
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function EditorialWebsite({
   property,
@@ -437,10 +312,6 @@ export function EditorialWebsite({
             </p>
           </div>
         </section>
-        <ScrollGallery
-          images={property.images.slice(0, SCROLL_GALLERY_CAPTIONS.length)}
-          title={property.title}
-        />
         <section
           className="estate-details estate-pad estate-space"
           id="details"

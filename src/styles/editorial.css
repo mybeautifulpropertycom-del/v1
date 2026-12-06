@@ -318,110 +318,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.estate-scroll-gallery {
-  background: #15332d;
-  color: #f7f7ef;
-}
-.estate-scroll-sticky {
-  position: relative;
-}
-.estate-scroll-stage[data-pinned] {
-  --estate-scroll-viewport: 100vh;
-  --estate-scroll-step: 85vh;
-  height: calc(
-    var(--estate-scroll-viewport) + var(--estate-scroll-step) *
-      var(--estate-scroll-steps)
-  );
-}
-@supports (height: 100dvh) and (height: 100svh) {
-  .estate-scroll-stage[data-pinned] {
-    --estate-scroll-viewport: 100dvh;
-    /* Keep each step stable while the mobile browser toolbar moves. */
-    --estate-scroll-step: 85svh;
-  }
-}
-.estate-scroll-stage[data-pinned] .estate-scroll-sticky {
-  position: -webkit-sticky;
-  position: sticky;
-  top: 0;
-  height: var(--estate-scroll-viewport);
-  display: flex;
-  flex-direction: column;
-}
-.estate-scenes {
-  position: relative;
-}
-.estate-scroll-stage[data-pinned] .estate-scenes {
-  height: 100%;
-}
-.estate-scene {
-  position: relative;
-  min-height: 480px;
-  height: min(68vw, 640px);
-  overflow: hidden;
-}
-.estate-scroll-stage:not([data-pinned]) .estate-scene:not(.is-active) {
-  display: none;
-}
-.estate-scroll-stage[data-pinned] .estate-scene {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.7s ease;
-}
-.estate-scroll-stage[data-pinned] .estate-scene.is-active {
-  opacity: 1;
-}
-.estate-scene > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.estate-scroll-stage[data-pinned] .estate-scene > img {
-  transform: scale(1.04);
-  transition: transform 1.2s ease-out;
-}
-.estate-scroll-stage[data-pinned] .estate-scene.is-active > img {
-  transform: scale(1);
-}
-.estate-scene::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #0e2a22b3, #10261d1a 65%),
-    linear-gradient(0deg, #122d23aa, transparent 70%);
-  pointer-events: none;
-}
-.estate-scene-copy {
-  position: absolute;
-  left: max(6%, calc((100% - 1440px) / 2));
-  bottom: 65px;
-  z-index: 1;
-  max-width: 75%;
-}
-.estate-scene-copy .estate-eyebrow {
-  font-size: 8px;
-  color: #e5e9d7;
-}
-.estate-scene-copy h3 {
-  font: 600 var(--estate-flow-heading-size)/1.12 var(--serif);
-  color: #fff;
-  letter-spacing: -0.03em;
-  margin: 20px 0;
-}
-.estate-scene-copy h3 em {
-  color: #fff;
-}
-.estate-scene-copy > p {
-  font-size: 12px;
-  color: #e5e9dc;
-  line-height: 1.8;
-}
 .estate-details.estate-space {
+  padding-top: clamp(24px, 3.2vw, 48px);
   padding-bottom: clamp(36px, 4vw, 64px);
 }
 .estate-details-layout {
@@ -504,7 +402,7 @@
   min-width: 0;
   color: var(--estate-ink);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .estate-specifications {
@@ -519,11 +417,13 @@
   padding: 10px clamp(8px, 1.05vw, 15px);
   overflow-wrap: anywhere;
 }
-.estate-specifications > div:not(:nth-child(3n + 1)) {
-  border-left: 1px solid var(--estate-line);
-}
-.estate-specifications > div:nth-child(n + 4) {
-  border-top: 1px solid var(--estate-line);
+@media (min-width: 768px) {
+  .estate-specifications > div:not(:nth-child(3n + 1)) {
+    border-left: 1px solid var(--estate-line);
+  }
+  .estate-specifications > div:nth-child(n + 4) {
+    border-top: 1px solid var(--estate-line);
+  }
 }
 .estate-specifications dt {
   color: var(--estate-muted);
@@ -558,7 +458,7 @@
   border-radius: 9px;
   color: var(--estate-ink);
   background: var(--estate-wash);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   overflow-wrap: anywhere;
   text-align: center;
@@ -592,6 +492,15 @@
   }
   .estate-details-address {
     flex-basis: auto;
+  }
+  .estate-specifications {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .estate-specifications > div:nth-child(even) {
+    border-left: 1px solid var(--estate-line);
+  }
+  .estate-specifications > div:nth-child(n + 3) {
+    border-top: 1px solid var(--estate-line);
   }
   .estate-amenities {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1416,19 +1325,6 @@
   .estate-story-copy > p {
     font-size: 13px;
     line-height: 1.95;
-  }
-  .estate-scene {
-    min-height: 520px;
-  }
-  .estate-scene-copy {
-    bottom: 90px;
-    max-width: 75%;
-  }
-  .estate-scene-copy h3 {
-    font-size: var(--estate-flow-heading-size);
-  }
-  .estate-scene-copy p {
-    font-size: 11px;
   }
   .estate-film {
     padding-block: 60px;
