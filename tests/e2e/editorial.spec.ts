@@ -155,7 +155,7 @@ test("the pinned photographs change on scroll and remain separate from the compl
   ).toBeVisible();
 });
 
-test("Editorial details place the interactive gallery to the right on desktop and first on phones", async ({
+test("Editorial details place the interactive gallery to the left on desktop and first on phones", async ({
   page,
 }) => {
   await page.goto("/modele/editorial");
@@ -176,8 +176,8 @@ test("Editorial details place the interactive gallery to the right on desktop an
     const photoBounds = (await gallery.boundingBox())!;
     const textBounds = (await details.boundingBox())!;
     if (width >= 768) {
-      expect(photoBounds.x).toBeGreaterThanOrEqual(
-        textBounds.x + textBounds.width,
+      expect(textBounds.x).toBeGreaterThanOrEqual(
+        photoBounds.x + photoBounds.width,
       );
     } else {
       expect(textBounds.y).toBeGreaterThanOrEqual(

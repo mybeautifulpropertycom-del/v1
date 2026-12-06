@@ -427,7 +427,7 @@
 .estate-details-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
-  grid-template-areas: "copy gallery";
+  grid-template-areas: "gallery copy";
   align-items: start;
   gap: clamp(24px, 3.2vw, 48px);
   padding: clamp(16px, 2.4vw, 36px);
