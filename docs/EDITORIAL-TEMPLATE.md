@@ -12,10 +12,12 @@ the notes in [ASSETS.md](ASSETS.md).
 
 ## Photography
 
-The details section follows the introduction. On desktop, the inline gallery
-sits on the left beside the property specifications. On phones, the gallery
-sits above the specifications, which use two columns. The inline and complete
-galleries both open the keyboard-accessible lightbox.
+After the introduction, the scroll gallery presents up to six property photos.
+The viewport stays pinned while the visitor scrolls through the scenes. With one
+photo, the section uses a static image. The details section follows, with the
+inline gallery to the left on desktop and above the two-column specifications on
+phones. The inline and complete galleries both open the keyboard-accessible
+lightbox.
 
 ## Viewing requests
 
@@ -47,7 +49,7 @@ generation or video persistence is implemented in this change.
 - `npm test`: model, inquiry validation, calendar date boundaries, and PostgreSQL
   checks for viewing-request persistence and owner isolation.
 - `npm run build` and `npm run typecheck`.
-- `npm run test:e2e` with a demo build: inline gallery, complete gallery,
+- `npm run test:e2e` with a demo build: scroll gallery, inline gallery, complete gallery,
   mobile layout, calendar navigation, focus behavior, preview
   non-submission, inline editing, and shared profile updates across all designs.
 

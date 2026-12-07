@@ -227,6 +227,7 @@ test("Editorial hero handles long text, an empty gallery and menu dismissal with
   await page.goto(`/previzualizare/${id}`);
   const hero = page.locator(".estate-hero");
   await expect(hero.locator(".estate-photo-count")).toHaveCount(0);
+  await expect(page.locator(".estate-scroll-gallery")).toHaveCount(0);
   await expect(hero.locator(".estate-hero-price dd")).toContainText("/ lună");
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
