@@ -13,6 +13,7 @@ import "@/styles/neighbourhood.css";
 import "@/styles/workspace-typography.css";
 import "@/styles/agent-guide.css";
 import { htmlLanguage } from "@/i18n/config";
+import { GOOGLE_ADS_ID } from "@/lib/google-ads";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";
 import { HOME_TITLE, HOME_DESCRIPTION, siteOrigin } from "@/lib/seo";
 
@@ -57,11 +58,18 @@ export default function RootLayout({
                 analytics_storage: 'denied'
               });
               window.gtag('js', new Date());
+              const adsId = ${JSON.stringify(GOOGLE_ADS_ID)};
+              window.gtag('config', adsId);
 
-              const tag = document.createElement('script');
-              tag.async = true;
-              tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WVTF8PDW';
-              document.head.appendChild(tag);
+              for (const src of [
+                'https://www.googletagmanager.com/gtag/js?id=' + adsId,
+                'https://www.googletagmanager.com/gtm.js?id=GTM-WVTF8PDW'
+              ]) {
+                const tag = document.createElement('script');
+                tag.async = true;
+                tag.src = src;
+                document.head.appendChild(tag);
+              }
             })();
           `}
         </Script>

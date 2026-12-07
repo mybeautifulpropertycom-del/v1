@@ -54,6 +54,21 @@ test("signup opens the workspace and enables publication before email confirmati
     };
   };
   async function mockAuth(context: BrowserContext) {
+    await context.addInitScript(() => {
+      Object.assign(window, {
+        gtag: (...args: unknown[]) => {
+          if (args[0] !== "event" || args[1] !== "conversion") return;
+          const conversions = JSON.parse(
+            sessionStorage.getItem("test-google-ads-conversions") ?? "[]",
+          );
+          conversions.push(args[2]);
+          sessionStorage.setItem(
+            "test-google-ads-conversions",
+            JSON.stringify(conversions),
+          );
+        },
+      });
+    });
     await context.route(/https:\/\/[^/]+\.supabase\.co\//, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -112,6 +127,11 @@ test("signup opens the workspace and enables publication before email confirmati
   }
   await mockAuth(page.context());
   await page.goto("/inregistrare");
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("test-google-ads-conversions"),
+    ),
+  ).toBeNull();
   await page.getByLabel("Nume complet").fill(registrationName);
   await page.getByLabel("Adresă de e-mail").fill(email);
   await page.getByLabel("Parolă", { exact: true }).fill(password);
@@ -125,6 +145,27 @@ test("signup opens the workspace and enables publication before email confirmati
   await expect(page.getByText(/confirmă adresa de e-mail/i)).toHaveCount(0);
   expect(registrations).toBe(1);
   expect(confirmations).toBe(0);
+
+  const conversions = await page.evaluate(() =>
+    sessionStorage.getItem("test-google-ads-conversions"),
+  );
+  expect(JSON.parse(conversions ?? "[]")).toEqual([
+    {
+      send_to: "AW-18620981399/v30qCPv7p8cdEJfBlq9F",
+      value: 1,
+      currency: "RON",
+      transaction_id: `signup-${accountId}`,
+    },
+  ]);
+  await page.reload();
+  await expect(
+    page.getByRole("navigation", { name: "Navigare principală" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("test-google-ads-conversions"),
+    ),
+  ).toBe(conversions);
 
   await page.goto("/panou/proprietati/noua");
   await page.getByLabel("Titlul proprietății").fill("Ciornă din prima sesiune");
@@ -156,6 +197,11 @@ test("signup opens the workspace and enables publication before email confirmati
       `/confirma-email#token_hash=${tokenHash}&type=email_change`,
     );
     await expect(link).toHaveURL(/\/panou$/);
+    expect(
+      await link.evaluate(() =>
+        sessionStorage.getItem("test-google-ads-conversions"),
+      ),
+    ).toBeNull();
     await expect(
       link.getByRole("heading", { name: "Ciornă din prima sesiune" }),
     ).toBeVisible();

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
+import { trackAccountSignup } from "@/lib/google-ads";
 import { getSupabase } from "@/lib/supabase";
 import {
   confirmationPath,
@@ -116,7 +117,12 @@ export function Auth({
               },
             });
             if (signup.error) throw signup.error;
-            if (signup.data.session) router.replace(destination);
+            const { user, session: signupSession } = signup.data;
+            // Supabase may return an obfuscated user with no identities for
+            // an existing account when email confirmation is enabled.
+            if (user && (signupSession || user.identities?.length))
+              trackAccountSignup(user.id);
+            if (signupSession) router.replace(destination);
             else {
               setMessage(
                 "Ți-am trimis un e-mail pentru a finaliza înregistrarea.",
@@ -127,7 +133,10 @@ export function Auth({
           }
           if (error) throw error;
         }
-        const { error } = await supabase.auth.updateUser(
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.updateUser(
           { email: address, password, data: { name: fullName } },
           { emailRedirectTo },
         );
@@ -139,6 +148,8 @@ export function Auth({
           )
         )
           throw error;
+        if (!error && user && !session?.user.new_email)
+          trackAccountSignup(user.id);
         router.replace(destination);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
