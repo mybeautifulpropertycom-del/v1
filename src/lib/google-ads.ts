@@ -12,17 +12,25 @@ type ConversionTag = (
 ) => void;
 
 export function trackAccountSignup(accountId: string) {
+  trackConversion("v30qCPv7p8cdEJfBlq9F", `signup-${accountId}`);
+}
+
+export function trackFirstPublication(accountId: string) {
+  trackConversion("hAqJCKalrscdEJfBlq9F", `publication-${accountId}`);
+}
+
+function trackConversion(label: string, transactionId: string) {
   const { gtag } = window as Window & { gtag?: ConversionTag };
   if (typeof gtag !== "function") return;
 
   try {
     gtag("event", "conversion", {
-      send_to: `${GOOGLE_ADS_ID}/v30qCPv7p8cdEJfBlq9F`,
+      send_to: `${GOOGLE_ADS_ID}/${label}`,
       value: 1,
       currency: "RON",
-      transaction_id: `signup-${accountId}`,
+      transaction_id: transactionId,
     });
   } catch {
-    // Registration succeeds even when the advertising tag is unavailable.
+    // Advertising tags must not interfere with the action they measure.
   }
 }

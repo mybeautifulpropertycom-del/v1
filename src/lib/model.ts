@@ -50,6 +50,7 @@ export type Property = {
   images: string[];
   template: TemplateId;
   status: "draft" | "published";
+  first_published_at?: string | null;
   created_at: string;
   updated_at: string;
   website_copy?: SavedPropertyStory | null;
@@ -57,7 +58,7 @@ export type Property = {
 export type Workspace = { profile: Profile; properties: Property[] };
 export type PublicProperty = Omit<
   Property,
-  "owner_id" | "created_at" | "updated_at"
+  "owner_id" | "created_at" | "updated_at" | "first_published_at"
 >;
 export type PublicProfile = Omit<Profile, "id">;
 

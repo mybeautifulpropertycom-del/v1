@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { trackFirstPublication } from "@/lib/google-ads";
 import { publicPath, type Property } from "@/lib/model";
 import { useWorkspace } from "./workspace-provider";
 import { adminRequest } from "@/lib/admin-client";
@@ -112,6 +113,41 @@ async function request(
   return body;
 }
 
+function publicationConversionKey(propertyId: string) {
+  return `google-ads:publication:${propertyId}`;
+}
+
+function rememberPublicationAttempt(property: Property) {
+  if (property.status !== "draft" || property.first_published_at) return;
+  try {
+    sessionStorage.setItem(publicationConversionKey(property.id), "pending");
+  } catch {
+    // Continue with publication when browser storage is unavailable.
+  }
+}
+
+async function reportPublicationConversion(propertyId: string) {
+  try {
+    const key = publicationConversionKey(propertyId);
+    if (sessionStorage.getItem(key) !== "pending") return;
+    sessionStorage.removeItem(key);
+
+    const { data } = await getSupabase()!.auth.getSession();
+    if (!data.session) return;
+    const response = await fetch(
+      `/api/properties/first-publication?propertyId=${encodeURIComponent(propertyId)}`,
+      {
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (response.ok && (await response.json()).firstPublication === true)
+      trackFirstPublication(data.session.user.id);
+  } catch {
+    // Tracking is best effort.
+  }
+}
+
 function Modal({
   onClose,
   children,
@@ -206,6 +242,8 @@ export function usePropertyPublication(options: {
     const result: PublicationStatus = managedOwnerId
       ? await adminPublicationStatus(id, managedOwnerId)
       : await request(id, "GET");
+    if (result.published && !managedOwnerId && !administrator.current)
+      void reportPublicationConversion(id);
     setStatus(result);
     if (
       result.published &&
@@ -323,7 +361,9 @@ export function usePropertyPublication(options: {
         return;
       }
       const offer = publicationPackages[selected];
-      const result = administrator.current
+      const publishAsAdmin = administrator.current;
+      if (!publishAsAdmin) rememberPublicationAttempt(property);
+      const result = publishAsAdmin
         ? await adminRequest("publish", {
             propertyId: property.id,
             ownerId: managedOwnerId,
@@ -332,6 +372,8 @@ export function usePropertyPublication(options: {
             package: selected,
           })
         : await request(property.id, "POST", false, selected);
+      if (!publishAsAdmin && result.published && !result.publicationError)
+        void reportPublicationConversion(property.id);
       if (attempt !== generation.current) return;
       if (result.publicationError) throw new Error(result.publicationError);
       if (result.published) {
