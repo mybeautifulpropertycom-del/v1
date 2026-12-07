@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito-sans";
 import "@fontsource-variable/playfair-display";
@@ -12,6 +13,7 @@ import "@/styles/neighbourhood.css";
 import "@/styles/workspace-typography.css";
 import "@/styles/agent-guide.css";
 import { htmlLanguage } from "@/i18n/config";
+import { PLATFORM_DOMAIN } from "@/lib/platform-brand";
 import { HOME_TITLE, HOME_DESCRIPTION, siteOrigin } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -32,7 +34,38 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang={htmlLanguage}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Script id="platform-google-tag" strategy="beforeInteractive">
+          {`
+            (() => {
+              if (location.hostname !== ${JSON.stringify(PLATFORM_DOMAIN)} ||
+                  /^\\/(confirma-email|resetare-parola)(?:\\/|$)/.test(location.pathname)) return;
+              const fragment = new URLSearchParams(location.hash.slice(1));
+              const query = new URLSearchParams(location.search);
+              if (fragment.has('access_token') || fragment.has('token_hash') ||
+                  query.has('token_hash')) return;
+
+              window.dataLayer = window.dataLayer || [];
+              window.gtag = window.gtag || function () {
+                window.dataLayer.push(arguments);
+              };
+              window.gtag('consent', 'default', {
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied',
+                analytics_storage: 'denied'
+              });
+              window.gtag('js', new Date());
+
+              const tag = document.createElement('script');
+              tag.async = true;
+              tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-WVTF8PDW';
+              document.head.appendChild(tag);
+            })();
+          `}
+        </Script>
+      </body>
     </html>
   );
 }
