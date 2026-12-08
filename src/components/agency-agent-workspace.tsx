@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { ArrowLeft, Building2, Inbox } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   agencyAgentPageSize,
+  deleteAgencyProperty,
   readAgencyAgentPage,
   type AgencyAgentMember,
   type AgencyAgentProperty,
@@ -35,8 +36,10 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
   const [workspace, setWorkspace] = useState<{
     member: AgencyAgentMember;
     properties: AgencyAgentProperty[];
+    canManageProperties?: boolean;
   } | null>(null);
   const [error, setError] = useState("");
+  const deleted = useRef(new Set<string>());
 
   useEffect(() => {
     let active = true;
@@ -45,11 +48,8 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
       if (loading || document.visibilityState !== "visible") return;
       loading = true;
       try {
-        const { member, properties } = await readAgencyAgentPage(
-          agentId,
-          "properties",
-          0,
-        );
+        const { member, properties, canManageProperties } =
+          await readAgencyAgentPage(agentId, "properties", 0);
         const all = [...properties];
         let count = properties.length;
         for (
@@ -64,9 +64,12 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
         if (active) {
           setWorkspace({
             member,
+            canManageProperties,
             properties: [
               ...new Map(
-                all.map((property) => [property.id, property]),
+                all
+                  .filter(({ id }) => !deleted.current.has(id))
+                  .map((property) => [property.id, property]),
               ).values(),
             ],
           });
@@ -98,6 +101,20 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
     };
   }, [agentId]);
 
+  async function removeProperty(id: string) {
+    await deleteAgencyProperty(agentId, id);
+    deleted.current.add(id);
+    setWorkspace(
+      (current) =>
+        current && {
+          ...current,
+          properties: current.properties.filter(
+            (property) => property.id !== id,
+          ),
+        },
+    );
+  }
+
   return (
     <section className="agency-page">
       <Link href={agencyPath} className="text-button">
@@ -116,7 +133,6 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
                   workspace.member.email ||
                   "Agent imobiliar"}
               </h1>
-              <p>Consultare spațiu de lucru</p>
             </div>
           </header>
           <nav
@@ -145,7 +161,16 @@ function AgentWorkspaceContent({ agentId }: { agentId: string }) {
           ) : workspace.properties.length ? (
             <div className="property-grid">
               {workspace.properties.map((property) => (
-                <PropertyCard key={property.id} property={property} viewOnly />
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  agency={{
+                    agentId,
+                    onDelete: workspace.canManageProperties
+                      ? () => removeProperty(property.id)
+                      : undefined,
+                  }}
+                />
               ))}
             </div>
           ) : (

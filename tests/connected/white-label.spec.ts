@@ -194,7 +194,7 @@ test("an agency manager can invite agents, view their listings and save a logo",
   ).toBeLessThanOrEqual(390);
 });
 
-test("agency manager chooses a team agent and can consult the agent's listings, inbox, calendar and CRM", async ({
+test("agency manager can manage the agent's listings and consult their inbox, calendar and CRM", async ({
   page,
 }) => {
   await workspace(
@@ -205,9 +205,12 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
     "agent",
   );
   const member = { id: agencyOwner, name: "Ana Agent", email: invitedEmail };
-  const listing = {
+  let listing = {
     ...demoWorkspace().properties[0],
+    id: "a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1",
+    owner_id: member.id,
     title: "Proprietatea Anei",
+    status: "draft" as const,
   };
   const lead = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -237,6 +240,37 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
     }),
   );
   let removed = false;
+  let deleted = false;
+  await page.route("**/rpc/white_label_manage_property", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.p_agent).toBe(member.id);
+    expect(body.p_id).toBe(listing.id);
+    if (body.p_action === "read")
+      return route.fulfill({
+        json: {
+          property: listing,
+          profile: {
+            ...demoWorkspace().profile,
+            ...member,
+            profile_role: "agent",
+          },
+          brand: agency,
+        },
+      });
+    if (body.p_action === "save") {
+      expect(body.p_revision).toBe(listing.updated_at);
+      expect(body.p_fields.title).toBe("Proprietatea Anei, actualizată");
+      listing = {
+        ...listing,
+        title: body.p_fields.title,
+        updated_at: new Date().toISOString(),
+      };
+      return route.fulfill({ json: listing });
+    }
+    expect(body.p_action).toBe("delete");
+    deleted = true;
+    return route.fulfill({ json: true });
+  });
   await page.route("**/api/agency/agent-workspace?*", (route) => {
     expect(route.request().method()).toBe("GET");
     const url = new URL(route.request().url());
@@ -250,7 +284,11 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
       json:
         url.searchParams.get("section") === "inquiries"
           ? { member, inquiries: [lead] }
-          : { member, properties: [listing] },
+          : {
+              member,
+              properties: deleted ? [] : [listing],
+              canManageProperties: true,
+            },
     });
   });
   await page.goto("/panou");
@@ -280,6 +318,35 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
   await expect(
     page.getByRole("link", { name: "Editează site-ul" }),
   ).toHaveCount(0);
+  const propertyCard = page.locator(".property-card");
+  await expect(
+    propertyCard.getByText("Descriere", { exact: true }),
+  ).toHaveCount(0);
+  const previewHref = `/previzualizare/agentie/${member.id}/${listing.id}`;
+  await expect(
+    propertyCard.getByRole("link", { name: "Vezi proprietatea" }),
+  ).toHaveAttribute("href", previewHref);
+  await propertyCard
+    .getByRole("link", { name: "Editează", exact: true })
+    .click();
+  await page
+    .getByLabel("Titlul proprietății")
+    .fill("Proprietatea Anei, actualizată");
+  await page
+    .getByRole("button", { name: "Salvează modificările", exact: true })
+    .click();
+  await expect(
+    page.getByText("Modificările au fost salvate.", { exact: true }),
+  ).toBeVisible();
+  await page.goto(previewHref);
+  await expect(
+    page.getByRole("heading", { name: listing.title, exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Înapoi la editor" }).click();
+  await page.locator("a.back-link").click();
+  await expect(
+    propertyCard.getByRole("heading", { name: listing.title }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Mesaje, Calendar și CRM" }).click();
   await expect(page.getByText("Vreau să văd proprietatea.")).toBeVisible();
   await expect(
@@ -302,6 +369,15 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
   await expect(
     page.getByRole("combobox", { name: /Mută solicitarea/ }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Proprietăți", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await propertyCard
+    .getByRole("button", { name: /Șterge proprietatea/ })
+    .click();
+  await expect(
+    page.getByText("Agentul nu are încă proprietăți."),
+  ).toBeVisible();
+  expect(deleted).toBe(true);
 
   removed = true;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -649,8 +725,17 @@ test("published white label listings use the agency wordmark in every theme and 
     await expect(
       page.locator(".property-footer .agency-footer-logo"),
     ).toBeVisible();
-    await expect(page.locator(".property-footer .footer-brand")).toHaveCount(0);
+    const credit = page.locator(".property-footer .footer-brand");
+    await expect(credit).toBeVisible();
     await expect(page.locator("#contact")).toContainText(agencyName);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(credit).toBeVisible();
+    const [identity, platform] = await Promise.all([
+      page.locator(".property-footer .agency-footer-logo").boundingBox(),
+      credit.boundingBox(),
+    ]);
+    expect(platform!.x).toBeGreaterThan(identity!.x);
+    await page.setViewportSize({ width: 1440, height: 1000 });
   }
   await page.goto("/p/white-label-test-editorial/tiparire");
   await expect(page.getByAltText(agencyName)).toBeVisible();

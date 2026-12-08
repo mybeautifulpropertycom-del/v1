@@ -54,6 +54,12 @@ import {
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
+import type { AgencyProperty } from "@/lib/agency-agent-workspace";
+import {
+  agencyAgentPath,
+  agencyPropertyPath,
+  agencyPropertyPreviewPath,
+} from "@/lib/white-label";
 import {
   propertyDetailsErrors,
   propertyStepRequirement,
@@ -94,12 +100,14 @@ type PropertySaveOptions = {
 export function PropertyEditor({
   id,
   initialTemplate,
+  agencyProperty,
 }: {
   id?: string;
   initialTemplate?: TemplateId;
+  agencyProperty?: AgencyProperty;
 }) {
   const {
-    profile,
+    profile: accountProfile,
     properties,
     demo,
     managedOwnerId,
@@ -107,9 +115,18 @@ export function PropertyEditor({
     uploadImage,
     notify,
   } = useWorkspace();
-  const paths = propertyWorkspacePaths(managedOwnerId);
+  const profile = agencyProperty?.profile ?? accountProfile;
+  const paths = agencyProperty
+    ? {
+        home: agencyAgentPath(profile.id),
+        profile: "/panou/profil",
+        edit: (id: string) => agencyPropertyPath(profile.id, id),
+        preview: (id: string) => agencyPropertyPreviewPath(profile.id, id),
+      }
+    : propertyWorkspacePaths(managedOwnerId);
   const router = useRouter();
-  const existing = properties.find((p) => p.id === id);
+  const [agencySaved, setAgencySaved] = useState(agencyProperty?.property);
+  const existing = agencySaved ?? properties.find((p) => p.id === id);
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
       ...createProperty(profile.id),
@@ -190,6 +207,14 @@ export function PropertyEditor({
     setDirty(true);
     setPublished(false);
   }
+  async function saveEditingProperty(value: Property, publish = false) {
+    const agencyEdit = agencySaved
+      ? { profile, existing: agencySaved }
+      : undefined;
+    const saved = await saveProperty(value, publish, agencyEdit);
+    if (agencyEdit) setAgencySaved(saved);
+    return saved;
+  }
   async function persist({
     publish = false,
     unpublish = false,
@@ -205,13 +230,18 @@ export function PropertyEditor({
     try {
       // Save the inputs first so the server reads the owned listing, not client
       // supplied facts or image URLs. A failed generation never publishes a draft.
-      let value = await saveProperty(
+      let value = await saveEditingProperty(
         unpublish ? { ...property, status: "draft" } : property,
       );
       setProperty(value);
       setDirty(false);
       setSaved(true);
-      if (!unpublish && value.images.length && !hasWebsiteDescriptions(value)) {
+      if (
+        !agencyProperty &&
+        !unpublish &&
+        value.images.length &&
+        !hasWebsiteDescriptions(value)
+      ) {
         if (fallback || demo) {
           value = applyFallbackPropertyStory(value);
         } else {
@@ -235,8 +265,8 @@ export function PropertyEditor({
         }
         setProperty(value);
         setDirty(true);
-        value = await saveProperty(value, publish);
-      } else if (publish) value = await saveProperty(value, true);
+        value = await saveEditingProperty(value, publish);
+      } else if (publish) value = await saveEditingProperty(value, true);
       setProperty(value);
       setDirty(false);
       setSaved(true);
@@ -303,15 +333,20 @@ export function PropertyEditor({
       for (const file of Array.from(files)) {
         const completed = added.length;
         added.push(
-          await uploadImage(file, property.id, (fraction) => {
-            setUploadProgress({
-              percent: Math.floor(
-                ((completed + fraction) / files.length) * 100,
-              ),
-              completed,
-              total: files.length,
-            });
-          }),
+          await uploadImage(
+            file,
+            property.id,
+            (fraction) => {
+              setUploadProgress({
+                percent: Math.floor(
+                  ((completed + fraction) / files.length) * 100,
+                ),
+                completed,
+                total: files.length,
+              });
+            },
+            agencyProperty?.profile.id,
+          ),
         );
         setUploadProgress({
           percent: Math.floor((added.length / files.length) * 100),
@@ -379,7 +414,7 @@ export function PropertyEditor({
         </Link>
       </div>
     );
-  if (!managedOwnerId && profileErrors(profile).length)
+  if (!managedOwnerId && !agencyProperty && profileErrors(profile).length)
     return (
       <div className="empty-state">
         <span className="eyebrow">MAI ÎNTÂI, SĂ NE CUNOAȘTEM</span>
@@ -1044,7 +1079,9 @@ export function PropertyEditor({
                 <Globe2 size={16} />
                 {preparing
                   ? preparingPresentation
-                  : "Deschide editorul site-ului"}
+                  : agencyProperty
+                    ? "Previzualizează proprietatea"
+                    : "Deschide editorul site-ului"}
               </button>
             )}
             {step < 2 && stepRequirement && (
@@ -1085,9 +1122,12 @@ export function PropertyEditor({
                 Previzualizează site-ul salvat
               </Link>
             )}
-            {!demo && !busy && existing?.status === "published" && (
-              <PropertySharing property={existing} ownerId={managedOwnerId} />
-            )}
+            {!agencyProperty &&
+              !demo &&
+              !busy &&
+              existing?.status === "published" && (
+                <PropertySharing property={existing} ownerId={managedOwnerId} />
+              )}
             {dirty && (
               <small className="unsaved-hint">
                 Salvează modificările pentru a actualiza previzualizarea
@@ -1120,9 +1160,11 @@ export function PropertyEditor({
                 Profilul de contact trebuie completat înainte de publicare.
               </small>
             )}
-            <Link href={paths.profile}>
-              Editează datele de contact <ExternalLink size={12} />
-            </Link>
+            {!agencyProperty && (
+              <Link href={paths.profile}>
+                Editează datele de contact <ExternalLink size={12} />
+              </Link>
+            )}
           </div>
           {property.status === "published" && (
             <div className="published-card">
@@ -1153,13 +1195,15 @@ export function PropertyEditor({
                   </Link>
                 </>
               )}
-              <button
-                className="unpublish-button"
-                disabled={busy}
-                onClick={() => persist({ unpublish: true })}
-              >
-                Șterge site-ul publicat
-              </button>
+              {!agencyProperty && (
+                <button
+                  className="unpublish-button"
+                  disabled={busy}
+                  onClick={() => persist({ unpublish: true })}
+                >
+                  Șterge site-ul publicat
+                </button>
+              )}
             </div>
           )}
         </aside>

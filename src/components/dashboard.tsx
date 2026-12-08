@@ -34,18 +34,37 @@ import {
   type Property,
 } from "@/lib/model";
 import type { AgencyAgentProperty } from "@/lib/agency-agent-workspace";
+import {
+  agencyPropertyPath,
+  agencyPropertyPreviewPath,
+} from "@/lib/white-label";
 import { TemplateMiniature } from "./template-miniature";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
 export function PropertyCard(
   props:
-    | { property: Property; demo: boolean; viewOnly?: false }
-    | { property: AgencyAgentProperty; demo?: false; viewOnly: true },
+    | { property: Property; demo: boolean; agency?: undefined }
+    | {
+        property: AgencyAgentProperty;
+        demo?: false;
+        agency: { agentId: string; onDelete?: () => Promise<void> };
+      },
 ) {
-  const { property, demo, viewOnly } = props;
+  const { property, demo, agency } = props;
   const { deleteProperty, managedOwnerId } = useWorkspace();
   const paths = propertyWorkspacePaths(managedOwnerId);
   const template = templates.find((t) => t.id === property.template)!;
+  const editHref = !agency
+    ? paths.edit(property.id)
+    : agency.onDelete
+      ? agencyPropertyPath(agency.agentId, property.id)
+      : null;
+  const viewHref =
+    property.status === "published"
+      ? publicPath(property)
+      : agency?.onDelete
+        ? agencyPropertyPreviewPath(agency.agentId, property.id)
+        : null;
   const image = (
     <>
       {property.images[0] ? (
@@ -56,7 +75,7 @@ export function PropertyCard(
       ) : (
         <span className="image-placeholder">
           <ImagePlus size={35} />
-          {viewOnly ? "Fără fotografii" : "Adaugă prima fotografie"}
+          {agency ? "Fără fotografii" : "Adaugă prima fotografie"}
         </span>
       )}
       <span className={`status-badge ${property.status}`}>
@@ -76,10 +95,10 @@ export function PropertyCard(
   const title = <h3>{property.title || "Proprietate fără titlu"}</h3>;
   return (
     <article className="property-card">
-      {viewOnly ? (
+      {!editHref ? (
         <div className="property-image">{image}</div>
       ) : (
-        <Link href={paths.edit(property.id)} className="property-image">
+        <Link href={editHref} className="property-image">
           {image}
         </Link>
       )}
@@ -90,12 +109,12 @@ export function PropertyCard(
             {property.transaction === "sale" ? "De vânzare" : "De închiriat"}
           </span>
         </div>
-        {viewOnly ? (
+        {!editHref ? (
           title
         ) : (
           <Link
-            href={paths.edit(property.id)}
-            data-guide-property={property.id}
+            href={editHref}
+            data-guide-property={agency ? undefined : property.id}
           >
             {title}
           </Link>
@@ -127,23 +146,28 @@ export function PropertyCard(
             {template.name.replace("The ", "")}
           </span>
         </div>
-        {viewOnly && property.description && (
-          <details>
-            <summary>Descriere</summary>
-            <p>{property.description}</p>
-          </details>
-        )}
       </div>
-      {viewOnly ? (
-        property.status === "published" && (
+      {agency ? (
+        (viewHref || editHref) && (
           <div className="property-card-footer">
-            <Link
-              href={publicPath(property)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLink size={15} /> Vezi prezentarea
-            </Link>
+            {viewHref && (
+              <Link href={viewHref} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={15} /> Vezi proprietatea
+              </Link>
+            )}
+            {editHref && (
+              <Link href={editHref}>
+                <FilePenLine size={15} /> Editează
+              </Link>
+            )}
+            {agency.onDelete && (
+              <DeleteAction
+                label={`Șterge proprietatea ${property.title || "fără titlu"}`}
+                actionText="Șterge proprietatea"
+                confirmation={`Ștergi „${property.title || "Proprietate fără titlu"}”? Proprietatea și pagina publică vor fi eliminate definitiv. Mesajele rămân în inbox. Acțiunea nu poate fi anulată.`}
+                onDelete={agency.onDelete}
+              />
+            )}
           </div>
         )
       ) : (

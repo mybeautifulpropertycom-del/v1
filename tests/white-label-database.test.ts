@@ -36,6 +36,9 @@ test("White Label grants, verified invitations, private team scope, and public b
     await db.exec(await readSql("sql-editor-setup.sql"));
     await db.exec(await readSql("sql-editor-white-label-agencies.sql"));
     await db.exec(await readSql("sql-editor-white-label-invite-link.sql"));
+    await db.exec(
+      await readSql("sql-editor-white-label-property-management.sql"),
+    );
     await db.query(
       "insert into auth.users(id,email,email_confirmed_at,is_anonymous) values ($1,'admin@example.com',now(),false),($2,'manager@example.com',now(),false),($3,'other@example.com',now(),false),($4,'agent@example.com',null,true),($5,'outsider@example.com',now(),false)",
       [administrator, manager, otherManager, agent, outsider],
@@ -179,7 +182,79 @@ test("White Label grants, verified invitations, private team scope, and public b
       "insert into properties(owner_id,slug,title,description,location,price,area,images,status) values($1,'agency-property','Casă de vânzare','O descriere suficient de lungă pentru această casă.','Strada Florilor 12, București',50000,80,array['https://example.com/property.jpg'],'published')",
       [agent],
     );
+    const draft = (
+      await db.query<{ id: string; updated_at: string }>(
+        "insert into properties(owner_id,slug,title) values($1,'agency-draft','Ciornă') returning id, updated_at::text",
+        [agent],
+      )
+    ).rows[0];
+    const manageProperty = (
+      action: string,
+      id = draft.id,
+      fields: unknown = null,
+      revision: string | null = null,
+    ) =>
+      db.query<{
+        data: { title: string; status: string; owner_id: string; slug: string };
+      }>("select white_label_manage_property($1,$2,$3,$4,$5) as data", [
+        agent,
+        id,
+        action,
+        fields,
+        revision,
+      ]);
+    const uploadPath = `${agent}/${draft.id}/04444444-4444-4444-8444-444444444444.webp`;
+    await assert.rejects(
+      manageProperty("delete"),
+      /Agency manager access required/,
+    );
+    await as(otherManager);
+    await assert.rejects(
+      manageProperty("read"),
+      /Agency manager access required/,
+    );
     await as(manager);
+    assert.ok((await manageProperty("read")).rows[0].data);
+    assert.equal(
+      (
+        await db.query<{ allowed: boolean }>(
+          "select white_label_can_upload_managed_photo($1) as allowed",
+          [uploadPath],
+        )
+      ).rows[0].allowed,
+      true,
+    );
+    await assert.rejects(
+      manageProperty("save", draft.id, { title: "Actualizată" }, null),
+      /Property revision changed/,
+    );
+    const saved = (
+      await manageProperty(
+        "save",
+        draft.id,
+        {
+          title: "Actualizată",
+          owner_id: manager,
+          status: "published",
+          slug: "changed",
+        },
+        draft.updated_at,
+      )
+    ).rows[0].data;
+    assert.deepEqual(
+      [saved.title, saved.status, saved.owner_id, saved.slug],
+      ["Actualizată", "draft", agent, "agency-draft"],
+    );
+    assert.equal((await manageProperty("delete")).rows[0].data, true);
+    assert.equal(
+      (
+        await db.query<{ allowed: boolean }>(
+          "select white_label_can_upload_managed_photo($1) as allowed",
+          [uploadPath],
+        )
+      ).rows[0].allowed,
+      false,
+    );
     assert.deepEqual(
       (await team()).properties.map((p) => p.title),
       ["Casă de vânzare"],
@@ -218,6 +293,10 @@ test("White Label grants, verified invitations, private team scope, and public b
     assert.deepEqual((await publicPage()).brand, branded.brand);
     await as(manager);
     await manage("remove_member", agent, null, null, null);
+    await assert.rejects(
+      manageProperty("check"),
+      /Agency manager access required/,
+    );
     assert.equal((await publicPage()).brand, null);
     assert.equal((await publicPage()).profile.email, "agent@example.com");
   } finally {

@@ -57,16 +57,25 @@ export async function GET(request: Request) {
         : await admin
             .from("properties")
             .select(
-              "id,slug,address_slug,title,description,location,price,currency,transaction,type,area,area_unit,bedrooms,bathrooms,images,template,status",
+              "id,slug,address_slug,title,location,price,currency,transaction,type,area,area_unit,bedrooms,bathrooms,images,template,status",
             )
             .eq("owner_id", owner)
             .order("created_at", { ascending: false })
             .order("id")
             .range(offset, offset + limit - 1);
     if (result.error) throw result.error;
+    const canManageProperties =
+      section === "properties" &&
+      (
+        await db.rpc("white_label_manage_property", {
+          p_agent: owner,
+          p_id: null,
+          p_action: "check",
+        })
+      ).data === true;
     // Discard the result if membership was revoked while reading the data.
     const member = await checkMembership();
-    return billingJson({ member, [section]: result.data });
+    return billingJson({ member, [section]: result.data, canManageProperties });
   } catch (error) {
     if (error instanceof BillingError)
       return billingJson({ error: error.message }, error.status);

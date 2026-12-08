@@ -23,6 +23,7 @@ import {
 } from "@/lib/model";
 import { readDemo, writeDemo } from "@/lib/demo-storage";
 import { uploadPropertyPhoto } from "@/lib/photo-upload";
+import { saveAgencyProperty } from "@/lib/agency-agent-workspace";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { useUnreadInquiries } from "./use-unread-inquiries";
 import { useAgentOnboarding } from "./use-agent-onboarding";
@@ -49,11 +50,16 @@ type WorkspaceContext = Workspace & {
   closeGuide: (status: "dismissed" | "completed") => Promise<void>;
   refreshUnread: () => Promise<void>;
   saveProfile: (profile: Profile) => Promise<void>;
-  saveProperty: (property: Property, publish?: boolean) => Promise<Property>;
+  saveProperty: (
+    property: Property,
+    publish?: boolean,
+    agencyEdit?: { profile: Profile; existing: Property },
+  ) => Promise<Property>;
   uploadImage: (
     file: File,
     propertyId: string,
     onProgress?: (fraction: number) => void,
+    targetOwnerId?: string,
   ) => Promise<string>;
   uploadAvatar: (file: File) => Promise<string>;
   deleteProperty: (property: Property) => Promise<void>;
@@ -348,16 +354,21 @@ export function WorkspaceProvider({
     commit(next);
   }
 
-  async function saveProperty(property: Property, publish = false) {
+  async function saveProperty(
+    property: Property,
+    publish = false,
+    agencyEdit?: { profile: Profile; existing: Property },
+  ) {
     if (managedOwnerId && publish)
       throw new Error("Folosește opțiunea de publicare din previzualizare.");
     const current = stateRef.current!;
+    const ownerProfile = agencyEdit?.profile ?? current.profile;
     const nextProperty = {
       ...property,
       ...(property.city === undefined
         ? {}
         : { city: property.city?.trim() || null }),
-      owner_id: current.profile.id,
+      owner_id: ownerProfile.id,
       updated_at: new Date().toISOString(),
     };
     if (!hasLandArea(nextProperty.type) && nextProperty.land_area != null)
@@ -366,14 +377,22 @@ export function WorkspaceProvider({
       if (nextProperty.floor != null) nextProperty.floor = null;
       if (nextProperty.total_floors != null) nextProperty.total_floors = null;
     }
-    const existing = current.properties.find((p) => p.id === property.id);
+    const existing =
+      agencyEdit?.existing ??
+      current.properties.find((p) => p.id === property.id);
     const fieldErrors = propertyErrors(nextProperty, existing);
     if (fieldErrors.length) throw new Error(fieldErrors.join(" "));
     if (publish || nextProperty.status === "published") {
-      const errors = publicationErrors(nextProperty, current.profile);
+      const errors = publicationErrors(nextProperty, ownerProfile);
       if (errors.length) throw new Error(errors.join(" "));
       nextProperty.status = "published";
     }
+    if (agencyEdit)
+      return saveAgencyProperty(
+        ownerProfile.id,
+        nextProperty,
+        property.updated_at,
+      );
     if (!existing)
       nextProperty.slug = `${slugify(property.title)}-${property.id}`;
     const supabase = getSupabase();
@@ -421,6 +440,7 @@ export function WorkspaceProvider({
     file: File,
     propertyId: string,
     onProgress?: (fraction: number) => void,
+    targetOwnerId?: string,
   ) {
     const blob = await optimizeImage(file);
     const supabase = getSupabase();
@@ -434,7 +454,7 @@ export function WorkspaceProvider({
         reader.onerror = () => reject(new Error("Nu am putut citi imaginea."));
         reader.readAsDataURL(blob);
       });
-    const path = `${stateRef.current!.profile.id}/${propertyId}/${crypto.randomUUID()}.webp`;
+    const path = `${targetOwnerId ?? stateRef.current!.profile.id}/${propertyId}/${crypto.randomUUID()}.webp`;
     await uploadPropertyPhoto(supabase, path, blob, onProgress);
     return supabase.storage.from("property-images").getPublicUrl(path).data
       .publicUrl;

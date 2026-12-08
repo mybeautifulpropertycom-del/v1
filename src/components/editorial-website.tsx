@@ -834,14 +834,17 @@ export function EditorialWebsite({
           </div>
         </section>
       </main>
-      <footer className="estate-footer estate-pad property-footer">
+      <footer
+        className="estate-footer estate-pad property-footer"
+        data-white-label={brand ? true : undefined}
+      >
         <div className="footer-identity">
           <FooterIdentityLogo brand={brand} />
           <div className="footer-agent-details">
             <a href="#home">{brand?.name || profile.agency || profile.name}</a>
           </div>
         </div>
-        {!brand && <FooterBrand />}
+        <FooterBrand />
       </footer>
       <PropertyMobileContact
         phone={profile.phone}

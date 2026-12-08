@@ -24,6 +24,7 @@ let actions: string[] = [],
   payload: Record<string, unknown> | null = null;
 let agencyMembers: string[] | null = null;
 let revokeAgencyMembership = false;
+let agencyPropertyManagementReady = true;
 let REBUILD: typeof import("../src/app/api/admin/rebuild-film/route").POST;
 let RESUME: typeof import("../src/app/api/admin/resume-film/route").POST;
 let REPAIR: typeof import("../src/app/api/admin/repair-film-duration/route").POST;
@@ -59,6 +60,7 @@ beforeEach(() => {
   payload = null;
   agencyMembers = null;
   revokeAgencyMembership = false;
+  agencyPropertyManagementReady = true;
   process.env.STRIPE_CHECKOUT_MODE = "live";
   delete process.env.HIGGSFIELD_ENABLED;
 });
@@ -118,6 +120,17 @@ globalThis.fetch = async (input, init) => {
     }));
     if (revokeAgencyMembership) agencyMembers = [];
     return Response.json({ members });
+  }
+  if (url.pathname === "/rest/v1/rpc/white_label_manage_property") {
+    assert.equal(headers.get("authorization"), "Bearer user-token");
+    assert.deepEqual(JSON.parse(String(init?.body)), {
+      p_agent: agent,
+      p_id: null,
+      p_action: "check",
+    });
+    return agencyPropertyManagementReady
+      ? Response.json(true)
+      : Response.json({ code: "PGRST202" }, { status: 404 });
   }
   assert.equal(headers.get("authorization"), "Bearer test-service-key");
   serviceReads++;
@@ -373,7 +386,13 @@ test("agency workspace exposes only current team members to their agency manager
   const listings = await AGENCY.GET(agencyRequest("properties"));
   assert.equal(listings.status, 200);
   assert.equal(listings.headers.get("cache-control"), "no-store");
-  assert.equal((await listings.json()).member.id, agent);
+  const listingsData = await listings.json();
+  assert.equal(listingsData.member.id, agent);
+  assert.equal(listingsData.canManageProperties, true);
+  agencyPropertyManagementReady = false;
+  const beforeMigration = await AGENCY.GET(agencyRequest("properties"));
+  assert.equal(beforeMigration.status, 200);
+  assert.equal((await beforeMigration.json()).canManageProperties, false);
   const inbox = await AGENCY.GET(agencyRequest("inquiries"));
   assert.equal(inbox.status, 200);
   assert.deepEqual((await inbox.json()).inquiries, [

@@ -618,7 +618,10 @@ export function HeritageWebsite({
           </div>
         </section>
       </main>
-      <footer className="heritage-footer heritage-pad property-footer">
+      <footer
+        className="heritage-footer heritage-pad property-footer"
+        data-white-label={brand ? true : undefined}
+      >
         <a href="#home" className="footer-identity">
           <FooterIdentityLogo brand={brand} />
           <span className="footer-agent-details">
@@ -626,7 +629,7 @@ export function HeritageWebsite({
             <span className="footer-mobile-address">{property.location}</span>
           </span>
         </a>
-        {!brand && <FooterBrand />}
+        <FooterBrand />
       </footer>
       <PropertyMobileContact
         phone={profile.phone}

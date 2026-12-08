@@ -693,7 +693,10 @@ export function AtelierWebsite({
           </span>
         </section>
       </main>
-      <footer className="atelier-footer atelier-pad property-footer">
+      <footer
+        className="atelier-footer atelier-pad property-footer"
+        data-white-label={brand ? true : undefined}
+      >
         <a href="#home" className="footer-identity">
           <FooterIdentityLogo brand={brand} />
           <span className="footer-agent-details">
@@ -702,7 +705,7 @@ export function AtelierWebsite({
           </span>
           <ArrowUpRight size={16} />
         </a>
-        {!brand && <FooterBrand />}
+        <FooterBrand />
       </footer>
       <PropertyMobileContact
         phone={profile.phone}

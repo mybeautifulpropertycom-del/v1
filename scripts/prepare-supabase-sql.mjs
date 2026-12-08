@@ -38,6 +38,17 @@ const whiteLabelInviteLink = await readFile(
   new URL("202612080002_white_label_agencies_invite_link.sql", directory),
   "utf8",
 );
+const whiteLabelPropertyManagement = await readFile(
+  new URL("202612080003_white_label_property_management.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL(
+    "../supabase/sql-editor-white-label-property-management.sql",
+    import.meta.url,
+  ),
+  `-- Existing project with White Label enabled. Run the entire file.\nbegin;\n${whiteLabelPropertyManagement.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_PROPERTY_MANAGEMENT_READY' as status;\n`,
+);
 await writeFile(
   new URL("../supabase/sql-editor-white-label-agencies.sql", import.meta.url),
   `-- Existing project with platform administration enabled. Run the entire file.\nbegin;\n${whiteLabelAgencies.trim()}\n${whiteLabelInviteLink.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_READY' as status;\n`,

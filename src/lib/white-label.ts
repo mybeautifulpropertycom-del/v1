@@ -36,6 +36,10 @@ export type AgencyInvitationPreview = {
 export const agencyPath = "/panou/agentie";
 export const agencyProfilePath = "/panou/profil";
 export const agencyAgentPath = (id: string) => `${agencyPath}/agenti/${id}`;
+export const agencyPropertyPath = (agent: string, id: string) =>
+  `${agencyAgentPath(agent)}/proprietati/${id}`;
+export const agencyPropertyPreviewPath = (agent: string, id: string) =>
+  `/previzualizare/agentie/${agent}/${id}`;
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
 export const agencyInvitationFragment = "invitatie";
 export const agencyInvitationProofFragment = "acces";
@@ -107,6 +111,7 @@ export async function whiteLabelRequest<T>(
     | "white_label_admin_account"
     | "white_label_team"
     | "white_label_manage"
+    | "white_label_manage_property"
     | "white_label_invitation_preview"
     | "white_label_accept",
   params?: Record<string, unknown>,
@@ -124,6 +129,11 @@ export async function whiteLabelRequest<T>(
         "Funcția White Label va fi disponibilă după actualizarea Supabase.",
       "42501": "Contul tău nu are acces la această acțiune.",
       P0404: "Contul sau invitația nu mai este disponibilă.",
+      P0409:
+        "Proprietatea a fost modificată între timp. Reîncarcă pagina înainte de a salva.",
+      P0410:
+        "Proprietatea are o plată în curs. Poți încerca din nou după finalizarea sau expirarea ei.",
+      P0402: "Proprietatea nu are acces activ la publicare.",
       "22023": "Verifică numele, adresa de e-mail sau fișierul ales.",
       "23505": "Acest cont face deja parte dintr-o agenție.",
     };

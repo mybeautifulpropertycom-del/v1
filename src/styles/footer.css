@@ -69,6 +69,32 @@
     height: 24px;
     flex-shrink: 0;
   }
+  :is(
+      .estate-footer,
+      .heritage-footer,
+      .atelier-footer
+    ).property-footer[data-white-label] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+    gap: 12px;
+  }
+  .property-footer[data-white-label] > .footer-brand {
+    display: inline-flex;
+    grid-column: 2;
+    grid-row: 1;
+    align-items: flex-end;
+  }
+  .property-footer[data-white-label] .footer-brand-credit {
+    display: none;
+  }
+  .property-footer[data-white-label] .footer-brand-name strong {
+    font-size: 10px;
+    max-width: 13ch;
+    line-height: 1.25;
+  }
+  .property-footer[data-white-label] .footer-identity-logo {
+    order: -1;
+    margin-left: 0;
+  }
   .property-footer > p {
     grid-column: 1 / -1;
     grid-row: 2;
