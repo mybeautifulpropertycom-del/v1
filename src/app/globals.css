@@ -5082,3 +5082,82 @@ fieldset.editor-content {
 @media (max-width:640px) {
  .atelier-website .presentation-section-heading { font-size:calc(clamp(27px,3.44vw,52px) - 2px); }
 }
+
+.listing-intake {
+  min-height: 100dvh;
+  background: var(--app-bg, #f6f7f4);
+}
+
+.listing-intake-header,
+.listing-intake-main {
+  width: min(1200px, calc(100% - 2 * clamp(16px, 4vw, 48px)));
+  margin-inline: auto;
+}
+
+.listing-intake-header {
+  padding-block: 20px;
+}
+
+.listing-intake-header .brand {
+  display: inline-flex;
+}
+
+.listing-intake-main {
+  padding-block: 28px 64px;
+}
+
+.listing-intake-account {
+  max-width: 720px;
+}
+
+.listing-intake-account h2 {
+  margin-bottom: 12px;
+}
+
+.listing-intake-account fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.listing-intake-account .form-error,
+.listing-intake-login {
+  margin-top: 20px;
+}
+
+.listing-intake-avatar > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.listing-intake-avatar > div > label.button {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.listing-intake-avatar > div:has(input:focus-visible) > label.button {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.listing-intake-avatar input.listing-intake-file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+.listing-intake-avatar span,
+.listing-intake-progress {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.listing-intake .editor-layout[hidden] {
+  display: none;
+}

@@ -6,6 +6,7 @@ export async function uploadPropertyPhoto(
   path: string,
   blob: Blob,
   onProgress?: (fraction: number) => void,
+  acceptExisting = false,
 ): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session)
@@ -38,7 +39,10 @@ export async function uploadPropertyPhoto(
         onProgress?.(Math.min(0.99, event.loaded / event.total));
     };
     request.onload = () => {
-      if (request.status >= 200 && request.status < 300) {
+      if (
+        (request.status >= 200 && request.status < 300) ||
+        (acceptExisting && request.status === 409)
+      ) {
         onProgress?.(1);
         resolve();
       } else fail();
@@ -46,4 +50,40 @@ export async function uploadPropertyPhoto(
     request.onerror = request.ontimeout = request.onabort = fail;
     request.send(blob);
   });
+}
+
+export async function optimizeImage(file: File, maxSide = 2000): Promise<Blob> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+    throw new Error("Alege o imagine JPG, PNG sau WebP.");
+  if (file.size > 10 * 1024 * 1024)
+    throw new Error("Fiecare imagine poate avea maximum 10 MB.");
+  const bitmap = await createImageBitmap(file);
+  const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+  canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("Browserul nu a putut procesa imaginea.");
+  }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const quality = 86;
+  const nativeWebp = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/webp", quality / 100),
+  );
+  if (nativeWebp?.type === "image/webp") return nativeWebp;
+
+  // Browsers without native WebP encoding can return PNG for the same request.
+  try {
+    const { default: encodeWebp } = await import("@jsquash/webp/encode.js");
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const encoded = await encodeWebp(pixels, { quality });
+    return new Blob([encoded], { type: "image/webp" });
+  } catch {
+    throw new Error(
+      "Browserul nu a putut optimiza fotografia. Încearcă din nou sau folosește un alt browser.",
+    );
+  }
 }

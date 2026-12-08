@@ -22,6 +22,7 @@ export function PropertyPreview({ id }: { id: string }) {
     properties,
     profile,
     demo,
+    isAdmin,
     managedOwnerId,
     saveProperty,
     refreshProperty,
@@ -191,6 +192,8 @@ export function PropertyPreview({ id }: { id: string }) {
   const publication = usePropertyPublication({
     property,
     demo,
+    isAdmin,
+    managedOwnerId,
     disabled: busy || preparing,
     prepare: save,
     onPublished: async () => {

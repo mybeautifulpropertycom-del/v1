@@ -10,7 +10,13 @@ import { PropertyAddressInput } from "./property-address-input";
 import { MAX_PROPERTY_PHOTOS } from "@/lib/photo-limits";
 import { AgentAvatar } from "./agent-avatar";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -99,45 +105,59 @@ type PropertySaveOptions = {
   onSaved?: (value: Property) => void;
 };
 
-export function PropertyEditor({
-  id,
-  initialTemplate,
-  agencyProperty,
-}: {
+type PropertyEditorOptions = {
   id?: string;
   initialTemplate?: TemplateId;
   agencyProperty?: AgencyProperty;
+};
+
+type PropertyIntake = {
+  uploadImage: (file: File) => Promise<string>;
+  account: (property: Property, back: () => void) => ReactNode;
+};
+
+export function PropertyEditor(options: PropertyEditorOptions) {
+  const workspace = useWorkspace();
+  return <PropertyEditorForm {...options} workspace={workspace} />;
+}
+
+export function IntakePropertyEditor({ intake }: { intake: PropertyIntake }) {
+  return <PropertyEditorForm intake={intake} />;
+}
+
+function PropertyEditorForm({
+  id,
+  initialTemplate,
+  agencyProperty,
+  workspace,
+  intake,
+}: PropertyEditorOptions & {
+  workspace?: ReturnType<typeof useWorkspace>;
+  intake?: PropertyIntake;
 }) {
-  const {
-    profile: accountProfile,
-    properties,
-    demo,
-    managedOwnerId,
-    saveProperty,
-    refreshProperty,
-    uploadImage,
-    notify,
-  } = useWorkspace();
-  const profile = agencyProperty?.profile ?? accountProfile;
+  const profile = agencyProperty?.profile ?? workspace?.profile;
+  const { demo = false, managedOwnerId, isAdmin } = workspace ?? {};
   const paths = agencyProperty
     ? {
-        home: agencyAgentPath(profile.id),
+        home: agencyAgentPath(agencyProperty.profile.id),
         profile: "/panou/profil",
-        edit: (id: string) => agencyPropertyPath(profile.id, id),
-        preview: (id: string) => agencyPropertyPreviewPath(profile.id, id),
+        edit: (id: string) => agencyPropertyPath(agencyProperty.profile.id, id),
+        preview: (id: string) =>
+          agencyPropertyPreviewPath(agencyProperty.profile.id, id),
       }
     : propertyWorkspacePaths(managedOwnerId);
   const router = useRouter();
   const [agencySaved, setAgencySaved] = useState(agencyProperty?.property);
   const [createdId, setCreatedId] = useState<string>();
   const existing =
-    agencySaved ?? properties.find((p) => p.id === (id ?? createdId));
+    agencySaved ??
+    workspace?.properties.find((p) => p.id === (id ?? createdId));
   const [singlePagePublication] = useState(
     !agencyProperty && existing?.status !== "published",
   );
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
-      ...createProperty(profile.id),
+      ...createProperty(profile?.id ?? ""),
       template: initialTemplate ?? "editorial",
     };
     const initial = {
@@ -165,6 +185,7 @@ export function PropertyEditor({
       : initial;
   });
   const [step, setStep] = useState(0);
+  const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -194,12 +215,22 @@ export function PropertyEditor({
   const t = ro.editor;
   const guideIssues = propertyGuideIssues(property, existing);
   const stepRequirement = propertyStepRequirement(property, step, existing);
-  const publicationStep = singlePagePublication && step === 1;
-  const publicationEnabled = singlePagePublication || checkoutReturn;
-  const steps = singlePagePublication
-    ? [t.steps[0], "Fotografii și prezentare"]
-    : t.steps;
+  const publicationStep = !intake && singlePagePublication && step === 1;
+  const publicationEnabled =
+    !intake && (singlePagePublication || checkoutReturn);
+  const showPhotos = intake ? step === 0 : step === 1;
+  const showDesign = intake ? step === 0 : step === 2 || publicationStep;
+  const combinedMedia = Boolean(intake) || publicationStep;
+  const steps = intake
+    ? ["Proprietate", "Cont"]
+    : singlePagePublication
+      ? [t.steps[0], "Fotografii și prezentare"]
+      : t.steps;
   useEffect(() => {
+    if (intake) {
+      setReady(true);
+      return;
+    }
     const checkout = new URLSearchParams(window.location.search).get(
       "checkout",
     );
@@ -226,10 +257,9 @@ export function PropertyEditor({
     setPublished(false);
   }
   async function saveEditingProperty(value: Property, publish = false) {
-    const agencyEdit = agencySaved
-      ? { profile, existing: agencySaved }
-      : undefined;
-    const saved = await saveProperty(value, publish, agencyEdit);
+    const agencyEdit =
+      agencySaved && profile ? { profile, existing: agencySaved } : undefined;
+    const saved = await workspace!.saveProperty(value, publish, agencyEdit);
     if (agencyEdit) setAgencySaved(saved);
     return saved;
   }
@@ -294,7 +324,7 @@ export function PropertyEditor({
       setProperty(value);
       setDirty(false);
       setSaved(true);
-      notify(
+      workspace?.notify(
         unpublish
           ? t.unpublished
           : publish
@@ -321,13 +351,15 @@ export function PropertyEditor({
   const publication = usePropertyPublication({
     property: publicationEnabled && saved ? property : undefined,
     demo,
+    isAdmin,
+    managedOwnerId,
     disabled: busy || uploading || !publicationEnabled,
     returnUrl: publicationEnabled
       ? `${paths.edit(property.id)}?checkout=return`
       : undefined,
     prepare: () => persist({ redirect: false, forPublication: true }),
     onPublished: async () => {
-      const current = await refreshProperty(property.id);
+      const current = await workspace?.refreshProperty(property.id);
       if (current) setProperty(current);
     },
     publishDemo: async () => {
@@ -352,6 +384,19 @@ export function PropertyEditor({
   }
   async function goToStep(next: number) {
     if (busy || uploading || next === step) return;
+    if (intake) {
+      if (next === 1) {
+        const issue = propertyStepRequirement(property, 1);
+        if (issue) {
+          setError(issue);
+          return;
+        }
+      }
+      setError("");
+      setStep(next);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     if (next > step) {
       const detailsErrors = propertyDetailsErrors(property, existing);
       if (detailsErrors.length) {
@@ -389,20 +434,22 @@ export function PropertyEditor({
       for (const file of Array.from(files)) {
         const completed = added.length;
         added.push(
-          await uploadImage(
-            file,
-            property.id,
-            (fraction) => {
-              setUploadProgress({
-                percent: Math.floor(
-                  ((completed + fraction) / files.length) * 100,
-                ),
-                completed,
-                total: files.length,
-              });
-            },
-            agencyProperty?.profile.id,
-          ),
+          intake
+            ? await intake.uploadImage(file)
+            : await workspace!.uploadImage(
+                file,
+                property.id,
+                (fraction) => {
+                  setUploadProgress({
+                    percent: Math.floor(
+                      ((completed + fraction) / files.length) * 100,
+                    ),
+                    completed,
+                    total: files.length,
+                  });
+                },
+                agencyProperty?.profile.id,
+              ),
         );
         setUploadProgress({
           percent: Math.floor((added.length / files.length) * 100),
@@ -410,7 +457,7 @@ export function PropertyEditor({
           total: files.length,
         });
       }
-      notify(
+      workspace?.notify(
         `${added.length} ${added.length === 1 ? "fotografie încărcată și optimizată" : "fotografii încărcate și optimizate"}. Salvează modificările pentru a le păstra.`,
       );
     } catch (e) {
@@ -431,7 +478,7 @@ export function PropertyEditor({
   }
   async function copyLink() {
     if (demo) {
-      notify(
+      workspace?.notify(
         "Site-urile demo rămân în acest browser. Conectează Supabase pentru a distribui un link public.",
       );
       return;
@@ -440,7 +487,7 @@ export function PropertyEditor({
       await navigator.clipboard.writeText(
         `${window.location.origin}${publicPath(property)}`,
       );
-      notify("Linkul public a fost copiat.");
+      workspace?.notify("Linkul public a fost copiat.");
     } catch {
       setError(
         "Browserul nu a putut copia linkul. Deschide site-ul publicat și copiază adresa.",
@@ -470,7 +517,12 @@ export function PropertyEditor({
         </Link>
       </div>
     );
-  if (!managedOwnerId && !agencyProperty && profileErrors(profile).length)
+  if (
+    !managedOwnerId &&
+    !agencyProperty &&
+    profile &&
+    profileErrors(profile).length
+  )
     return (
       <div className="empty-state">
         <span className="eyebrow">MAI ÎNTÂI, SĂ NE CUNOAȘTEM</span>
@@ -519,65 +571,73 @@ export function PropertyEditor({
   ];
   return (
     <>
-      <Link
-        href={paths.home}
-        className="back-link"
-        onClick={(e) => {
-          if (dirty && !confirm(t.unsaved)) e.preventDefault();
-        }}
-      >
-        <ArrowLeft size={15} />
-        {ro.common.back}
-      </Link>
+      {!intake && (
+        <Link
+          href={paths.home}
+          className="back-link"
+          onClick={(e) => {
+            if (dirty && !confirm(t.unsaved)) e.preventDefault();
+          }}
+        >
+          <ArrowLeft size={15} />
+          {ro.common.back}
+        </Link>
+      )}
       <div className="page-heading compact editor-heading">
         <div>
-          <span className="eyebrow">{t.eyebrow}</span>
-          <h1>{id ? t.editTitle : t.newTitle}</h1>
-          <p>{t.intro}</p>
+          {!intake && <span className="eyebrow">{t.eyebrow}</span>}
+          <h1>{intake ? "Adaugă un anunț" : id ? t.editTitle : t.newTitle}</h1>
+          <p>
+            {intake
+              ? "Creează și publică gratuit prezentarea proprietății tale."
+              : t.intro}
+          </p>
         </div>
-        <div className="editor-header-actions">
-          {publicationStep && !stepRequirement && !busy && !uploading ? (
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => void openPreview()}
-            >
-              <Eye size={16} />
-              {ro.common.preview}
-            </button>
-          ) : (
-            saved &&
-            !busy && (
-              <Link
+        {!intake && (
+          <div className="editor-header-actions">
+            {publicationStep && !stepRequirement && !busy && !uploading ? (
+              <button
+                type="button"
                 className="button secondary"
-                href={paths.preview(property.id)}
-                target="_blank"
+                onClick={() => void openPreview()}
               >
                 <Eye size={16} />
                 {ro.common.preview}
-              </Link>
-            )
-          )}
-          <button
-            className="button primary"
-            disabled={busy || uploading}
-            onClick={() => persist()}
-          >
-            <Save size={16} />
-            {preparing
-              ? preparingPresentation
-              : busy
-                ? ro.common.saving
-                : ro.common.save}
-          </button>
-        </div>
+              </button>
+            ) : (
+              saved &&
+              !busy && (
+                <Link
+                  className="button secondary"
+                  href={paths.preview(property.id)}
+                  target="_blank"
+                >
+                  <Eye size={16} />
+                  {ro.common.preview}
+                </Link>
+              )
+            )}
+            <button
+              className="button primary"
+              disabled={busy || uploading}
+              onClick={() => persist()}
+            >
+              <Save size={16} />
+              {preparing
+                ? preparingPresentation
+                : busy
+                  ? ro.common.saving
+                  : ro.common.save}
+            </button>
+          </div>
+        )}
       </div>
       <div
         className="editor-steps"
         data-guide-editor
         data-guide-editor-step={step}
         data-guide-inline-publication={publicationStep || undefined}
-        data-guide-property-id={property.id}
+        data-guide-property-id={intake ? undefined : property.id}
         data-guide-requirement={stepRequirement}
         data-guide-photo-count={property.images.length}
       >
@@ -585,7 +645,10 @@ export function PropertyEditor({
           <button
             key={label}
             disabled={busy || uploading}
-            onClick={() => goToStep(index)}
+            onClick={intake ? undefined : () => goToStep(index)}
+            aria-current={step === index ? "step" : undefined}
+            aria-disabled={intake ? true : undefined}
+            tabIndex={intake ? -1 : undefined}
             className={step === index ? "active" : ""}
           >
             <span>{index + 1}</span>
@@ -597,6 +660,7 @@ export function PropertyEditor({
         ))}
       </div>
       {publication.dialog}
+      {intake && step === 1 && intake.account(property, () => void goToStep(0))}
       {error && (
         <div
           className="form-error editor-error"
@@ -632,8 +696,11 @@ export function PropertyEditor({
           Site-ul este publicat. Salvarea aplică modificările pe site-ul public.
         </div>
       )}
-      <div className="editor-layout">
-        <fieldset className="editor-content" disabled={busy || uploading}>
+      <div className="editor-layout" hidden={Boolean(intake) && step === 1}>
+        <fieldset
+          className="editor-content"
+          disabled={!ready || busy || uploading}
+        >
           {step === 0 && (
             <>
               <section className="form-card">
@@ -971,12 +1038,12 @@ export function PropertyEditor({
               </section>
             </>
           )}
-          {step === 1 && (
+          {showPhotos && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>{publicationStep ? "03" : "02"}</span>
+                <span>{combinedMedia ? "03" : "02"}</span>
                 <h2 data-guide-photos>
-                  {publicationStep ? "Adaugă fotografiile" : t.photography}
+                  {combinedMedia ? "Adaugă fotografiile" : t.photography}
                 </h2>
               </div>
               <p className="form-intro">
@@ -1016,10 +1083,14 @@ export function PropertyEditor({
                     </svg>
                     <strong>{uploadProgress.percent}%</strong>
                   </div>
-                  <strong>Se pregătesc și se încarcă fotografiile…</strong>
+                  <strong>
+                    {intake
+                      ? "Se pregătesc fotografiile…"
+                      : "Se pregătesc și se încarcă fotografiile…"}
+                  </strong>
                   <p role="status">
                     {uploadProgress.completed} din {uploadProgress.total}{" "}
-                    fotografii încărcate
+                    fotografii {intake ? "pregătite" : "încărcate"}
                   </p>
                   <small>
                     Optimizăm în format WebP. Păstrează pagina deschisă.
@@ -1074,12 +1145,12 @@ export function PropertyEditor({
               )}
             </section>
           )}
-          {(step === 2 || publicationStep) && (
+          {showDesign && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>{publicationStep ? "04" : "03"}</span>
+                <span>{combinedMedia ? "04" : "03"}</span>
                 <h2 data-guide-design>
-                  {publicationStep ? "Alege prezentarea" : t.design}
+                  {combinedMedia ? "Alege prezentarea" : t.design}
                 </h2>
               </div>
               <p className="form-intro">
@@ -1127,7 +1198,15 @@ export function PropertyEditor({
             ) : (
               <span />
             )}
-            {publicationStep ? (
+            {intake ? (
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => void goToStep(1)}
+              >
+                Continuă la cont <ArrowRight size={17} />
+              </button>
+            ) : publicationStep ? (
               property.status === "published" ? (
                 <Link
                   className="button primary"
@@ -1186,7 +1265,7 @@ export function PropertyEditor({
                     : "Deschide editorul site-ului"}
               </button>
             )}
-            {step < 2 && stepRequirement && (
+            {!intake && step < 2 && stepRequirement && (
               <small
                 id="editor-step-requirement"
                 className="editor-step-requirement"
@@ -1230,44 +1309,46 @@ export function PropertyEditor({
               existing?.status === "published" && (
                 <PropertySharing property={existing} ownerId={managedOwnerId} />
               )}
-            {dirty && (
+            {!intake && dirty && (
               <small className="unsaved-hint">
                 Salvează modificările pentru a actualiza previzualizarea
                 completă.
               </small>
             )}
           </div>
-          <div className="agent-sync-card">
-            <span className="eyebrow">{t.contact}</span>
-            <div>
-              <span className="avatar">
-                <AgentAvatar profile={profile} />
+          {profile && (
+            <div className="agent-sync-card">
+              <span className="eyebrow">{t.contact}</span>
+              <div>
+                <span className="avatar">
+                  <AgentAvatar profile={profile} />
+                </span>
+                <strong>
+                  {profile.name}
+                  <small>{profile.agency}</small>
+                </strong>
+                <CheckCircle2 size={17} />
+              </div>
+              <span>
+                <Phone size={14} />
+                {profile.phone}
               </span>
-              <strong>
-                {profile.name}
-                <small>{profile.agency}</small>
-              </strong>
-              <CheckCircle2 size={17} />
+              <span>
+                <Mail size={14} />
+                {profile.email}
+              </span>
+              {managedOwnerId && profileErrors(profile).length > 0 && (
+                <small>
+                  Profilul de contact trebuie completat înainte de publicare.
+                </small>
+              )}
+              {!agencyProperty && (
+                <Link href={paths.profile}>
+                  Editează datele de contact <ExternalLink size={12} />
+                </Link>
+              )}
             </div>
-            <span>
-              <Phone size={14} />
-              {profile.phone}
-            </span>
-            <span>
-              <Mail size={14} />
-              {profile.email}
-            </span>
-            {managedOwnerId && profileErrors(profile).length > 0 && (
-              <small>
-                Profilul de contact trebuie completat înainte de publicare.
-              </small>
-            )}
-            {!agencyProperty && (
-              <Link href={paths.profile}>
-                Editează datele de contact <ExternalLink size={12} />
-              </Link>
-            )}
-          </div>
+          )}
           {property.status === "published" && (
             <div className="published-card">
               <span>

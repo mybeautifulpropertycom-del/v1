@@ -11,7 +11,6 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import { trackFirstPublication } from "@/lib/google-ads";
 import { publicPath, type Property } from "@/lib/model";
-import { useWorkspace } from "./workspace-provider";
 import { adminRequest } from "@/lib/admin-client";
 import {
   isPublicationPackage,
@@ -113,11 +112,17 @@ async function request(
   return body;
 }
 
+export function publishFreePresentation(
+  id: string,
+): Promise<PublicationStatus> {
+  return request(id, "POST", false, "photos");
+}
+
 function publicationConversionKey(propertyId: string) {
   return `google-ads:publication:${propertyId}`;
 }
 
-function rememberPublicationAttempt(property: Property) {
+export function rememberPublicationAttempt(property: Property) {
   if (property.status !== "draft" || property.first_published_at) return;
   try {
     sessionStorage.setItem(publicationConversionKey(property.id), "pending");
@@ -126,7 +131,7 @@ function rememberPublicationAttempt(property: Property) {
   }
 }
 
-async function reportPublicationConversion(propertyId: string) {
+export async function reportPublicationConversion(propertyId: string) {
   try {
     const key = publicationConversionKey(propertyId);
     if (sessionStorage.getItem(key) !== "pending") return;
@@ -198,13 +203,15 @@ type Publish = (
 export function usePropertyPublication(options: {
   property: Property | undefined;
   demo: boolean;
+  isAdmin?: boolean;
+  managedOwnerId?: string;
   disabled: boolean;
   prepare: () => Promise<Property | null>;
   returnUrl?: string;
   onPublished: () => Promise<void>;
   publishDemo?: () => Promise<void>;
 }) {
-  const { isAdmin, managedOwnerId } = useWorkspace();
+  const { isAdmin = false, managedOwnerId } = options;
   const administrator = useRef(isAdmin);
   administrator.current = isAdmin;
   const current = useRef(options);
