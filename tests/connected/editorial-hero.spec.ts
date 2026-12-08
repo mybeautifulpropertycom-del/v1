@@ -99,8 +99,26 @@ for (const source of ["saved", "sample", "published"] as const) {
       expectedPrice,
     );
     await expect(hero.locator(".estate-facts svg")).toHaveCount(0);
-    for (const width of [1440, 1024, 768, 390, 320]) {
+    const cover = hero.locator(".estate-hero-background > img");
+    if (source === "sample")
+      await expect(cover).toHaveAttribute(
+        "src",
+        "/images/template-property/01-exterior.webp",
+      );
+    for (const width of [1440, 1080, 900, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
+      if (width >= 900) {
+        await expect(hero).toHaveCSS("border-top-width", "2px");
+        await expect(cover).toHaveCSS("object-position", "50% 0%");
+        await expect(header).toHaveCSS("background-image", /linear-gradient/);
+        await expect(hero.locator(".estate-hero-bottom")).toHaveCSS(
+          "backdrop-filter",
+          "blur(5px)",
+        );
+      } else {
+        await expect(hero).toHaveCSS("border-top-width", "0px");
+        await expect(cover).toHaveCSS("object-position", "50% 50%");
+      }
       expect(
         await hero.evaluate((el) => {
           const hero = el.getBoundingClientRect();
