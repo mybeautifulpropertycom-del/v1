@@ -34,9 +34,11 @@ export type AgencyInvitationPreview = {
   existing_account: boolean;
 };
 export const agencyPath = "/panou/agentie";
+export const agencyProfilePath = "/panou/profil";
 export const agencyAgentPath = (id: string) => `${agencyPath}/agenti/${id}`;
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
 export const agencyInvitationFragment = "invitatie";
+export const agencyInvitationProofFragment = "acces";
 export const agencyInvitationMetadataKey = "white_label_invitation_id";
 
 export function isAgencyInvitationId(value: unknown): value is string {
@@ -57,9 +59,12 @@ export function confirmedAgencyInvitation(user: User | null) {
     : null;
 }
 
-export function agencyInvitationUrl(origin: string, id: string) {
+export function agencyInvitationUrl(origin: string, id: string, proof: string) {
   const url = new URL(agencyInvitationPath, origin);
-  url.hash = new URLSearchParams({ [agencyInvitationFragment]: id }).toString();
+  url.hash = new URLSearchParams({
+    [agencyInvitationFragment]: id,
+    [agencyInvitationProofFragment]: proof,
+  }).toString();
   return url.href;
 }
 

@@ -326,7 +326,10 @@ test("an invited agent accepts the invitation and keeps the existing agent tools
   });
   await page.goto("/autentificare?actiune=agentie");
   await expect(page).toHaveURL(new RegExp("/panou/agentie$"));
-  await page.getByRole("button", { name: "Confirmă invitația" }).click();
+  await page.getByRole("button", { name: "Intră în echipă" }).click();
+  await expect(page).toHaveURL(/\/panou\/profil$/);
+  await expect(page.locator(".profile-role-field")).toContainText(agencyName);
+  await page.getByRole("link", { name: "Echipa mea" }).click();
   await expect(page.getByRole("heading", { name: agencyName })).toBeVisible();
   await expect(page.getByRole("link", { name: "Echipa mea" })).toBeVisible();
   await expect(
@@ -390,193 +393,231 @@ test("the emailed invitation opens signup with a fixed address and recognizes an
   );
 });
 
-test("signup from an agency invitation joins the team after confirming in another browser", async ({
-  page,
-  browser,
-}) => {
-  const invite = { id: agencyId, agency_name: agencyName, expires_at: expires };
-  const logoPath = `${agencyOwner}/${agencyId}.webp`;
-  const profile = {
-    ...demoWorkspace().profile,
-    id: owner,
-    email: invitedEmail,
-  };
-  const expiry = Math.floor(Date.now() / 1000) + 3600;
-  const jwt = [
-    { alg: "HS256", typ: "JWT" },
-    { sub: owner, exp: expiry, role: "authenticated", aud: "authenticated" },
-  ]
-    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
-    .join(".");
-  const tokenHash = "a".repeat(56);
-  let metadata: Record<string, unknown> = {};
-  let verified = false;
-  let registered = false;
-  let joined = false;
-  let confirmationRequests = 0;
-  const user = () => ({
-    id: owner,
-    aud: "authenticated",
-    email: verified ? invitedEmail : "",
-    is_anonymous: !verified,
-    email_confirmed_at: verified ? "2026-12-08T10:00:00Z" : null,
-    new_email: registered && !verified ? invitedEmail : "",
-    user_metadata: metadata,
-  });
-  const session = () => ({
-    access_token: `${jwt}.test-signature`,
-    refresh_token: "test-refresh",
-    token_type: "bearer",
-    expires_at: expiry,
-    expires_in: 3600,
-    user: user(),
-  });
-  async function mockInvitation(context: BrowserContext) {
-    await context.route(/https:\/\/[^/]+\.supabase\.co\//, async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      switch (url.pathname) {
-        case "/auth/v1/signup":
-          return route.fulfill({ json: session() });
-        case "/auth/v1/user":
-          if (request.method() === "PUT") {
-            const body = request.postDataJSON();
-            expect(body.email).toBe(invitedEmail);
-            if (registered) {
-              expect(body.data).toBeUndefined();
-              expect(body.password).toBeUndefined();
-              expect(url.searchParams.get("redirect_to")).toMatch(
-                /\/confirma-email$/,
-              );
-              confirmationRequests++;
-            } else {
-              expect(body.data).toMatchObject({
-                white_label_invitation_id: agencyId,
-              });
-              metadata = body.data;
-              registered = true;
+for (const legacy of [true, false]) {
+  test(
+    legacy
+      ? "legacy invitation signup uses the original confirmation e-mail and opens the agency profile"
+      : "new invitation signup uses one email and opens the agency profile",
+    async ({ page, browser }) => {
+      const invite = {
+        id: agencyId,
+        agency_name: agencyName,
+        expires_at: expires,
+      };
+      const logoPath = `${agencyOwner}/${agencyId}.webp`;
+      const profile = {
+        ...demoWorkspace().profile,
+        id: owner,
+        email: invitedEmail,
+      };
+      const expiry = Math.floor(Date.now() / 1000) + 3600;
+      const jwt = [
+        { alg: "HS256", typ: "JWT" },
+        {
+          sub: owner,
+          exp: expiry,
+          role: "authenticated",
+          aud: "authenticated",
+        },
+      ]
+        .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+        .join(".");
+      const tokenHash = "a".repeat(56);
+      const proof = "x".repeat(43);
+      let metadata: Record<string, unknown> = {};
+      let verified = false;
+      let registered = false;
+      let joined = false;
+      const user = () => ({
+        id: owner,
+        aud: "authenticated",
+        email: verified ? invitedEmail : "",
+        is_anonymous: !verified,
+        email_confirmed_at: verified ? "2026-12-08T10:00:00Z" : null,
+        new_email: registered && !verified ? invitedEmail : "",
+        user_metadata: metadata,
+      });
+      const session = () => ({
+        access_token: `${jwt}.test-signature`,
+        refresh_token: "test-refresh",
+        token_type: "bearer",
+        expires_at: expiry,
+        expires_in: 3600,
+        user: user(),
+      });
+      async function mockInvitation(context: BrowserContext) {
+        await context.route(
+          /https:\/\/[^/]+\.supabase\.co\//,
+          async (route) => {
+            const request = route.request();
+            const url = new URL(request.url());
+            switch (url.pathname) {
+              case "/auth/v1/signup":
+                expect(legacy).toBe(true);
+                return route.fulfill({ json: session() });
+              case "/auth/v1/user":
+                if (request.method() === "PUT") {
+                  const body = request.postDataJSON();
+                  expect(legacy).toBe(true);
+                  expect(body.email).toBe(invitedEmail);
+                  expect(registered).toBe(false);
+                  expect(body.data).toMatchObject({
+                    white_label_invitation_id: agencyId,
+                  });
+                  metadata = body.data;
+                  registered = true;
+                }
+                return route.fulfill({ json: user() });
+              case "/auth/v1/verify":
+                expect(legacy).toBe(true);
+                expect(request.postDataJSON()).toMatchObject({
+                  token_hash: tokenHash,
+                  type: "email_change",
+                });
+                verified = true;
+                return route.fulfill({ json: session() });
+              case "/auth/v1/token":
+                expect(legacy).toBe(false);
+                expect(verified).toBe(true);
+                expect(url.searchParams.get("grant_type")).toBe("password");
+                expect(request.postDataJSON()).toMatchObject({
+                  email: invitedEmail,
+                  password: "Parola-de-test-12",
+                });
+                return route.fulfill({ json: session() });
+              case "/rest/v1/rpc/white_label_invitation_preview":
+                return route.fulfill({
+                  json: {
+                    ...invite,
+                    email: invitedEmail,
+                    existing_account: false,
+                  },
+                });
+              case "/rest/v1/rpc/white_label_access":
+                return route.fulfill({
+                  json: {
+                    agency: joined
+                      ? {
+                          id: agencyId,
+                          name: agencyName,
+                          role: "agent",
+                          logo_path: logoPath,
+                        }
+                      : null,
+                    invitations: verified && !joined ? [invite] : [],
+                  },
+                });
+              case "/rest/v1/rpc/white_label_accept":
+                expect(verified).toBe(true);
+                expect(joined).toBe(false);
+                expect(request.postDataJSON()).toEqual({
+                  p_invitation: agencyId,
+                });
+                joined = true;
+                return route.fulfill({ status: 204 });
+              case "/rest/v1/rpc/is_platform_admin":
+                return route.fulfill({ json: false });
+              case "/rest/v1/profiles":
+                return route.fulfill({
+                  json: { ...profile, profile_role: joined ? "agent" : null },
+                });
+              default:
+                if (url.pathname.startsWith("/storage/"))
+                  return route.fulfill({
+                    path: "public/images/discovery/apartament.webp",
+                  });
+                return route.fulfill({ json: [] });
             }
-          }
-          return route.fulfill({ json: user() });
-        case "/auth/v1/verify":
-          expect(request.postDataJSON()).toMatchObject({
-            token_hash: tokenHash,
-            type: "email_change",
-          });
-          verified = true;
-          return route.fulfill({ json: session() });
-        case "/rest/v1/rpc/white_label_invitation_preview":
-          return route.fulfill({
-            json: { ...invite, email: invitedEmail, existing_account: false },
-          });
-        case "/rest/v1/rpc/white_label_access":
-          return route.fulfill({
-            json: {
-              agency: joined
-                ? {
-                    id: agencyId,
-                    name: agencyName,
-                    role: "agent",
-                    logo_path: logoPath,
-                  }
-                : null,
-              invitations: verified && !joined ? [invite] : [],
-            },
-          });
-        case "/rest/v1/rpc/white_label_accept":
-          expect(verified).toBe(true);
-          expect(joined).toBe(false);
-          expect(request.postDataJSON()).toEqual({ p_invitation: agencyId });
-          joined = true;
-          return route.fulfill({ status: 204 });
-        case "/rest/v1/rpc/is_platform_admin":
-          return route.fulfill({ json: false });
-        case "/rest/v1/profiles":
-          return route.fulfill({
-            json: { ...profile, profile_role: joined ? "agent" : null },
-          });
-        default:
-          if (url.pathname.startsWith("/storage/"))
-            return route.fulfill({
-              path: "public/images/discovery/apartament.webp",
-            });
-          return route.fulfill({ json: [] });
+          },
+        );
       }
-    });
-  }
-  await mockInvitation(page.context());
-  await page.goto(`/autentificare?actiune=agentie#invitatie=${agencyId}`);
-  await page.getByLabel("Nume complet").fill("Agent Test");
-  await page.getByLabel("Alege o parolă").fill("Parola-de-test-12");
-  await page
-    .getByRole("button", { name: "Creează contul și acceptă invitația" })
-    .click();
-  await expect(page.getByRole("heading", { name: agencyName })).toBeVisible();
-  await page.getByRole("link", { name: "Profilul meu" }).click();
-  await expect(page.locator(".profile-role-field")).toContainText(
-    `Agent imobiliar · ${agencyName}`,
-  );
-  await expect(page.locator(".profile-role-field select")).toHaveCount(0);
-  await page
-    .locator(".profile-role-field")
-    .getByRole("link", { name: "Confirmă invitația" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Verifică invitațiile" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "Cere un link nou de confirmare" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Confirmă invitația" }).click();
-  await expect(page.getByRole("status")).toContainText(invitedEmail);
-  expect(confirmationRequests).toBe(1);
-  expect(joined).toBe(false);
+      await mockInvitation(page.context());
+      await page.route("**/api/agency/invitations/register", (route) => {
+        expect(legacy).toBe(false);
+        expect(route.request().postDataJSON()).toEqual({
+          invitationId: agencyId,
+          proof,
+          name: "Agent Test",
+          password: "Parola-de-test-12",
+        });
+        metadata = { white_label_invitation_id: agencyId };
+        verified = true;
+        return route.fulfill({ status: 201, json: { created: true } });
+      });
+      await page.goto(
+        `/autentificare?actiune=agentie#invitatie=${agencyId}${legacy ? "" : `&acces=${proof}`}`,
+      );
+      await page.getByLabel("Nume complet").fill("Agent Test");
+      await page.getByLabel("Alege o parolă").fill("Parola-de-test-12");
+      await page
+        .getByRole("button", { name: "Creează contul și acceptă invitația" })
+        .click();
+      await expect(page).toHaveURL(/\/panou\/profil$/);
+      await expect(page.locator(".profile-role-field")).toContainText(
+        `Agent imobiliar · ${agencyName}`,
+      );
+      await expect(page.locator(".profile-role-field select")).toHaveCount(0);
+      await expect(
+        page.getByText("Deschide mesajul de confirmare primit", {
+          exact: false,
+        }),
+      ).toHaveCount(legacy ? 1 : 0);
+      await expect(
+        page.getByRole("link", { name: "Confirmă invitația" }),
+      ).toHaveCount(0);
+      expect(joined).toBe(!legacy);
 
-  const emailBrowser = await browser.newContext({
-    baseURL: new URL(page.url()).origin,
-  });
-  try {
-    await mockInvitation(emailBrowser);
-    const confirmation = await emailBrowser.newPage();
-    await confirmation.goto(
-      `/confirma-email#token_hash=${tokenHash}&type=email_change`,
-    );
-    await expect(confirmation).toHaveURL(/\/panou\/agentie$/);
-    await expect(
-      confirmation.getByRole("heading", { name: agencyName }),
-    ).toBeVisible();
-    await expect(
-      confirmation.locator(".sidebar").getByRole("img", { name: agencyName }),
-    ).toHaveAttribute("src", new RegExp(logoPath + "$"));
-    await expect(
-      confirmation.getByRole("link", { name: "Echipa mea" }),
-    ).toBeVisible();
-    expect(joined).toBe(true);
-    await confirmation.getByRole("link", { name: "Profilul meu" }).click();
-    await expect(confirmation.locator(".profile-role-field")).toContainText(
-      `Agent imobiliar · ${agencyName}`,
-    );
-    await expect(
-      confirmation.getByRole("button", { name: "Schimbă tipul de profil" }),
-    ).toHaveCount(0);
-    await confirmation.getByRole("link", { name: "Echipa mea" }).click();
-    await confirmation
-      .getByRole("link", { name: "Mesaje, Calendar și CRM" })
-      .click();
-    await expect(
-      confirmation.getByRole("tab", { name: "Calendar" }),
-    ).toBeVisible();
-    await expect(confirmation.getByRole("tab", { name: "CRM" })).toBeVisible();
-    await confirmation.getByRole("link", { name: "Echipa mea" }).click();
-    await expect(confirmation).toHaveURL(/\/panou\/agentie$/);
-    await confirmation.reload();
-    await expect(
-      confirmation.getByRole("heading", { name: agencyName }),
-    ).toBeVisible();
-  } finally {
-    await emailBrowser.close();
-  }
-});
+      const emailBrowser = legacy
+        ? await browser.newContext({
+            baseURL: new URL(page.url()).origin,
+          })
+        : undefined;
+      try {
+        const confirmation = emailBrowser ? await emailBrowser.newPage() : page;
+        if (emailBrowser) {
+          await mockInvitation(emailBrowser);
+          await confirmation.goto(
+            `/confirma-email#token_hash=${tokenHash}&type=email_change`,
+          );
+        }
+        await expect(confirmation).toHaveURL(/\/panou\/profil$/);
+        await expect(
+          confirmation
+            .locator(".sidebar")
+            .getByRole("img", { name: agencyName }),
+        ).toHaveAttribute("src", new RegExp(logoPath + "$"));
+        await expect(
+          confirmation.getByRole("link", { name: "Echipa mea" }),
+        ).toBeVisible();
+        expect(joined).toBe(true);
+        await expect(confirmation.locator(".profile-role-field")).toContainText(
+          `Agent imobiliar · ${agencyName}`,
+        );
+        await expect(
+          confirmation.getByRole("button", { name: "Schimbă tipul de profil" }),
+        ).toHaveCount(0);
+        await confirmation.getByRole("link", { name: "Echipa mea" }).click();
+        await confirmation
+          .getByRole("link", { name: "Mesaje, Calendar și CRM" })
+          .click();
+        await expect(
+          confirmation.getByRole("tab", { name: "Calendar" }),
+        ).toBeVisible();
+        await expect(
+          confirmation.getByRole("tab", { name: "CRM" }),
+        ).toBeVisible();
+        await confirmation.getByRole("link", { name: "Echipa mea" }).click();
+        await expect(confirmation).toHaveURL(/\/panou\/agentie$/);
+        await confirmation.reload();
+        await expect(
+          confirmation.getByRole("heading", { name: agencyName }),
+        ).toBeVisible();
+      } finally {
+        await emailBrowser?.close();
+      }
+    },
+  );
+}
 
 test("published white label listings use the agency wordmark in every theme and in print", async ({
   page,

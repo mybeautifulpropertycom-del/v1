@@ -5,6 +5,7 @@ import {
   sendLeadEmail,
 } from "@/lib/lead-notifications";
 import { PLATFORM_NAME } from "@/lib/platform-brand";
+import { agencyInvitationProof } from "@/lib/agency-invitation-credentials";
 import {
   billingJson,
   billingUser,
@@ -103,10 +104,14 @@ export async function POST(request: Request) {
       });
 
     const agencyName = agency.name.replace(/[\r\n]/g, " ");
-    const link = agencyInvitationUrl(config.siteOrigin, invitation.id);
+    const link = agencyInvitationUrl(
+      config.siteOrigin,
+      invitation.id,
+      agencyInvitationProof(invitation.id),
+    );
     const intro = `${agencyName} te invită să faci parte din echipa sa în Următoarea Proprietate.`;
     const instructions =
-      "Conectează-te sau creează un cont cu adresa la care ai primit acest mesaj. Apoi acceptă invitația în panou.";
+      "Deschide invitația ca să îți creezi contul sau să te conectezi la contul existent. Apoi vei ajunge direct la profilul tău de agent.";
     const delivery = await sendLeadEmail(
       config.apiKey,
       `agency-invite-${invitation.id}-${requestId}`,

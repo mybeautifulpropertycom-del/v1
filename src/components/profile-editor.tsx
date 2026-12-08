@@ -21,7 +21,6 @@ import {
 } from "@/lib/model";
 import { requestProfileBio } from "@/lib/profile-bio-client";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
-import { agencyPath } from "@/lib/white-label";
 import {
   isProfileBioRole,
   profileBioRoles,
@@ -281,9 +280,10 @@ export function ProfileEditor() {
                     {profileBioRoles.agent} · {agencyName}
                   </p>
                   {!agency && (
-                    <Link href={agencyPath} className="text-button">
-                      Confirmă invitația
-                    </Link>
+                    <small>
+                      Deschide mesajul de confirmare primit la înregistrare
+                      pentru a intra în echipă.
+                    </small>
                   )}
                 </>
               ) : agencyLoading && !agencyAccess ? (

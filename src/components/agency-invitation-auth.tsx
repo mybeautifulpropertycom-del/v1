@@ -6,6 +6,7 @@ import { Auth } from "./auth";
 import { getSupabase } from "@/lib/supabase";
 import {
   agencyInvitationFragment,
+  agencyInvitationProofFragment,
   isAgencyInvitationId,
   type AgencyInvitationPreview,
 } from "@/lib/white-label";
@@ -16,6 +17,7 @@ export function AgencyInvitationAuth() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [invitationProof, setInvitationProof] = useState<string | null>(null);
 
   useEffect(() => {
     const fragment = new URLSearchParams(window.location.hash.slice(1));
@@ -24,6 +26,7 @@ export function AgencyInvitationAuth() {
       setLoading(false);
       return;
     }
+    setInvitationProof(fragment.get(agencyInvitationProofFragment));
 
     const supabase = getSupabase();
     if (!supabase || !isAgencyInvitationId(id)) {
@@ -81,6 +84,7 @@ export function AgencyInvitationAuth() {
     <Auth
       agencyInvitation
       invitation={invitation}
+      invitationProof={invitationProof}
       initialMode={invitation?.existing_account ? "login" : "signup"}
       redirectAuthenticated
     />

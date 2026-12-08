@@ -13,6 +13,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import {
   agencyPath,
+  agencyProfilePath,
   confirmedAgencyInvitation,
   whiteLabelRequest,
   type AgencyAccess,
@@ -20,7 +21,7 @@ import {
 import type { User } from "@supabase/supabase-js";
 
 async function confirmedWorkspace(user: User) {
-  if (confirmedAgencyInvitation(user)) return agencyPath;
+  if (confirmedAgencyInvitation(user)) return agencyProfilePath;
   // Accounts created before the invitation was saved still have an inbox.
   try {
     const access = await whiteLabelRequest<AgencyAccess>(

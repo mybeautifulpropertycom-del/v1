@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   Building2,
@@ -11,13 +12,12 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   agencyAgentPath,
+  agencyProfilePath,
   sendAgencyInvitation,
   whiteLabelRequest,
   type Agency,
   type AgencyTeam,
 } from "@/lib/white-label";
-import { confirmationRedirect } from "@/lib/account-confirmation";
-import { getSupabase } from "@/lib/supabase";
 import { AgencyWordmark } from "./agency-wordmark";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { useWorkspace } from "./workspace-provider";
@@ -62,6 +62,7 @@ function AgencyHeading({
 }
 
 export function AgencyWorkspacePage() {
+  const router = useRouter();
   const {
     access,
     pendingAgencyName,
@@ -72,38 +73,9 @@ export function AgencyWorkspacePage() {
   const { pendingRegistration } = useWorkspace();
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState("");
-  const [confirmationEmail, setConfirmationEmail] = useState("");
-
-  async function confirmPendingInvitation() {
-    const supabase = getSupabase();
-    if (!supabase || accepting || confirmationEmail) return;
-    setAccepting(true);
-    setError("");
-    try {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-      if (authError || !user) throw authError ?? new Error();
-      if (!user.is_anonymous) {
-        window.location.reload();
-        return;
-      }
-      if (!user.new_email) throw new Error();
-      const { error: sendError } = await supabase.auth.updateUser(
-        { email: user.new_email },
-        { emailRedirectTo: confirmationRedirect(window.location.origin) },
-      );
-      if (sendError && sendError.status !== 429) throw sendError;
-      setConfirmationEmail(user.new_email);
-    } catch {
-      setError(
-        "Deschide e-mailul de confirmare primit la înregistrare sau încearcă din nou în câteva momente.",
-      );
-    } finally {
-      setAccepting(false);
-    }
-  }
+  useEffect(() => {
+    if (pendingAgencyName && !access?.agency) router.replace(agencyProfilePath);
+  }, [access?.agency, pendingAgencyName, router]);
 
   async function accept(id: string) {
     if (accepting) return;
@@ -111,7 +83,7 @@ export function AgencyWorkspacePage() {
     setError("");
     try {
       await whiteLabelRequest("white_label_accept", { p_invitation: id });
-      window.location.reload();
+      window.location.assign(agencyProfilePath);
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -124,6 +96,8 @@ export function AgencyWorkspacePage() {
   }
 
   if (loading && !access) return <p role="status">Se încarcă agenția…</p>;
+  if (pendingAgencyName && !access?.agency)
+    return <p role="status">Se deschide profilul…</p>;
   if (loadError && !access)
     return (
       <p role="alert" className="inline-edit-error">
@@ -179,43 +153,18 @@ export function AgencyWorkspacePage() {
                 disabled={accepting}
                 onClick={() => void accept(invite.id)}
               >
-                Confirmă invitația
+                Intră în echipă
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <div className="form-card agency-empty">
-          {pendingRegistration ? (
-            <>
-              <h2>{pendingAgencyName || "Acces în echipă"}</h2>
-              {confirmationEmail ? (
-                <p role="status">
-                  Deschide mesajul de confirmare trimis la{" "}
-                  <strong>{confirmationEmail}</strong> și apasă pe link pentru a
-                  intra în echipă.
-                </p>
-              ) : (
-                <>
-                  <p>
-                    Îți trimitem un e-mail cu linkul prin care intri în echipă.
-                  </p>
-                  <button
-                    type="button"
-                    className="button primary"
-                    disabled={accepting}
-                    onClick={() => void confirmPendingInvitation()}
-                  >
-                    {accepting
-                      ? "Se pregătește confirmarea…"
-                      : "Confirmă invitația"}
-                  </button>
-                </>
-              )}
-            </>
-          ) : (
-            <p>Nu ai invitații active pe adresa acestui cont.</p>
-          )}
+          <p>
+            {pendingRegistration
+              ? "Deschide mesajul de confirmare primit la înregistrarea contului."
+              : "Nu ai invitații active pe adresa acestui cont."}
+          </p>
         </div>
       )}
     </section>

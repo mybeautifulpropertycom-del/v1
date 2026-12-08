@@ -56,8 +56,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     ? agency.role === "manager"
       ? "Agenția mea"
       : "Echipa mea"
-    : pendingAgencyName || agencyAccess?.invitations?.length
-      ? "Confirmă invitația"
+    : agencyAccess?.invitations?.length
+      ? "Invitații agenție"
       : null;
   const paths = propertyWorkspacePaths(managedOwnerId);
   const tabs = nav.map((item) => {

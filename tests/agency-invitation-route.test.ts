@@ -15,12 +15,16 @@ test("agency email delivery only uses active invitations from the verified manag
   process.env.NEXT_PUBLIC_SITE_URL = origin;
   process.env.RESEND_API_KEY = "test-resend-key";
   const { POST } = await import("../src/app/api/agency/invitations/route");
+  const { POST: register } =
+    await import("../src/app/api/agency/invitations/register/route");
 
   let role = "agent";
   let saved = false;
   let expire = false;
   let providerStatus = 200;
   let messages = 0;
+  let credential = "";
+  let accountsCreated = 0;
   t.mock.method(
     globalThis,
     "fetch",
@@ -41,6 +45,11 @@ test("agency email delivery only uses active invitations from the verified manag
             `${origin}/autentificare?actiune=agentie#invitatie=${invitationId}`,
           ),
         );
+        const link = body.text.match(/https:\/\/[^\s]+#invitatie=[^\s]+/)?.[0];
+        assert.ok(link);
+        credential =
+          new URLSearchParams(new URL(link).hash.slice(1)).get("acces") ?? "";
+        assert.match(credential, /^[A-Za-z0-9_-]{43}$/);
         messages++;
         return Response.json(
           { id: "test-message" },
@@ -49,6 +58,34 @@ test("agency email delivery only uses active invitations from the verified manag
       }
 
       assert.equal(url.hostname, "agency-test.supabase.co");
+      if (url.pathname.endsWith("/white_label_invitation_preview")) {
+        assert.equal(auth, "Bearer test-anon-key");
+        assert.deepEqual(JSON.parse(String(init?.body)), {
+          p_invitation: invitationId,
+        });
+        return Response.json(expire ? null : { email });
+      }
+      if (url.pathname === "/auth/v1/admin/users") {
+        assert.equal(auth, "Bearer test-service-key");
+        const body = JSON.parse(String(init?.body));
+        assert.equal(body.email, email);
+        assert.equal(body.email_confirm, true);
+        assert.equal(body.password, "Parola-de-test-12");
+        assert.equal(
+          body.user_metadata.white_label_invitation_id,
+          invitationId,
+        );
+        if (accountsCreated)
+          return Response.json(
+            { code: "email_exists" },
+            {
+              status: 422,
+              headers: { "X-Supabase-Api-Version": "2024-01-01" },
+            },
+          );
+        accountsCreated++;
+        return Response.json({ id: "agent", email });
+      }
       assert.equal(auth, "Bearer manager-token");
       if (url.pathname === "/auth/v1/user")
         return Response.json({ id: manager });
@@ -97,6 +134,34 @@ test("agency email delivery only uses active invitations from the verified manag
   const created = await send({ email: "Agent@Example.com " });
   assert.equal(created.status, 200);
   assert.deepEqual(await created.json(), { saved: true, emailed: true });
+
+  const redeem = (proof: string) =>
+    register(
+      new Request(`${origin}/api/agency/invitations/register`, {
+        method: "POST",
+        body: JSON.stringify({
+          invitationId,
+          proof,
+          email: "tampered@example.com",
+          name: "Agent Test",
+          password: "Parola-de-test-12",
+        }),
+      }),
+    );
+  assert.equal((await redeem("x".repeat(43))).status, 403);
+  assert.equal(accountsCreated, 0);
+  expire = true;
+  assert.equal((await redeem(credential)).status, 404);
+  assert.equal(accountsCreated, 0);
+  expire = false;
+  const registered = await redeem(credential);
+  assert.equal(registered.status, 201);
+  assert.equal(registered.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await registered.json(), { created: true });
+  assert.equal(accountsCreated, 1);
+  assert.equal((await redeem(credential)).status, 409);
+  assert.equal(accountsCreated, 1);
+  assert.equal(messages, 1);
 
   assert.equal((await send({ invitationId: agencyId })).status, 404);
   expire = true;

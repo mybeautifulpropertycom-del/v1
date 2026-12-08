@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -9,7 +9,9 @@ import { trackAccountSignup } from "@/lib/google-ads";
 import {
   agencyInvitationMetadataKey,
   agencyPath,
+  agencyProfilePath,
   savedAgencyInvitationId,
+  whiteLabelRequest,
   type AgencyInvitationPreview,
 } from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
@@ -19,6 +21,8 @@ import {
   legacySignupRedirect,
 } from "@/lib/account-confirmation";
 
+class InvitationRegistrationError extends Error {}
+
 export function Auth({
   resetPassword = false,
   initialMode = "login",
@@ -26,6 +30,7 @@ export function Auth({
   publishListing = false,
   agencyInvitation = false,
   invitation = null,
+  invitationProof = null,
 }: {
   resetPassword?: boolean;
   initialMode?: "login" | "signup";
@@ -33,6 +38,7 @@ export function Auth({
   publishListing?: boolean;
   agencyInvitation?: boolean;
   invitation?: AgencyInvitationPreview | null;
+  invitationProof?: string | null;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
   const [name, setName] = useState("");
@@ -48,32 +54,80 @@ export function Auth({
   const router = useRouter();
   const supabase = getSupabase();
   const destination = agencyInvitation
-    ? agencyPath
+    ? invitation
+      ? agencyProfilePath
+      : agencyPath
     : publishListing
       ? "/panou/proprietati/noua"
       : "/panou";
+  const joinAgency = useCallback(
+    async (id: string) => {
+      await whiteLabelRequest(
+        "white_label_accept",
+        { p_invitation: id },
+        AbortSignal.timeout(6000),
+      );
+      router.replace(agencyProfilePath);
+    },
+    [router],
+  );
+
+  async function registerInvitedAccount(
+    invitation: AgencyInvitationPreview,
+    proof: string,
+    fullName: string,
+  ) {
+    const response = await fetch("/api/agency/invitations/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        invitationId: invitation.id,
+        proof,
+        name: fullName,
+        password,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok && response.status !== 409) {
+      const { error } = await response.json();
+      throw new InvitationRegistrationError(error);
+    }
+    // A previous attempt can create the account before the browser signs in.
+    const { data, error } = await supabase!.auth.signInWithPassword({
+      email: invitation.email,
+      password,
+    });
+    if (error || !data.session || !data.user) throw error ?? new Error();
+    if (response.ok) trackAccountSignup(data.user.id);
+    await joinAgency(invitation.id);
+  }
   useEffect(() => {
     if (!redirectAuthenticated || resetPassword || !supabase) return;
     let active = true;
     void supabase.auth
       .getUser()
-      .then(({ data: { user } }) => {
+      .then(async ({ data: { user } }) => {
         if (!active || !user || (user.is_anonymous && !user.new_email)) return;
         const accountEmail = user.is_anonymous ? user.new_email : user.email;
         if (invitation && accountEmail?.toLowerCase() !== invitation.email) {
           setOtherAccount(true);
           return;
         }
+        if (invitation && !user.is_anonymous && user.email_confirmed_at) {
+          setBusy(true);
+          await joinAgency(invitation.id);
+          return;
+        }
         router.replace(
           destination === "/panou" &&
             user.is_anonymous &&
             savedAgencyInvitationId(user)
-            ? agencyPath
+            ? agencyProfilePath
             : destination,
         );
       })
       .catch(() => {
-        /* Keep the login form available if the session cannot be checked. */
+        if (active) setBusy(false);
       });
     return () => {
       active = false;
@@ -81,6 +135,7 @@ export function Auth({
   }, [
     destination,
     invitation,
+    joinAgency,
     redirectAuthenticated,
     resetPassword,
     router,
@@ -149,7 +204,12 @@ export function Auth({
           return;
         }
         if (session?.user && !session.user.is_anonymous) {
-          router.replace(destination);
+          if (invitation) await joinAgency(invitation.id);
+          else router.replace(destination);
+          return;
+        }
+        if (invitation && invitationProof && !account?.new_email) {
+          await registerInvitedAccount(invitation, invitationProof, fullName);
           return;
         }
         if (!session) {
@@ -206,7 +266,8 @@ export function Auth({
           password,
         });
         if (error) throw error;
-        router.replace(destination);
+        if (invitation) await joinAgency(invitation.id);
+        else router.replace(destination);
       }
     } catch (e) {
       const code =
@@ -228,6 +289,7 @@ export function Auth({
       };
       setError(
         errors[code] ||
+          (e instanceof InvitationRegistrationError ? e.message : "") ||
           "Nu am putut finaliza solicitarea. Verifică datele și conexiunea, apoi încearcă din nou.",
       );
       setCanResend(
@@ -313,7 +375,9 @@ export function Auth({
                 ? "Alege o parolă nouă pentru contul tău."
                 : invitation
                   ? mode === "signup"
-                    ? `Invitație de la ${invitation.agency_name}. Vei intra în echipă după confirmarea adresei de e-mail.`
+                    ? invitationProof
+                      ? `Invitație de la ${invitation.agency_name}. Setează numele și parola pentru a intra în echipă.`
+                      : `Invitație de la ${invitation.agency_name}. Vei intra în echipă după confirmarea adresei de e-mail.`
                     : `Invitație de la ${invitation.agency_name}.`
                   : mode === "signup"
                     ? agencyInvitation
