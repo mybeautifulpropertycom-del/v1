@@ -1,4 +1,5 @@
 import { PropertyWebsite } from "./property-website";
+import { PublicPropertyContactConversions } from "./property-contact-conversions";
 import { propertyJsonLd, serializeJsonLd } from "@/lib/seo";
 import type { ComponentProps } from "react";
 
@@ -13,7 +14,9 @@ export function PublicPropertyPage(
           __html: serializeJsonLd(propertyJsonLd(props.property)),
         }}
       />
-      <PropertyWebsite {...props} />
+      <PublicPropertyContactConversions>
+        <PropertyWebsite {...props} />
+      </PublicPropertyContactConversions>
     </>
   );
 }

@@ -8,10 +8,11 @@ import { PropertyImage } from "./property-image";
 import { AtelierMobileGallery } from "./atelier-mobile-gallery";
 import { AgentAvatar } from "./agent-avatar";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -60,6 +61,8 @@ export function AtelierWebsite({
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const sending = useRef(false);
+  const trackContact = usePropertyContactConversion();
   const copy = propertyStory(property);
   const invitationAccent = presentationCopy.invitation.accent.split(" ");
   const isPreview = preview || sample;
@@ -112,12 +115,14 @@ export function AtelierWebsite({
   );
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sending.current || sent) return;
     if (preview || sample) {
       setStatus(
         "Aceasta este o previzualizare. Nu a fost trimis niciun mesaj.",
       );
       return;
     }
+    sending.current = true;
     setBusy(true);
     setStatus("");
     try {
@@ -127,12 +132,13 @@ export function AtelierWebsite({
         body: JSON.stringify({ ...form, slug: property.slug }),
       });
       const data = await response.json();
-      if (!response.ok)
+      if (!response.ok || data?.success !== true)
         throw new Error(
-          data.error ||
+          data?.error ||
             "Mesajul nu a putut fi trimis. Încearcă din nou sau contactează direct agentul.",
         );
       setSent(true);
+      trackContact("inquiry");
       setStatus(
         "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
       );
@@ -141,6 +147,7 @@ export function AtelierWebsite({
         e instanceof Error ? e.message : "Mesajul nu a putut fi trimis.",
       );
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -528,7 +535,10 @@ export function AtelierWebsite({
             {profile.bio && <p>{profile.bio}</p>}
             <div className="atelier-agent-links">
               {profile.phone && (
-                <a href={`tel:${safePhone(profile.phone)}`}>
+                <a
+                  href={`tel:${safePhone(profile.phone)}`}
+                  onClick={() => trackContact("phone")}
+                >
                   <Phone size={17} />
                   {profile.phone}
                   <ArrowUpRight size={15} />

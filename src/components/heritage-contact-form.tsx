@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { presentationCopy } from "@/lib/presentation-copy";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 
 export function HeritageContactForm({
   slug,
@@ -27,6 +28,7 @@ export function HeritageContactForm({
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const sending = useRef(false);
+  const trackContact = usePropertyContactConversion();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,6 +56,7 @@ export function HeritageContactForm({
             "Mesajul nu a putut fi trimis. Încearcă din nou sau contactează direct agentul.",
         );
       setSent(true);
+      trackContact("inquiry");
       setFeedback({
         text: "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
         error: false,

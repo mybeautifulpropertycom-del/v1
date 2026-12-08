@@ -49,6 +49,20 @@ test("public routes redirect old links, render the address and use canonical met
       page({ params: Promise.resolve({ slug }) }),
       (e: any) => e.digest === "NEXT_REDIRECT;replace;/123-palm-drive;307;",
     );
+    await assert.rejects(
+      page({
+        params: Promise.resolve({ slug }),
+        searchParams: Promise.resolve({
+          gclid: "click-id",
+          gbraid: "ios-click",
+          wbraid: "web-click",
+          unrelated: "ignored",
+        }),
+      }),
+      (e: any) =>
+        e.digest ===
+        "NEXT_REDIRECT;replace;/123-palm-drive?gclid=click-id&gbraid=ios-click&wbraid=web-click;307;",
+    );
   }
   const element = await address({
     params: Promise.resolve({ slug: "123-palm-drive" }),

@@ -7,6 +7,7 @@ import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
 import { AgentAvatar } from "./agent-avatar";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
@@ -127,6 +128,7 @@ export function HeritageWebsite({
   const copy = propertyStory(property);
   const introductionField = propertyIntroductionField(property);
   const isPreview = preview || sample;
+  const trackContact = usePropertyContactConversion();
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const size = `${property.area.toLocaleString("ro-RO")} ${unit}`;
   const extraDetail = propertyExtraDetail(property);
@@ -551,7 +553,10 @@ export function HeritageWebsite({
             {profile.bio && <p>{profile.bio}</p>}
             <div className="heritage-agent-links">
               {profile.phone && (
-                <a href={`tel:${safePhone(profile.phone)}`}>
+                <a
+                  href={`tel:${safePhone(profile.phone)}`}
+                  onClick={() => trackContact("phone")}
+                >
                   <Phone size={18} />
                   <span>
                     <small>Telefon</small>

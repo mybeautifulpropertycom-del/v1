@@ -1,6 +1,7 @@
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import { safePhone } from "@/lib/model";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 
 export function whatsappPhoneNumber(phone: string) {
   if (!/^\s*\+?[\d\s().-]+$/u.test(phone)) return null;
@@ -20,6 +21,7 @@ export function PropertyWhatsAppLink({
   location: string;
   compact?: boolean;
 }) {
+  const trackContact = usePropertyContactConversion();
   const number = whatsappPhoneNumber(phone);
   if (!number) return null;
 
@@ -45,6 +47,7 @@ export function PropertyWhatsAppLink({
       rel="noopener noreferrer"
       className={compact ? "property-mobile-whatsapp" : undefined}
       aria-label={compact ? "Trimite mesaj pe WhatsApp" : undefined}
+      onClick={() => trackContact("whatsapp")}
     >
       {compact ? (
         <Image src="/images/whatsapp-mark.svg" width={18} height={18} alt="" />

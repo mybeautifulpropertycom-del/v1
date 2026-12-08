@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { localDateKey, viewingDateLabel } from "@/lib/viewing-date";
 import { trapDialogFocus } from "./website-dialog-focus";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 
 export function ViewingDialog({
   slug,
@@ -39,6 +40,8 @@ export function ViewingDialog({
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const sending = useRef(false);
+  const trackContact = usePropertyContactConversion();
   const maxDate = new Date(
     today.getFullYear(),
     today.getMonth(),
@@ -73,7 +76,7 @@ export function ViewingDialog({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || sent) return;
+    if (sending.current || sent) return;
     if (!selected || selected < localDateKey(new Date()) || selected > maxKey) {
       setStatus("Alege data preferată în calendar.");
       return;
@@ -90,6 +93,7 @@ export function ViewingDialog({
       );
       return;
     }
+    sending.current = true;
     setBusy(true);
     setStatus("");
     try {
@@ -103,11 +107,12 @@ export function ViewingDialog({
         }),
       });
       const data = await response.json();
-      if (!response.ok)
+      if (!response.ok || data?.success !== true)
         throw new Error(
-          data.error || "Cererea nu a putut fi trimisă. Încearcă din nou.",
+          data?.error || "Cererea nu a putut fi trimisă. Încearcă din nou.",
         );
       setSent(true);
+      trackContact("viewing");
       setStatus(
         `Cererea a ajuns la ${agentName || "agent"}. Vei fi contactat pentru confirmarea orei și disponibilității.`,
       );
@@ -118,6 +123,7 @@ export function ViewingDialog({
           : "Cererea nu a putut fi trimisă. Contactează direct agentul.",
       );
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }

@@ -7,6 +7,7 @@ import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
 import { AgentAvatar } from "./agent-avatar";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
@@ -193,6 +194,8 @@ export function EditorialWebsite({
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const sending = useRef(false);
+  const trackContact = usePropertyContactConversion();
   const isPreview = preview || sample;
   const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
   const copy = propertyStory(property);
@@ -201,13 +204,14 @@ export function EditorialWebsite({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || sent) return;
+    if (sending.current || sent) return;
     if (isPreview) {
       setStatus(
         "Aceasta este o previzualizare. Nu a fost trimis niciun mesaj.",
       );
       return;
     }
+    sending.current = true;
     setBusy(true);
     setStatus("");
     try {
@@ -217,12 +221,13 @@ export function EditorialWebsite({
         body: JSON.stringify({ ...form, slug: property.slug }),
       });
       const data = await response.json();
-      if (!response.ok)
+      if (!response.ok || data?.success !== true)
         throw new Error(
-          data.error ||
+          data?.error ||
             "Mesajul nu a putut fi trimis. Încearcă din nou sau contactează direct agentul.",
         );
       setSent(true);
+      trackContact("inquiry");
       setStatus(
         "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
       );
@@ -233,6 +238,7 @@ export function EditorialWebsite({
           : "Mesajul nu a putut fi trimis.",
       );
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -664,7 +670,10 @@ export function EditorialWebsite({
             {profile.bio && <p className="estate-agent-bio">{profile.bio}</p>}
             <div className="estate-agent-links">
               {profile.phone && (
-                <a href={`tel:${safePhone(profile.phone)}`}>
+                <a
+                  href={`tel:${safePhone(profile.phone)}`}
+                  onClick={() => trackContact("phone")}
+                >
                   <Phone size={17} />
                   {profile.phone}
                   <ArrowUpRight size={15} />

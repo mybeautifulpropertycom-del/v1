@@ -1,12 +1,31 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { serverSupabase } from "./supabase";
-import { type PublicProfile, type PublicProperty } from "./model";
+import { publicPath, type PublicProfile, type PublicProperty } from "./model";
 import { propertyMetadata } from "./seo";
 import { propertyShareSource, shareImageVersion } from "./property-share-image";
 
 export const UNAVAILABLE_PAGE_TITLE = "Această pagină nu este disponibilă.";
 export const SOLD_PROPERTY_TITLE = "Această proprietate a fost vândută.";
+
+export type PropertySearchParams = Record<
+  string,
+  string | string[] | undefined
+>;
+
+export function publishedPropertyRedirect(
+  property: PublicProperty,
+  searchParams?: PropertySearchParams,
+) {
+  const query = new URLSearchParams();
+  for (const key of ["gclid", "gbraid", "wbraid"]) {
+    const value = searchParams?.[key];
+    const clickId = Array.isArray(value) ? value[0] : value;
+    if (clickId) query.set(key, clickId);
+  }
+  const target = publicPath(property);
+  return query.size ? `${target}?${query}` : target;
+}
 
 export const getPublished = cache(
   async (

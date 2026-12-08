@@ -1,9 +1,42 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function observeConversions(page: Page) {
+  const conversions: unknown[] = [];
+  await page.exposeFunction(
+    "recordPropertyConversion",
+    (parameters: unknown) => {
+      conversions.push(parameters);
+    },
+  );
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      gtag: (command: string, event: string, parameters: unknown) => {
+        if (command === "event" && event === "conversion")
+          void (
+            window as unknown as {
+              recordPropertyConversion: (parameters: unknown) => void;
+            }
+          ).recordPropertyConversion(parameters);
+      },
+    });
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest("a");
+      if (link?.matches('a[href^="tel:"], a[href^="https://wa.me/"]'))
+        event.preventDefault();
+    });
+  });
+  return conversions;
+}
+
+function destinations(...values: (string | undefined)[]) {
+  return values.filter(Boolean).map((send_to) => ({ send_to }));
+}
 
 for (const theme of ["editorial", "minimal", "panorama"]) {
   test(`the ${theme} contact form sends a message without an email checkbox`, async ({
     page,
   }) => {
+    const conversions = await observeConversions(page);
     await page.goto(`/owner-contact-test-${theme}`);
     const form = page
       .locator("form")
@@ -25,8 +58,75 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
       "wantsFollowup",
     );
     await expect(form.getByRole("status")).toContainText("Mesajul a ajuns");
+    await expect
+      .poll(() => conversions)
+      .toEqual([
+        {
+          send_to:
+            process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_INQUIRY ||
+            "AW-18620981399/kLjmCPm80scdEJfBlq9F",
+          value: 1,
+          currency: "RON",
+        },
+      ]);
   });
 }
+
+test("rejected form submissions do not count as Google Ads conversions", async ({
+  page,
+}) => {
+  const conversions = await observeConversions(page);
+  await page.route("**/api/inquiries", (route) =>
+    route.fulfill({
+      status: 429,
+      json: { error: "Ai trimis deja câteva mesaje." },
+    }),
+  );
+  await page.goto("/owner-contact-test-editorial");
+  const form = page.locator("#contact form");
+  await form.locator('input[name="name"]').fill("Alex Ionescu");
+  await form.locator('input[name="email"]').fill("contact@example.com");
+  await form.locator('input[name="phone"]').fill("0712345678");
+  await form.getByRole("button").click();
+  await expect(form.getByRole("status")).toContainText("Ai trimis deja");
+  expect(conversions).toEqual([]);
+});
+
+test("property link conversions distinguish phone and WhatsApp on desktop and mobile", async ({
+  page,
+}) => {
+  const conversions = await observeConversions(page);
+  await page.goto("/modele/minimal");
+  await page.locator('#contact a[href^="tel:"]').click();
+  await page.locator('#contact a[href^="https://wa.me/"]').click();
+  expect(conversions).toEqual([]);
+
+  await page.goto("/owner-contact-test-minimal");
+  const phone = process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_PHONE;
+  const whatsapp = process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_WHATSAPP;
+  await page.locator('#contact a[href^="tel:"]').click();
+  await page.locator('#contact a[href^="https://wa.me/"]').click();
+  await expect.poll(() => conversions).toEqual(destinations(phone, whatsapp));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .locator("#details-gallery")
+    .evaluate((element) =>
+      element.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
+  const quickContact = page.getByRole("complementary", {
+    name: "Contact rapid",
+  });
+  await quickContact
+    .getByRole("link", { name: "Apelează proprietarul" })
+    .click();
+  await quickContact
+    .getByRole("link", { name: "Trimite mesaj pe WhatsApp" })
+    .click();
+  await expect
+    .poll(() => conversions)
+    .toEqual(destinations(phone, whatsapp, phone, whatsapp));
+});
 
 test("the previous email migration still allows confirmation during deployment", async ({
   request,
@@ -75,6 +175,7 @@ test("opening a follow-up preference email link displays a confirmation form", a
 test("a mobile viewing request includes the selected date without an email checkbox", async ({
   page,
 }) => {
+  const conversions = await observeConversions(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/owner-contact-test-minimal");
   await page
@@ -106,4 +207,7 @@ test("a mobile viewing request includes the selected date without an email check
   });
   expect(response.request().postDataJSON()).not.toHaveProperty("wantsFollowup");
   await expect(dialog.getByRole("status")).toContainText("Cererea a ajuns");
+  await expect
+    .poll(() => conversions)
+    .toEqual(destinations(process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_VIEWING));
 });

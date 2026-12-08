@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Phone } from "lucide-react";
 import type { PublicProfile } from "@/lib/model";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 import {
   PropertyWhatsAppLink,
   whatsappPhoneNumber,
@@ -20,6 +21,7 @@ export function PropertyMobileContact({
   profileRole: PublicProfile["profile_role"];
   startSection?: "details" | "details-gallery";
 }) {
+  const trackContact = usePropertyContactConversion();
   const number = whatsappPhoneNumber(phone);
   const bar = useRef<HTMLElement>(null);
   const [position, setPosition] = useState<"hidden" | "content" | "footer">(
@@ -79,7 +81,11 @@ export function PropertyMobileContact({
       data-position={position}
     >
       <PropertyWhatsAppLink phone={phone} location={location} compact />
-      <a className="property-mobile-call" href={`tel:+${number}`}>
+      <a
+        className="property-mobile-call"
+        href={`tel:+${number}`}
+        onClick={() => trackContact("phone")}
+      >
         <Phone size={16} aria-hidden="true" />
         {profileRole === "owner"
           ? "Apelează proprietarul"
