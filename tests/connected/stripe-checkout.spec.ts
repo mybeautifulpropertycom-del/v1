@@ -368,23 +368,30 @@ test("an unavailable payment configuration leaves the saved draft and shows an e
   );
   expect(state.property.status).toBe("draft");
 });
-test("choosing a template opens the private website editor before any checkout", async ({
+test("publishing from the photo and template page keeps checkout in the editor", async ({
   page,
 }) => {
   const setup = await fixture(page);
   await page.goto(`/panou/proprietati/${id}`);
-  await page.getByRole("button", { name: /Designul site-ului/ }).click();
-  await page
-    .getByRole("button", { name: "Deschide editorul site-ului" })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`/previzualizare/${id}$`));
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(
-    page
-      .locator(".inline-edit-toolbar")
-      .getByRole("button", { name: "Publică proprietatea" }),
+    page.getByRole("heading", { name: "Adaugă fotografiile" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Alege prezentarea" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
+  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
   expect(setup.posts).toBe(0);
   expect(setup.state.property.status).toBe("draft");
+  await page
+    .getByRole("button", { name: "Publică proprietatea · Gratuit" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Proprietatea este publicată.",
+  );
+  expect(setup.posts).toBe(1);
 });
 
 test("publication modal fits a mobile viewport and Escape returns to the saved editor", async ({
@@ -415,6 +422,40 @@ test("publication modal fits a mobile viewport and Escape returns to the saved e
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(setup.state.property.status).toBe("draft");
+});
+
+test("returning from card verification resumes publication of the saved property", async ({
+  page,
+}) => {
+  const setup = await fixture(page);
+  await page.goto(
+    `/panou/proprietati/${id}?checkout=return&payment_intent=pi_test`,
+  );
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(
+    "Se confirmă plata și se publică proprietatea",
+  );
+  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
+  await page.evaluate(() => {
+    (window as unknown as { __paymentCompleted: boolean }).__paymentCompleted =
+      true;
+  });
+  await expect(dialog).toContainText("Proprietatea este publicată.");
+  expect(setup.posts).toBe(0);
+});
+
+test("returning from failed card verification keeps the property as a draft", async ({
+  page,
+}) => {
+  const setup = await fixture(page);
+  await page.goto(
+    `/panou/proprietati/${id}?checkout=return&redirect_status=failed`,
+  );
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "Ciorna este salvată",
+  );
+  expect(setup.state.property.status).toBe("draft");
+  expect(setup.posts).toBe(0);
 });
 
 test("completed provider video replaces the pending panel in every property design", async ({

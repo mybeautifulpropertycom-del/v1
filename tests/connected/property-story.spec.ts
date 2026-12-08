@@ -216,12 +216,15 @@ test("private preview prepares text in place but only saves it on request", asyn
   expect(requests).toBe(1);
 });
 
-test("choosing a design saves photos and prepares the page without a separate AI button", async ({
+test("publishing prepares the page after the photos and template are selected", async ({
   page,
 }) => {
   const state = await workspace(page);
   const storyResponse = Promise.withResolvers<void>();
   let requests = 0;
+  await page.route("**/api/billing/checkout?*", (route) =>
+    route.fulfill({ json: { mode: "live", canPurchase: true } }),
+  );
   await page.route("**/api/property-story", async (route) => {
     requests++;
     await storyResponse.promise;
@@ -234,15 +237,17 @@ test("choosing a design saves photos and prepares the page without a separate AI
   });
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
-  await page.getByRole("button", { name: "Alege designul" }).click();
+  await expect(page.locator(".template-choices")).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Publică prezentarea" }).click();
   try {
-    await expect(page.locator("[data-guide-editor-next]")).toHaveText(
-      "Pregătim prezentarea…",
-    );
+    await expect(
+      page.getByRole("button", { name: "Pregătim prezentarea…" }).last(),
+    ).toBeDisabled();
   } finally {
     storyResponse.resolve();
   }
-  await expect(page.locator(".template-choices")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
   expect(state.property.website_copy?.description).toBe(
     storyFixture(state.property).description,
   );
@@ -253,6 +258,9 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   page,
 }) => {
   const state = await workspace(page, { description: "" });
+  await page.route("**/api/billing/checkout?*", (route) =>
+    route.fulfill({ json: { mode: "live", canPurchase: true } }),
+  );
   await page.route("**/api/property-story", (route) =>
     route.fulfill({
       status: 503,
@@ -265,7 +273,7 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByLabel(/^Adresă/).fill("Austin, TX");
   await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
-  await page.getByRole("button", { name: "Alege designul" }).click();
+  await page.getByRole("button", { name: "Publică prezentarea" }).click();
   await expect(page.locator(".editor-error")).toContainText(
     "AI_NOT_CONFIGURED",
   );
@@ -278,12 +286,8 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   await page
     .getByRole("button", { name: "Continuă cu textul de bază" })
     .click();
-  await expect(page.locator(".template-choices")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Deschide editorul site-ului", exact: true })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`/previzualizare/${id}$`));
-  await expect(page.locator(".inline-edit-toolbar")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
+  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
   expect(state.property.status).toBe("draft");
 });
 

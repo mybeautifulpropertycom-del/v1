@@ -36,28 +36,28 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
     .getByRole("button", { name: "Grădină privată", exact: true })
     .click();
   await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Adaugă fotografiile" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Alege prezentarea" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Publică prezentarea" }),
+  ).toBeDisabled();
   await page
     .locator('input[type="file"]')
     .setInputFiles(path.join(process.cwd(), "public/images/villa.jpg"));
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
-  await page.getByRole("button", { name: "Alege designul" }).click();
   await page.getByRole("button", { name: /The Atelier/ }).click();
-  await page
-    .getByRole("button", { name: "Deschide editorul site-ului" })
-    .click();
-  await expect(page).toHaveURL(/previzualizare\/[a-f0-9-]+$/);
-  await page
-    .locator(".inline-edit-toolbar")
-    .getByRole("button", { name: "Publică proprietatea" })
-    .click();
+  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await expect(page).toHaveURL(/\/panou\/proprietati\/[a-f0-9-]+$/);
   await page.getByRole("button", { name: "Publică în demo" }).click();
   await expect(page.getByRole("dialog")).toContainText(
     "Site-ul proprietății a fost publicat și pregătit de distribuire.",
   );
   await page.getByRole("button", { name: "Înapoi la editare" }).click();
-  await page
-    .getByRole("link", { name: "Detaliile proprietății", exact: true })
-    .click();
+  await page.getByRole("button", { name: /Detaliile proprietății/ }).click();
   await expect(page.locator(".published-card")).toContainText(
     "Publicat în demo",
   );
@@ -82,9 +82,7 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   await expect(page.getByRole("status")).toContainText(
     "Modificările au fost salvate",
   );
-  await page
-    .getByRole("button", { name: "Șterge site-ul publicat" })
-    .click();
+  await page.getByRole("button", { name: "Șterge site-ul publicat" }).click();
   await expect(page.locator(".published-card")).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel("Titlul proprietății")).toHaveValue(
@@ -318,7 +316,7 @@ test("each template has working gallery controls and honest preview contact beha
 
 test("incomplete properties cannot publish", async ({ page }) => {
   await page.goto("/panou/proprietati/noua");
-  await page.getByRole("button", { name: "Designul site-ului" }).click();
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Adaugă un titlu" }),
   ).toBeVisible();

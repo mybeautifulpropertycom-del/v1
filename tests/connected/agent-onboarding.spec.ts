@@ -262,17 +262,12 @@ test("contextual hints follow details, photographs and design through the existi
   await page.locator("[data-guide-editor] button").first().click();
   await expect(title).toHaveValue("Titlu nesalvat pentru test");
   await page.locator("[data-guide-editor-next]").click();
-  tip = await openTip(page);
-  await expect(tip).toContainText("Prima fotografie va fi coperta");
-  await tip.getByRole("button", { name: "Continuă", exact: true }).click();
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "2",
-  );
+  await page.locator("[data-guide-design]").scrollIntoViewIfNeeded();
   tip = await openTip(page);
   await expect(tip).toContainText("Stilul prezentării");
   await tip.getByRole("button", { name: "Continuă", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/previzualizare/${id}$`));
+  await page.locator("[data-guide-template-choice]").first().click();
+  await page.locator("[data-guide-publish]").scrollIntoViewIfNeeded();
   tip = await openTip(page);
   await expect(tip).toContainText("Publică gratuit prezentarea cu fotografii");
   await expect(tip).toContainText("249 lei");
@@ -282,6 +277,7 @@ test("contextual hints follow details, photographs and design through the existi
   expect(state.checkoutPosts).toBe(0);
   await page.locator("[data-guide-publish]").click();
   await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
+  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
   await expect(page.locator(".guide-coachmark")).toHaveCount(0);
   expect(state.checkoutPosts).toBe(0);
   await page
@@ -490,7 +486,9 @@ test("one section card stays beside its heading while red borders walk through e
       await page.locator('[data-property-guide-field="area"]').focus();
     else await input.press("Tab");
     if (field === "area") {
-      const land = page.getByRole("spinbutton", { name: "Suprafață teren (m²)" });
+      const land = page.getByRole("spinbutton", {
+        name: "Suprafață teren (m²)",
+      });
       await expect(land).toBeFocused();
       await land.press("Tab");
       const constructionYear = page.getByRole("spinbutton", {
@@ -575,12 +573,7 @@ test("one section card stays beside its heading while red borders walk through e
   await expect(page.locator("[data-guide-photo-input]")).not.toHaveAttribute(
     "data-guide-highlight",
   );
-  await expect(page.locator("[data-guide-editor-next]")).toHaveAttribute(
-    "data-guide-highlight",
-    "true",
-  );
-  await page.screenshot({ path: testInfo.outputPath("photos-next.png") });
-  await page.locator("[data-guide-editor-next]").click();
+  await page.locator("[data-guide-design]").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-guide-design-input]")).toHaveAttribute(
     "data-guide-highlight",
     "true",
@@ -591,7 +584,7 @@ test("one section card stays beside its heading while red borders walk through e
   await expect(page.locator("[data-guide-design-input]")).not.toHaveAttribute(
     "data-guide-highlight",
   );
-  await expect(page.locator("[data-guide-preview]")).toHaveAttribute(
+  await expect(page.locator("[data-guide-publish]")).toHaveAttribute(
     "data-guide-highlight",
     "true",
   );
@@ -664,7 +657,7 @@ test("normal step validation applies after the guide has been dismissed, includi
     "0",
   );
   await expect(page.locator(".guide-coachmark")).toHaveCount(0);
-  await page.locator("[data-guide-editor] button").nth(2).click();
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(page.locator(".editor-error")).toContainText(
     "Adaugă un titlu de minimum 5 caractere.",
   );

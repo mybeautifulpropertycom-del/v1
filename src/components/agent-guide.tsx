@@ -214,6 +214,18 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
       setTip(null);
       return;
     }
+    function publicationTip(anchor: HTMLButtonElement): Tip {
+      return {
+        key: "publish",
+        label: "Publicarea",
+        title: "Publică atunci când ești pregătit",
+        body: `Publică gratuit prezentarea cu fotografii sau alege pachetul cu videoclip, la ${publicationPackages.video.price} lei. Pentru pachetul cu videoclip, proprietatea se publică după confirmarea plății.`,
+        anchor,
+        action: "Am înțeles",
+        focus: anchor,
+      };
+    }
+
     function resolveTip(): Tip | null {
       if (
         (tipRef.current?.fieldId || tipRef.current?.profileFieldId) &&
@@ -235,7 +247,23 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
         progress.step !== 0 &&
         progress.step !== 3
       ) {
-        const step = Number(editor.dataset.guideEditorStep);
+        const inlinePublication =
+          editor.dataset.guideInlinePublication === "true";
+        const hasPhotos = Number(editor.dataset.guidePhotoCount) > 0;
+        const step =
+          inlinePublication && hasPhotos
+            ? 2
+            : Number(editor.dataset.guideEditorStep);
+        const designChosen = step === 2 && fieldJourney().done.has("design");
+        if (inlinePublication && designChosen) {
+          const button = find<HTMLButtonElement>("[data-guide-publish]");
+          if (button)
+            return {
+              ...publicationTip(button),
+              fieldTarget: button,
+              highlight: true,
+            };
+        }
         const focused =
           step === 0
             ? document.activeElement?.closest<HTMLElement>(
@@ -247,10 +275,10 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
             ? (focused ?? remainingField() ?? find("[data-guide-editor-next]"))
             : find(
                 step === 1
-                  ? Number(editor.dataset.guidePhotoCount) > 0
+                  ? hasPhotos
                     ? "[data-guide-editor-next]"
                     : "[data-guide-photo-input]"
-                  : fieldJourney().done.has("design")
+                  : designChosen
                     ? "[data-guide-preview]"
                     : "[data-guide-design-input]",
               );
@@ -273,7 +301,9 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
           body: [
             "Completează informațiile locuinței. Apoi continuăm cu fotografiile.",
             "Încarcă fotografiile proprietății. Prima fotografie va fi coperta prezentării.",
-            "Alege un model. În previzualizare vei putea verifica și edita textele înainte de publicare.",
+            inlinePublication
+              ? "Alege un model. De aici poți previzualiza sau publica prezentarea."
+              : "Alege un model. În previzualizare vei putea verifica și edita textele înainte de publicare.",
           ][step],
           anchor,
           action: "Continuă",
@@ -284,10 +314,22 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
           fieldTarget: fieldTarget ?? undefined,
           highlight: Boolean(fieldTarget),
           editing: Boolean(focused),
-          advance:
-            find<HTMLButtonElement>(
-              step === 2 ? "[data-guide-preview]" : "[data-guide-editor-next]",
-            ) ?? undefined,
+          ...(inlinePublication
+            ? {
+                focus:
+                  step === 2
+                    ? (find<HTMLElement>("[data-guide-template-choice]") ??
+                      undefined)
+                    : undefined,
+              }
+            : {
+                advance:
+                  find<HTMLButtonElement>(
+                    step === 2
+                      ? "[data-guide-preview]"
+                      : "[data-guide-editor-next]",
+                  ) ?? undefined,
+              }),
         };
       }
       if (progress.step === 0 && !afterCreation) {
@@ -398,15 +440,7 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
       if (preview) {
         const anchor = find<HTMLButtonElement>("[data-guide-publish]");
         if (!anchor) return null;
-        return {
-          key: "publish",
-          label: "Publicarea",
-          title: "Publică atunci când ești pregătit",
-          body: `Publică gratuit prezentarea cu fotografii sau alege pachetul cu videoclip, la ${publicationPackages.video.price} lei. Pentru pachetul cu videoclip, proprietatea se publică după confirmarea plății.`,
-          anchor,
-          action: "Am înțeles",
-          focus: anchor,
-        };
+        return publicationTip(anchor);
       }
       const property = progress.property;
       const propertyLink = property
@@ -475,6 +509,7 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
       attributes: true,
       attributeFilter: [
         "data-guide-editor-step",
+        "data-guide-inline-publication",
         "data-guide-requirement",
         "data-guide-issue",
         "data-guide-empty",

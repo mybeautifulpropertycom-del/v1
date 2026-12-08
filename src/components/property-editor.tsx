@@ -5,6 +5,7 @@ import { PropertyPhotoGrid } from "./property-photo-grid";
 import { propertyGuideIssues } from "@/lib/property-guide";
 import { PriceInput } from "./price-input";
 import { PropertySharing } from "./property-sharing";
+import { usePropertyPublication } from "./property-publication";
 import { PropertyAddressInput } from "./property-address-input";
 import { MAX_PROPERTY_PHOTOS } from "@/lib/photo-limits";
 import { AgentAvatar } from "./agent-avatar";
@@ -94,6 +95,7 @@ type PropertySaveOptions = {
   unpublish?: boolean;
   redirect?: boolean;
   fallback?: boolean;
+  forPublication?: boolean;
   onSaved?: (value: Property) => void;
 };
 
@@ -112,6 +114,7 @@ export function PropertyEditor({
     demo,
     managedOwnerId,
     saveProperty,
+    refreshProperty,
     uploadImage,
     notify,
   } = useWorkspace();
@@ -126,7 +129,12 @@ export function PropertyEditor({
     : propertyWorkspacePaths(managedOwnerId);
   const router = useRouter();
   const [agencySaved, setAgencySaved] = useState(agencyProperty?.property);
-  const existing = agencySaved ?? properties.find((p) => p.id === id);
+  const [createdId, setCreatedId] = useState<string>();
+  const existing =
+    agencySaved ?? properties.find((p) => p.id === (id ?? createdId));
+  const [singlePagePublication] = useState(
+    !agencyProperty && existing?.status !== "published",
+  );
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
       ...createProperty(profile.id),
@@ -157,6 +165,7 @@ export function PropertyEditor({
       : initial;
   });
   const [step, setStep] = useState(0);
+  const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const saving = useRef(false);
@@ -185,13 +194,22 @@ export function PropertyEditor({
   const t = ro.editor;
   const guideIssues = propertyGuideIssues(property, existing);
   const stepRequirement = propertyStepRequirement(property, step, existing);
+  const publicationStep = singlePagePublication && step === 1;
+  const publicationEnabled = singlePagePublication || checkoutReturn;
+  const steps = singlePagePublication
+    ? [t.steps[0], "Fotografii și prezentare"]
+    : t.steps;
   useEffect(() => {
+    const checkout = new URLSearchParams(window.location.search).get(
+      "checkout",
+    );
+    setCheckoutReturn(checkout === "return");
     if (
-      new URLSearchParams(window.location.search).has("checkout") &&
+      checkout &&
       !propertyDetailsErrors(property, existing).length &&
       property.images.length
     )
-      setStep(2);
+      setStep(singlePagePublication ? 1 : 2);
   }, []);
   useEffect(() => {
     function beforeUnload(e: BeforeUnloadEvent) {
@@ -220,6 +238,7 @@ export function PropertyEditor({
     unpublish = false,
     redirect = true,
     fallback = false,
+    forPublication = false,
     onSaved,
   }: PropertySaveOptions = {}) {
     if (saving.current || uploading) return null;
@@ -236,6 +255,10 @@ export function PropertyEditor({
       setProperty(value);
       setDirty(false);
       setSaved(true);
+      if (forPublication && !id && !createdId) {
+        setCreatedId(value.id);
+        window.history.replaceState(null, "", paths.edit(value.id));
+      }
       if (
         !agencyProperty &&
         !unpublish &&
@@ -258,6 +281,7 @@ export function PropertyEditor({
               unpublish,
               redirect,
               fallback: true,
+              forPublication,
               onSaved,
             });
             throw error;
@@ -280,7 +304,7 @@ export function PropertyEditor({
             : t.saved,
       );
       if (publish) setPublished(true);
-      if (!id && redirect) router.replace(paths.edit(value.id));
+      if (!id && !createdId && redirect) router.replace(paths.edit(value.id));
       onSaved?.(value);
       return value;
     } catch (e) {
@@ -293,6 +317,38 @@ export function PropertyEditor({
       setPreparing(false);
       saving.current = false;
     }
+  }
+  const publication = usePropertyPublication({
+    property: publicationEnabled && saved ? property : undefined,
+    demo,
+    disabled: busy || uploading || !publicationEnabled,
+    returnUrl: publicationEnabled
+      ? `${paths.edit(property.id)}?checkout=return`
+      : undefined,
+    prepare: () => persist({ redirect: false, forPublication: true }),
+    onPublished: async () => {
+      const current = await refreshProperty(property.id);
+      if (current) setProperty(current);
+    },
+    publishDemo: async () => {
+      const current = await saveEditingProperty(property, true);
+      setProperty(current);
+    },
+  });
+  async function startPublication(fallback = false) {
+    if (stepRequirement || property.status === "published") return;
+    const value = await persist({
+      redirect: false,
+      fallback,
+      forPublication: true,
+    });
+    if (value) void publication.publish(undefined, value);
+  }
+  function openPreview() {
+    return persist({
+      redirect: false,
+      onSaved: (value) => router.push(paths.preview(value.id)),
+    });
   }
   async function goToStep(next: number) {
     if (busy || uploading || next === step) return;
@@ -480,15 +536,27 @@ export function PropertyEditor({
           <p>{t.intro}</p>
         </div>
         <div className="editor-header-actions">
-          {saved && !busy && (
-            <Link
+          {publicationStep && !stepRequirement && !busy && !uploading ? (
+            <button
+              type="button"
               className="button secondary"
-              href={paths.preview(property.id)}
-              target="_blank"
+              onClick={() => void openPreview()}
             >
               <Eye size={16} />
               {ro.common.preview}
-            </Link>
+            </button>
+          ) : (
+            saved &&
+            !busy && (
+              <Link
+                className="button secondary"
+                href={paths.preview(property.id)}
+                target="_blank"
+              >
+                <Eye size={16} />
+                {ro.common.preview}
+              </Link>
+            )
           )}
           <button
             className="button primary"
@@ -508,11 +576,12 @@ export function PropertyEditor({
         className="editor-steps"
         data-guide-editor
         data-guide-editor-step={step}
+        data-guide-inline-publication={publicationStep || undefined}
         data-guide-property-id={property.id}
         data-guide-requirement={stepRequirement}
         data-guide-photo-count={property.images.length}
       >
-        {t.steps.map((label, index) => (
+        {steps.map((label, index) => (
           <button
             key={label}
             disabled={busy || uploading}
@@ -521,10 +590,13 @@ export function PropertyEditor({
           >
             <span>{index + 1}</span>
             {label}
-            {index < 2 && <ChevronLeft className="step-chevron" size={16} />}
+            {index < steps.length - 1 && (
+              <ChevronLeft className="step-chevron" size={16} />
+            )}
           </button>
         ))}
       </div>
+      {publication.dialog}
       {error && (
         <div
           className="form-error editor-error"
@@ -537,7 +609,11 @@ export function PropertyEditor({
             <button
               className="text-button"
               disabled={busy}
-              onClick={() => persist(pendingFallback)}
+              onClick={() =>
+                pendingFallback.forPublication
+                  ? startPublication(true)
+                  : persist(pendingFallback)
+              }
             >
               Continuă cu textul de bază
             </button>
@@ -898,8 +974,10 @@ export function PropertyEditor({
           {step === 1 && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>02</span>
-                <h2 data-guide-photos>{t.photography}</h2>
+                <span>{publicationStep ? "03" : "02"}</span>
+                <h2 data-guide-photos>
+                  {publicationStep ? "Adaugă fotografiile" : t.photography}
+                </h2>
               </div>
               <p className="form-intro">
                 Fotografiile bune fac prima impresie. Prima fotografie devine
@@ -996,11 +1074,13 @@ export function PropertyEditor({
               )}
             </section>
           )}
-          {step === 2 && (
+          {(step === 2 || publicationStep) && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>03</span>
-                <h2 data-guide-design>{t.design}</h2>
+                <span>{publicationStep ? "04" : "03"}</span>
+                <h2 data-guide-design>
+                  {publicationStep ? "Alege prezentarea" : t.design}
+                </h2>
               </div>
               <p className="form-intro">
                 Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
@@ -1047,7 +1127,34 @@ export function PropertyEditor({
             ) : (
               <span />
             )}
-            {step < 2 ? (
+            {publicationStep ? (
+              property.status === "published" ? (
+                <Link
+                  className="button primary"
+                  href={
+                    demo ? paths.preview(property.id) : publicPath(property)
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={16} /> Vezi site-ul publicat
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className="button primary"
+                  data-guide-publish
+                  disabled={busy || uploading || Boolean(stepRequirement)}
+                  aria-describedby={
+                    stepRequirement ? "editor-step-requirement" : undefined
+                  }
+                  onClick={() => void startPublication()}
+                >
+                  <Globe2 size={16} />
+                  {preparing ? preparingPresentation : "Publică prezentarea"}
+                </button>
+              )
+            ) : step < 2 ? (
               <button
                 className="button dark"
                 data-guide-editor-next
@@ -1069,12 +1176,7 @@ export function PropertyEditor({
                 className="button primary"
                 data-guide-preview
                 disabled={busy || uploading}
-                onClick={async () => {
-                  await persist({
-                    redirect: false,
-                    onSaved: (value) => router.push(paths.preview(value.id)),
-                  });
-                }}
+                onClick={() => void openPreview()}
               >
                 <Globe2 size={16} />
                 {preparing

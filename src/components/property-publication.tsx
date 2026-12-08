@@ -190,11 +190,17 @@ function Modal({
     </dialog>
   );
 }
+type Publish = (
+  selected?: PublicationPackage,
+  prepared?: Property,
+) => Promise<void>;
+
 export function usePropertyPublication(options: {
   property: Property | undefined;
   demo: boolean;
   disabled: boolean;
   prepare: () => Promise<Property | null>;
+  returnUrl?: string;
   onPublished: () => Promise<void>;
   publishDemo?: () => Promise<void>;
 }) {
@@ -225,6 +231,8 @@ export function usePropertyPublication(options: {
     useState<PublicationPackage>("photos");
   const [packageLocked, setPackageLocked] = useState(false);
   const preparedProperty = useRef<Property | null>(null);
+  const attemptedPackage = useRef<PublicationPackage | undefined>(undefined);
+  const resumedCheckout = useRef(false);
   const [retrying, setRetrying] = useState(false);
   const [videoError, setVideoError] = useState("");
   const pending = useRef(false),
@@ -267,6 +275,30 @@ export function usePropertyPublication(options: {
   useEffect(() => {
     if (!options.demo && id) void refresh().catch(() => {});
   }, [id, options.demo, refresh]);
+  useEffect(() => {
+    if (!options.returnUrl || !id || options.demo || resumedCheckout.current)
+      return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("checkout") !== "return") return;
+    resumedCheckout.current = true;
+    const failed = ["failed", "canceled"].includes(
+      url.searchParams.get("redirect_status") ?? "",
+    );
+    for (const key of [
+      "checkout",
+      "payment_intent",
+      "payment_intent_client_secret",
+      "redirect_status",
+    ])
+      url.searchParams.delete(key);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setOpen(true);
+    if (failed)
+      setError(
+        "Verificarea cardului nu a fost finalizată. Ciorna este salvată.",
+      );
+    setPhase(failed ? "error" : "confirming");
+  }, [id, options.demo, options.returnUrl]);
   useEffect(() => {
     if (!open || phase !== "confirming") return;
     let active = true,
@@ -322,8 +354,8 @@ export function usePropertyPublication(options: {
     }, 15000);
     return () => clearInterval(timer);
   }, [id, options.demo, status.videoStatus, refresh]);
-  const publish = useCallback(async (selected?: PublicationPackage) => {
-    if (pending.current || current.current.disabled) return;
+  const publish: Publish = useCallback(async (selected, prepared) => {
+    if (pending.current || (!prepared && current.current.disabled)) return;
     pending.current = true;
     const attempt = ++generation.current;
     setOpen(true);
@@ -331,7 +363,8 @@ export function usePropertyPublication(options: {
     setError("");
     setPayment(null);
     try {
-      if (!selected) preparedProperty.current = null;
+      attemptedPackage.current = selected;
+      if (!selected) preparedProperty.current = prepared ?? null;
       const property =
         preparedProperty.current || (await current.current.prepare());
       if (!property)
@@ -608,6 +641,7 @@ export function usePropertyPublication(options: {
             RON
           </p>
           <PaymentForm
+            returnUrl={options.returnUrl}
             {...payment}
             onComplete={() => {
               setPayment(null);
@@ -657,7 +691,7 @@ export function usePropertyPublication(options: {
           <button
             type="button"
             className="text-button"
-            onClick={() => void publish(selectedPackage)}
+            onClick={() => void publish(attemptedPackage.current)}
           >
             Încearcă din nou
           </button>

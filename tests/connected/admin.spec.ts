@@ -144,20 +144,13 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
     .locator('input[type="file"]')
     .setInputFiles("public/images/villa.jpg");
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
-  await page.getByRole("button", { name: "Alege designul" }).click();
-  await page
-    .getByRole("button", { name: "Deschide editorul site-ului" })
-    .click();
+  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
   const propertyId = managed!.id;
   expect(upload).toContain(`/${seller.id}/${propertyId}/`);
   await expect(page).toHaveURL(
-    new RegExp(`/previzualizare/cont/${seller.id}/${propertyId}$`),
+    new RegExp(`/panou/cont/${seller.id}/proprietati/${propertyId}$`),
   );
-  await expect(page.locator("#contact")).toContainText(seller.name);
-  await page
-    .locator(".inline-edit-toolbar")
-    .getByRole("button", { name: "Publică proprietatea" })
-    .click();
   await page
     .getByRole("button", { name: "Publică proprietatea · Gratuit" })
     .click();
@@ -166,9 +159,7 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
   );
   expect(publications).toBe(1);
   await page.getByRole("button", { name: "Înapoi la editare" }).click();
-  await page
-    .getByRole("link", { name: "Detaliile proprietății", exact: true })
-    .click();
+  await page.getByRole("button", { name: /Detaliile proprietății/ }).click();
   await page.getByLabel("Titlul proprietății").fill("Locuința actualizată");
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
