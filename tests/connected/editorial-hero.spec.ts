@@ -118,6 +118,26 @@ for (const source of ["saved", "sample", "published"] as const) {
         { useInnerText: true },
       );
       if (width >= 900) {
+        for (const selector of [
+          "h1",
+          ".estate-wordmark",
+          ".estate-location",
+          ".estate-hero-price dd",
+        ]) {
+          await expect(hero.locator(selector)).toHaveCSS(
+            "font-family",
+            /Nunito Sans Variable/,
+          );
+        }
+        if (source === "sample") {
+          expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
+          const priceSize = await hero
+            .locator(".estate-hero-price dd")
+            .evaluate((element) =>
+              parseFloat(getComputedStyle(element).fontSize),
+            );
+          expect(priceSize).toBeLessThanOrEqual(27);
+        }
         await expect(hero).toHaveCSS("border-top-width", "2px");
         await expect(cover).toHaveCSS("object-position", "50% 0%");
         await expect(header).toHaveCSS("background-image", /linear-gradient/);

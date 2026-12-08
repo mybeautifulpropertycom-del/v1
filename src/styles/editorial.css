@@ -1238,11 +1238,10 @@
   .estate-hero {
     --estate-hero-gutter: 5.4%;
     --estate-hero-cream: #f3efd8;
-    --estate-hero-serif: Georgia, "Times New Roman", serif;
     min-height: clamp(500px, 49.05vw, 900px);
     overflow: clip;
     border: 2px solid #f7f7ef;
-    border-radius: clamp(15px, 1.66vw, 28px);
+    border-radius: clamp(13px, 1.24vw, 22px);
     background: #0c3021;
   }
   .estate-hero-background > img {
@@ -1252,58 +1251,56 @@
     background:
       linear-gradient(
         0deg,
-        #0b2f20 0%,
-        #0b2f20f5 5%,
-        #0b2f20cd 11%,
-        #0c302252 18%,
-        #0c302200 25%
+        #0d3024fa 0%,
+        #0d3024e6 8%,
+        #102e2480 16%,
+        #102e2400 28%
       ),
       radial-gradient(
-        ellipse 42% 43% at 1% 77%,
-        #0b3021 9%,
-        #0b3021ee 40%,
-        #0c3021a6 64%,
-        #0c302100 100%
+        ellipse 42% 45% at 2% 78%,
+        #0c2e21ed 8%,
+        #0c2e21c9 36%,
+        #0c2e2166 66%,
+        #0c2e2100 100%
       );
   }
   .estate-hero .estate-nav {
-    min-height: clamp(58px, 5.72vw, 98px);
-    gap: clamp(14px, 2vw, 34px);
+    min-height: clamp(52px, 4vw, 64px);
+    gap: clamp(13px, 1.65vw, 28px);
     margin-inline: 0;
-    padding: 8px 2.45% 8px 6.2%;
-    background: linear-gradient(100deg, #0b3023d9, #082f33ef);
-    box-shadow: 0 5px 16px #0a291b28;
+    padding: 4px 4.3% 4px var(--estate-hero-gutter);
+    border-bottom: 1px solid #f3efd822;
+    background: linear-gradient(100deg, #0d2b22e0, #122f29c9);
   }
   .estate-hero .estate-wordmark {
     max-width: 30%;
-    font: 700 clamp(20px, 2.26vw, 36px)/1.15 var(--estate-hero-serif);
-    letter-spacing: -0.035em;
-    text-shadow: 0 1px 5px #071e17a6;
+    font: 600 clamp(17px, 1.55vw, 24px)/1.25 var(--sans);
+    letter-spacing: -0.025em;
   }
   .estate-hero .estate-nav nav {
-    gap: clamp(13px, 2.25vw, 37px);
-    font-size: clamp(11px, 1.06vw, 16px);
-    font-weight: 750;
+    gap: clamp(12px, 1.85vw, 28px);
+    font-size: clamp(11px, 0.96vw, 14px);
+    font-weight: 600;
   }
   .estate-hero .estate-nav nav a {
-    padding-block: 14px;
+    padding-block: 11px;
   }
   .estate-hero .estate-nav-cta,
   .estate-hero .estate-hero-actions .estate-button {
     background: var(--estate-hero-cream);
     border-color: var(--estate-hero-cream);
     color: #0e3123;
-    box-shadow: 0 4px 12px #0a291b38;
+    box-shadow: 0 2px 6px #0a291b26;
   }
   .estate-hero .estate-nav-cta:hover,
   .estate-hero .estate-hero-actions .estate-button:hover:not(:disabled) {
     background: #faf7e9;
   }
   .estate-hero .estate-nav-cta {
-    gap: clamp(8px, 0.9vw, 16px);
-    padding: clamp(8px, 0.92vw, 16px) clamp(10px, 1.08vw, 19px);
-    border-radius: clamp(6px, 0.7vw, 12px);
-    font-size: clamp(10px, 0.97vw, 15px);
+    gap: clamp(7px, 0.7vw, 12px);
+    padding: 7px clamp(10px, 1vw, 16px);
+    border-radius: 6px;
+    font-size: clamp(10px, 0.9vw, 13px);
   }
   .estate-hero .estate-nav-cta svg {
     width: clamp(12px, 1.25vw, 19px);
@@ -1314,46 +1311,42 @@
   }
   .estate-hero h1 {
     max-width: min(100%, 52vw);
-    font: 700 clamp(40px, 4.5vw, 75px)/1.08 var(--estate-hero-serif);
-    letter-spacing: -0.034em;
-    text-wrap: initial;
-    text-shadow: 0 2px 7px #08271bbf, 0 0 24px #0a2d2266;
+    text-shadow: 0 2px 12px #08271bbf;
   }
   .estate-hero-content > .estate-location {
     max-width: min(100%, 50vw);
     margin-top: clamp(7px, 0.83vw, 15px);
-    font: 400 clamp(15px, 1.7vw, 28px)/1.35 var(--estate-hero-serif);
-    color: #f7f7ed;
-    text-shadow: 0 2px 6px #07241ac9;
+    font-size: clamp(14px, 1.25vw, 19px);
+    color: #f0f1e7;
+    text-shadow: 0 1px 8px #07241ac9;
   }
   .estate-hero .estate-location svg {
-    width: clamp(14px, 1.48vw, 25px);
+    width: 1em;
     height: auto;
   }
   .estate-hero .estate-hero-actions {
     padding-inline: var(--estate-hero-gutter);
-    margin: clamp(16px, 1.75vw, 31px) 0 clamp(24px, 2.7vw, 47px);
+    margin: clamp(15px, 1.6vw, 27px) 0 clamp(24px, 2.65vw, 42px);
   }
   .estate-hero .estate-hero-actions .estate-button {
     gap: clamp(13px, 1.38vw, 25px);
-    padding: clamp(10px, 1.1vw, 20px) clamp(14px, 1.38vw, 26px);
-    border-radius: clamp(7px, 0.8vw, 14px);
-    font-size: clamp(12px, 1.2vw, 20px);
-    font-weight: 800;
+    padding: clamp(10px, 0.88vw, 14px) clamp(14px, 1.3vw, 22px);
+    border-radius: 7px;
+    font-size: clamp(12px, 1vw, 15px);
   }
   .estate-hero .estate-hero-actions .estate-button svg {
-    width: clamp(14px, 1.4vw, 22px);
+    width: clamp(13px, 1.05vw, 17px);
     height: auto;
   }
   .estate-hero .estate-hero-bottom {
     gap: clamp(12px, 2vw, 32px);
-    min-height: clamp(54px, 5.55vw, 94px);
+    min-height: clamp(53px, 4.4vw, 72px);
     margin: 0 4.3% clamp(16px, 1.78vw, 30px) var(--estate-hero-gutter);
     padding: clamp(5px, 0.66vw, 12px) clamp(5px, 0.65vw, 12px)
       clamp(5px, 0.66vw, 12px) clamp(17px, 2.26vw, 40px);
-    border: 1px solid #e8eee446;
-    border-radius: clamp(20px, 2.4vw, 42px);
-    background: linear-gradient(180deg, #eef2e221, #112f2140 76%);
+    border: 1px solid #e8eee438;
+    border-radius: clamp(14px, 1.45vw, 24px);
+    background: linear-gradient(180deg, #eef2e214, #112f214c 88%);
     backdrop-filter: blur(5px);
   }
   .estate-hero .estate-facts {
@@ -1373,7 +1366,7 @@
     border-left-color: #e8eee440;
   }
   .estate-hero .estate-facts :is(dd, dt) {
-    font: 750 clamp(11px, 1.23vw, 19px)/1.55 var(--sans);
+    font: 650 clamp(11px, 1.06vw, 16px)/1.45 var(--sans);
     color: #f7f7ef;
   }
   .estate-hero .estate-facts dd {
@@ -1381,12 +1374,12 @@
   }
   .estate-hero .estate-facts .estate-hero-price dd {
     margin: 0;
-    font: 700 clamp(23px, 2.75vw, 46px)/1.1 var(--estate-hero-serif);
+    font: 650 clamp(20px, 1.76vw, 27px)/1.2 var(--sans);
     letter-spacing: -0.025em;
   }
   .estate-hero .estate-facts .estate-hero-price dt {
     margin-top: 2px;
-    font-size: clamp(10px, 0.96vw, 15px);
+    font-size: clamp(10px, 0.86vw, 13px);
     font-weight: 650;
     line-height: 1.2;
     color: #e4ebdf;
@@ -1398,13 +1391,13 @@
     display: inline;
   }
   .estate-hero .estate-photo-count {
-    min-width: clamp(128px, 14vw, 240px);
-    padding: clamp(8px, 0.95vw, 16px) clamp(12px, 1.3vw, 24px);
-    border-color: #ffffff9e;
+    min-width: clamp(122px, 12vw, 185px);
+    padding: clamp(7px, 0.7vw, 12px) clamp(12px, 1.1vw, 18px);
+    border-color: #ffffff73;
     border-radius: 999px;
     background: #18362930;
-    font-size: clamp(11px, 1.22vw, 19px);
-    font-weight: 750;
+    font-size: clamp(11px, 1vw, 15px);
+    font-weight: 650;
     line-height: 1.35;
   }
 }
