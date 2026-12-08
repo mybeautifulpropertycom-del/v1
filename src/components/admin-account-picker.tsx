@@ -139,7 +139,6 @@ export function AdminAccountPicker({
         </a>
       )}
       <label className="admin-account-search">
-        <Search size={17} aria-hidden="true" />
         <input
           type="search"
           value={search}
@@ -150,6 +149,7 @@ export function AdminAccountPicker({
             if (!agency) changePage(0);
           }}
         />
+        <Search size={17} aria-hidden="true" />
       </label>
       <div className="admin-account-results" aria-busy={loading}>
         {loading ? (

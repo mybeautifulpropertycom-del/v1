@@ -9,7 +9,7 @@ import {
   UserMinus,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   agencyAgentPath,
   agencyProfilePath,
@@ -172,6 +172,7 @@ export function AgencyWorkspacePage() {
 }
 
 function AgencyManagement({ agency }: { agency: Agency }) {
+  const fileStatusId = useId();
   const { refresh } = useAgencyWorkspace();
   const { uploadAvatar, notify } = useWorkspace();
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("team");
@@ -538,19 +539,34 @@ function AgencyManagement({ agency }: { agency: Agency }) {
           </label>
           <label>
             Încarcă sigla
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              disabled={busy}
-              onChange={(event) => {
-                const next = event.target.files?.[0];
-                if (!next) return;
-                setFile(next);
-                setRemoveLogo(false);
-                event.target.value = "";
-              }}
-            />
-            <small>{file?.name || "PNG, JPG sau WebP, maximum 10 MB."}</small>
+            <span className="localized-file-control">
+              <input
+                className="localized-file-input"
+                aria-label="Încarcă sigla"
+                aria-describedby={fileStatusId}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={busy}
+                onChange={(event) => {
+                  const next = event.currentTarget.files?.[0];
+                  if (!next) return;
+                  setFile(next);
+                  setRemoveLogo(false);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <span className="localized-file-button" aria-hidden="true">
+                Alege fișier
+              </span>
+              <span
+                className="localized-file-name"
+                id={fileStatusId}
+                aria-live="polite"
+              >
+                {file?.name || "Nici un fișier ales"}
+              </span>
+            </span>
+            <small>PNG, JPG sau WebP, maximum 10 MB.</small>
           </label>
           <div className="agency-quick-links">
             <button type="submit" className="button primary" disabled={busy}>

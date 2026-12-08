@@ -4466,7 +4466,7 @@ fieldset.editor-content {
   margin: 10px 0 7px;
   font-size: 12px;
 }
-.profile-photo-control .localized-file-input {
+.localized-file-control > .localized-file-input {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -4504,7 +4504,7 @@ fieldset.editor-content {
 .localized-file-control:has(input:disabled) {
   opacity: .6;
 }
-.profile-photo-control .localized-file-input:disabled {
+.localized-file-control > .localized-file-input:disabled {
   cursor: wait;
 }
 .profile-photo-control small {

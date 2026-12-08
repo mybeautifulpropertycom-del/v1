@@ -178,6 +178,10 @@
   max-width: 660px;
 }
 
+.agency-brand-form .localized-file-control {
+  margin: 0;
+}
+
 .agency-logo-preview {
   display: grid;
   place-items: center;

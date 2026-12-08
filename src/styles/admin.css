@@ -155,22 +155,34 @@
 }
 .admin-account-search {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 18px 0 14px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 1px solid #dce2da;
   border-radius: 8px;
   background: #fff;
 }
+.admin-account-search:focus-within {
+  border-color: #9eac9d;
+  box-shadow: 0 0 0 3px #edf2e9;
+}
 .admin-account-search input {
   min-width: 0;
   flex: 1;
-  padding: 11px 0;
+  padding: 12px 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+}
+.admin-account-search input:focus {
+  box-shadow: none;
+}
+.admin-account-search svg {
+  flex: none;
+  color: #526457;
 }
 .admin-account-results {
   max-height: min(45vh, 360px);

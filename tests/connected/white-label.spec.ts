@@ -172,15 +172,21 @@ test("an agency manager can invite agents, view their listings and save a logo",
     page.getByRole("link", { name: "Vezi prezentarea" }),
   ).toHaveAttribute("href", "/white-label-test-editorial");
   await page.getByRole("button", { name: "Identitate vizuală" }).click();
+  await expect(page.getByText("Alege fișier", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nici un fișier ales")).toBeVisible();
   await page
     .getByLabel("Încarcă sigla")
     .setInputFiles("public/images/discovery/apartament.webp");
+  await expect(
+    page.getByText("apartament.webp", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByAltText("Previzualizarea siglei")).toBeVisible();
   await page.getByRole("button", { name: "Salvează identitatea" }).click();
   await expect(page.locator(".sidebar .agency-wordmark img")).toHaveAttribute(
     "src",
     /agent-avatars/,
   );
+  await expect(page.getByText("Nici un fișier ales")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -251,7 +257,16 @@ test("agency manager chooses a team agent and can consult the agent's listings, 
   await page.getByRole("button", { name: /Spațiul meu de lucru/ }).click();
   const picker = page.getByRole("dialog", { name: "Alege un agent" });
   await expect(picker.getByRole("link", { name: /Ana Agent/ })).toBeVisible();
-  await picker.getByRole("searchbox", { name: "Caută agenți" }).fill("alta");
+  const search = picker.getByRole("searchbox", { name: "Caută agenți" });
+  const [field, icon] = await Promise.all([
+    search.boundingBox(),
+    picker.locator(".admin-account-search svg").boundingBox(),
+  ]);
+  expect(icon!.x).toBeGreaterThan(field!.x + field!.width);
+  expect(
+    Math.abs(icon!.y + icon!.height / 2 - (field!.y + field!.height / 2)),
+  ).toBeLessThan(2);
+  await search.fill("alta");
   await expect(picker.getByText("Nu am găsit agenți.")).toBeVisible();
   await picker.getByRole("searchbox", { name: "Caută agenți" }).fill("ana");
   await picker.getByRole("link", { name: /Ana Agent/ }).click();
