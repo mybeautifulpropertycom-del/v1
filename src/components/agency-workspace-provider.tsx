@@ -23,10 +23,14 @@ export function useAgencyWorkspace() {
 export function AgencyWorkspaceProvider({
   accountId,
   pendingRegistration,
+  invitationId,
+  onAgencyAccess,
   children,
 }: {
   accountId: string | undefined;
   pendingRegistration: boolean;
+  invitationId: string | null;
+  onAgencyAccess: () => void;
   children: ReactNode;
 }) {
   const [access, setAccess] = useState<AgencyAccess | null>(null);
@@ -48,15 +52,41 @@ export function AgencyWorkspaceProvider({
   useEffect(() => {
     if (!accountId) return;
     const controller = new AbortController();
+    const signal = controller.signal;
     setLoading(true);
     setError("");
-    void whiteLabelRequest<AgencyAccess>(
-      "white_label_access",
-      undefined,
-      controller.signal,
-    )
+    async function loadAccess() {
+      const current = await whiteLabelRequest<AgencyAccess>(
+        "white_label_access",
+        undefined,
+        signal,
+      );
+      if (
+        !invitationId ||
+        !current?.invitations?.some((invite) => invite.id === invitationId)
+      )
+        return current;
+
+      try {
+        await whiteLabelRequest(
+          "white_label_accept",
+          { p_invitation: invitationId },
+          AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+        );
+      } catch {
+        // Re-read access in case another tab accepted at the same time.
+      }
+      return whiteLabelRequest<AgencyAccess>(
+        "white_label_access",
+        undefined,
+        signal,
+      );
+    }
+    void loadAccess()
       .then((result) => {
-        if (!controller.signal.aborted) setAccess(result);
+        if (signal.aborted) return;
+        if (result?.agency) onAgencyAccess();
+        setAccess(result);
       })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause.message);
@@ -65,7 +95,7 @@ export function AgencyWorkspaceProvider({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [accountId, pendingRegistration, revision]);
+  }, [accountId, pendingRegistration, invitationId, onAgencyAccess, revision]);
 
   return (
     <AgencyWorkspace.Provider

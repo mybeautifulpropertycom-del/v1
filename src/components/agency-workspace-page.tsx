@@ -154,7 +154,7 @@ export function AgencyWorkspacePage() {
           </h2>
           <p>
             {pendingRegistration
-              ? "Deschide e-mailul de confirmare trimis la înregistrare. Invitația va deveni disponibilă după confirmare."
+              ? "Deschide e-mailul de confirmare trimis la înregistrare pentru a finaliza accesul la echipă."
               : "Dacă ai primit o invitație, verifică dacă te-ai conectat cu aceeași adresă pe care a înregistrat-o agenția."}
           </p>
           <div className="agency-quick-links">
@@ -194,6 +194,12 @@ function AgencyManagement({ agency }: { agency: Agency }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
+
+  useEffect(() => {
+    const refreshTeam = () => setRevision((value) => value + 1);
+    window.addEventListener("focus", refreshTeam);
+    return () => window.removeEventListener("focus", refreshTeam);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

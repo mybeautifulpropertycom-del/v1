@@ -1,3 +1,4 @@
+import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 
 export type AgencyBrand = { name: string; logo_path: string | null };
@@ -27,6 +28,7 @@ export type AgencyTeam = {
 };
 export type AgencyGrant = { id: string; name: string; active: boolean };
 export type AgencyInvitationPreview = {
+  id: string;
   email: string;
   agency_name: string;
   existing_account: boolean;
@@ -34,6 +36,23 @@ export type AgencyInvitationPreview = {
 export const agencyPath = "/panou/agentie";
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
 export const agencyInvitationFragment = "invitatie";
+export const agencyInvitationMetadataKey = "white_label_invitation_id";
+
+export function isAgencyInvitationId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
+  );
+}
+
+export function confirmedAgencyInvitation(user: User | null) {
+  const id = user?.user_metadata?.[agencyInvitationMetadataKey];
+  return user?.email_confirmed_at &&
+    !user.is_anonymous &&
+    isAgencyInvitationId(id)
+    ? id
+    : null;
+}
 
 export function agencyInvitationUrl(origin: string, id: string) {
   const url = new URL(agencyInvitationPath, origin);

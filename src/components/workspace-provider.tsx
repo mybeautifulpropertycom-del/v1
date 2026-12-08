@@ -28,6 +28,7 @@ import { useAgentOnboarding } from "./use-agent-onboarding";
 import type { GuideStatus } from "@/lib/agent-onboarding";
 import { adminRequest } from "@/lib/admin-client";
 import { AgencyWorkspaceProvider } from "./agency-workspace-provider";
+import { confirmedAgencyInvitation } from "@/lib/white-label";
 import Link from "next/link";
 
 type WorkspaceContext = Workspace & {
@@ -119,6 +120,9 @@ export function WorkspaceProvider({
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [pendingRegistration, setPendingRegistration] = useState(false);
+  const [agencyInvitationId, setAgencyInvitationId] = useState<string | null>(
+    null,
+  );
   const {
     guideStatus,
     guideCreationSeen,
@@ -138,6 +142,14 @@ export function WorkspaceProvider({
     stateRef.current = value;
     setState(value);
   }, []);
+  const syncAgencyProfileRole = useCallback(() => {
+    const workspace = stateRef.current;
+    if (workspace && workspace.profile.profile_role !== "agent")
+      commit({
+        ...workspace,
+        profile: { ...workspace.profile, profile_role: "agent" },
+      });
+  }, [commit]);
 
   useEffect(() => {
     let active = true;
@@ -186,6 +198,7 @@ export function WorkspaceProvider({
           );
         if (active) {
           setPendingRegistration(user.is_anonymous === true);
+          setAgencyInvitationId(confirmedAgencyInvitation(user));
           setIsAdmin(!adminResult.error && adminResult.data === true);
           commit({
             profile: profileResult.data as Profile,
@@ -206,8 +219,10 @@ export function WorkspaceProvider({
         !managedOwnerId &&
         session &&
         session.user.id === stateRef.current?.profile.id
-      )
+      ) {
         setPendingRegistration(session.user.is_anonymous === true);
+        setAgencyInvitationId(confirmedAgencyInvitation(session.user));
+      }
     });
     return () => {
       active = false;
@@ -229,8 +244,10 @@ export function WorkspaceProvider({
             user &&
             user.id === stateRef.current?.profile.id &&
             !user.is_anonymous
-          )
+          ) {
             setPendingRegistration(false);
+            setAgencyInvitationId(confirmedAgencyInvitation(user));
+          }
         })
         .catch(() => {});
     }
@@ -582,6 +599,8 @@ export function WorkspaceProvider({
           supabaseConfigured && !managedOwnerId ? state.profile.id : undefined
         }
         pendingRegistration={pendingRegistration}
+        invitationId={agencyInvitationId}
+        onAgencyAccess={syncAgencyProfileRole}
       >
         {children}
       </AgencyWorkspaceProvider>

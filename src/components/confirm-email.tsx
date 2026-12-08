@@ -11,6 +11,29 @@ import {
   legacySignupRedirect,
 } from "@/lib/account-confirmation";
 import { getSupabase } from "@/lib/supabase";
+import {
+  agencyPath,
+  confirmedAgencyInvitation,
+  whiteLabelRequest,
+  type AgencyAccess,
+} from "@/lib/white-label";
+import type { User } from "@supabase/supabase-js";
+
+async function confirmedWorkspace(user: User) {
+  if (confirmedAgencyInvitation(user)) return agencyPath;
+  // Accounts created before the invitation was saved still have an inbox.
+  try {
+    const access = await whiteLabelRequest<AgencyAccess>(
+      "white_label_access",
+      undefined,
+      AbortSignal.timeout(4000),
+    );
+    if (access?.invitations?.length) return agencyPath;
+  } catch {
+    // A White Label lookup should not prevent access to the workspace.
+  }
+  return "/panou";
+}
 
 export function ConfirmEmail() {
   const router = useRouter();
@@ -57,7 +80,7 @@ export function ConfirmEmail() {
           }
           window.history.replaceState(window.history.state, "", url.pathname);
           if (!error && data.session) {
-            router.replace("/panou");
+            router.replace(await confirmedWorkspace(data.session.user));
             return;
           }
           setMessage("Linkul a expirat sau a fost deja folosit.");
@@ -72,7 +95,7 @@ export function ConfirmEmail() {
           !user.is_anonymous &&
           user.email_confirmed_at
         ) {
-          router.replace("/panou");
+          router.replace(await confirmedWorkspace(user));
           return;
         }
         if (user?.is_anonymous && user.new_email)

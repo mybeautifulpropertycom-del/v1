@@ -90,11 +90,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
               ? managedOwnerId
                 ? profile.name || profile.email || "Cont selectat"
                 : "Administrator"
-              : profile.profile_role === "owner"
-                ? "Cont de proprietar"
-                : agency?.role === "manager"
-                  ? "Administrator de agenție"
-                  : agency?.name || "Cont de agent"}
+              : agency?.role === "manager"
+                ? "Administrator de agenție"
+                : agency?.name ||
+                  (profile.profile_role === "owner"
+                    ? "Cont de proprietar"
+                    : "Cont de agent")}
         </small>
       </span>
       <ChevronDown size={14} aria-hidden="true" />
@@ -197,7 +198,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href={paths.profile} className="account-name">
               {profile.name || "Profilul tău"}
               <small>
-                {profile.agency ||
+                {agency?.name ||
+                  profile.agency ||
                   (profile.profile_role === "owner"
                     ? "Proprietar"
                     : "Agent imobiliar")}

@@ -6,7 +6,7 @@ import { Auth } from "./auth";
 import { getSupabase } from "@/lib/supabase";
 import {
   agencyInvitationFragment,
-  agencyInvitationPath,
+  isAgencyInvitationId,
   type AgencyInvitationPreview,
 } from "@/lib/white-label";
 
@@ -26,11 +26,8 @@ export function AgencyInvitationAuth() {
     }
 
     const supabase = getSupabase();
-    if (
-      !supabase ||
-      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)
-    ) {
-      setError("Invitația nu este disponibilă. Cere agenției un link nou.");
+    if (!supabase || !isAgencyInvitationId(id)) {
+      setError("Invitația nu este disponibilă.");
       setLoading(false);
       return;
     }
@@ -44,10 +41,14 @@ export function AgencyInvitationAuth() {
         if (controller.signal.aborted) return;
         if (failure?.code === "PGRST202") return;
         if (failure) throw failure;
-        if (data) setInvitation(data as AgencyInvitationPreview);
+        if (data)
+          setInvitation({
+            ...(data as Omit<AgencyInvitationPreview, "id">),
+            id,
+          });
         else
           setError(
-            "Invitația a expirat sau a fost retrasă. Cere agenției un link nou.",
+            "Acest link de invitație nu mai este activ. Dacă ai acceptat invitația, poți intra în contul tău.",
           );
       } catch {
         if (!controller.signal.aborted)
@@ -72,7 +73,7 @@ export function AgencyInvitationAuth() {
       <main className="state-screen">
         <h1>Invitație agenție</h1>
         <p role="alert">{error}</p>
-        <a href={agencyInvitationPath}>Mergi la accesul pentru agenți</a>
+        <Link href="/autentificare">Intră în cont</Link>
         <Link href="/">Înapoi la pagina principală</Link>
       </main>
     );

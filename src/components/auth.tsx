@@ -6,7 +6,12 @@ import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
 import { trackAccountSignup } from "@/lib/google-ads";
-import { agencyPath, type AgencyInvitationPreview } from "@/lib/white-label";
+import {
+  agencyInvitationMetadataKey,
+  agencyPath,
+  whiteLabelRequest,
+  type AgencyInvitationPreview,
+} from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
 import {
   confirmationPath,
@@ -118,6 +123,10 @@ export function Auth({
           return;
         }
         const emailRedirectTo = confirmationRedirect(window.location.origin);
+        const registrationData = {
+          name: fullName,
+          ...(invitation && { [agencyInvitationMetadataKey]: invitation.id }),
+        };
         const {
           data: { session },
         } = await supabase.auth.getSession();
@@ -146,7 +155,7 @@ export function Auth({
               email: address,
               password,
               options: {
-                data: { name: fullName },
+                data: registrationData,
                 emailRedirectTo: legacySignupRedirect(window.location.origin),
               },
             });
@@ -171,7 +180,7 @@ export function Auth({
           data: { user },
           error,
         } = await supabase.auth.updateUser(
-          { email: address, password, data: { name: fullName } },
+          { email: address, password, data: registrationData },
           { emailRedirectTo },
         );
         if (
@@ -191,6 +200,17 @@ export function Auth({
           password,
         });
         if (error) throw error;
+        if (invitation) {
+          try {
+            await whiteLabelRequest(
+              "white_label_accept",
+              { p_invitation: invitation.id },
+              AbortSignal.timeout(6000),
+            );
+          } catch {
+            // The agency page can show any invitation that is still available.
+          }
+        }
         router.replace(destination);
       }
     } catch (e) {
@@ -297,7 +317,9 @@ export function Auth({
               : resetPassword
                 ? "Alege o parolă nouă pentru contul tău."
                 : invitation
-                  ? `Invitație de la ${invitation.agency_name}.`
+                  ? mode === "signup"
+                    ? `Invitație de la ${invitation.agency_name}. Vei intra în echipă după confirmarea adresei de e-mail.`
+                    : `Invitație de la ${invitation.agency_name}.`
                   : mode === "signup"
                     ? agencyInvitation
                       ? "Introdu numele tău și alege o parolă pentru contul de agent."
@@ -405,10 +427,14 @@ export function Auth({
                   : resetPassword
                     ? "Salvează parola nouă"
                     : mode === "signup"
-                      ? "Creează contul"
+                      ? invitation
+                        ? "Creează contul și acceptă invitația"
+                        : "Creează contul"
                       : mode === "forgot"
                         ? "Trimite linkul de resetare"
-                        : "Autentificare"}
+                        : invitation
+                          ? "Autentifică-te și acceptă invitația"
+                          : "Autentificare"}
                 <ArrowRight size={16} />
               </button>
               {resetPassword && !recoveryReady && (

@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 import { owner, workspace } from "./workspace-fixture";
+import { demoWorkspace } from "../../src/lib/demo";
 import type {
   Agency,
   AgencyGrant,
@@ -149,6 +150,22 @@ test("an agency manager can invite agents, view their listings and save a logo",
   });
   await page.getByRole("button", { name: "Șterge agentul Ana Agent" }).click();
   await expect(page.getByText("ana@example.com")).toHaveCount(0);
+  team.invitations = [];
+  team.members.push({
+    id: agencyOwner,
+    name: "Agent nou",
+    email: invitedEmail,
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const memberRow = page
+    .getByRole("listitem")
+    .filter({ hasText: invitedEmail });
+  await expect(
+    memberRow.getByRole("button", { name: "Șterge agentul Agent nou" }),
+  ).toBeVisible();
+  await expect(
+    memberRow.getByRole("button", { name: "Retrage invitația" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Proprietățile echipei" }).click();
   await expect(
     page.getByRole("link", { name: "Vezi prezentarea" }),
@@ -245,7 +262,7 @@ test("the emailed invitation opens signup with a fixed address and recognizes an
   existing = true;
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Autentificare", exact: true }),
+    page.getByRole("button", { name: "Autentifică-te și acceptă invitația" }),
   ).toBeVisible();
   await expect(emailField).toHaveValue(invitedEmail);
   await expect(page.getByLabel("Nume complet")).toHaveCount(0);
@@ -253,6 +270,159 @@ test("the emailed invitation opens signup with a fixed address and recognizes an
     "autocomplete",
     "current-password",
   );
+});
+
+test("signup from an agency invitation joins the team after confirming in another browser", async ({
+  page,
+  browser,
+}) => {
+  const invite = { id: agencyId, agency_name: agencyName, expires_at: expires };
+  const logoPath = `${agencyOwner}/${agencyId}.webp`;
+  const profile = {
+    ...demoWorkspace().profile,
+    id: owner,
+    email: invitedEmail,
+  };
+  const expiry = Math.floor(Date.now() / 1000) + 3600;
+  const jwt = [
+    { alg: "HS256", typ: "JWT" },
+    { sub: owner, exp: expiry, role: "authenticated", aud: "authenticated" },
+  ]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".");
+  const tokenHash = "a".repeat(56);
+  let metadata: Record<string, unknown> = {};
+  let verified = false;
+  let registered = false;
+  let joined = false;
+  const user = () => ({
+    id: owner,
+    aud: "authenticated",
+    email: verified ? invitedEmail : "",
+    is_anonymous: !verified,
+    email_confirmed_at: verified ? "2026-12-08T10:00:00Z" : null,
+    new_email: registered && !verified ? invitedEmail : "",
+    user_metadata: metadata,
+  });
+  const session = () => ({
+    access_token: `${jwt}.test-signature`,
+    refresh_token: "test-refresh",
+    token_type: "bearer",
+    expires_at: expiry,
+    expires_in: 3600,
+    user: user(),
+  });
+  async function mockInvitation(context: BrowserContext) {
+    await context.route(/https:\/\/[^/]+\.supabase\.co\//, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      switch (url.pathname) {
+        case "/auth/v1/signup":
+          return route.fulfill({ json: session() });
+        case "/auth/v1/user":
+          if (request.method() === "PUT") {
+            const body = request.postDataJSON();
+            expect(body.email).toBe(invitedEmail);
+            expect(body.data).toMatchObject({
+              white_label_invitation_id: agencyId,
+            });
+            metadata = body.data;
+            registered = true;
+          }
+          return route.fulfill({ json: user() });
+        case "/auth/v1/verify":
+          expect(request.postDataJSON()).toMatchObject({
+            token_hash: tokenHash,
+            type: "email_change",
+          });
+          verified = true;
+          return route.fulfill({ json: session() });
+        case "/rest/v1/rpc/white_label_invitation_preview":
+          return route.fulfill({
+            json: { ...invite, email: invitedEmail, existing_account: false },
+          });
+        case "/rest/v1/rpc/white_label_access":
+          return route.fulfill({
+            json: {
+              agency: joined
+                ? {
+                    id: agencyId,
+                    name: agencyName,
+                    role: "agent",
+                    logo_path: logoPath,
+                  }
+                : null,
+              invitations: verified && !joined ? [invite] : [],
+            },
+          });
+        case "/rest/v1/rpc/white_label_accept":
+          expect(verified).toBe(true);
+          expect(joined).toBe(false);
+          expect(request.postDataJSON()).toEqual({ p_invitation: agencyId });
+          joined = true;
+          return route.fulfill({ status: 204 });
+        case "/rest/v1/rpc/is_platform_admin":
+          return route.fulfill({ json: false });
+        case "/rest/v1/profiles":
+          return route.fulfill({
+            json: { ...profile, profile_role: joined ? "agent" : null },
+          });
+        default:
+          if (url.pathname.startsWith("/storage/"))
+            return route.fulfill({
+              path: "public/images/discovery/apartament.webp",
+            });
+          return route.fulfill({ json: [] });
+      }
+    });
+  }
+  await mockInvitation(page.context());
+  await page.goto(`/autentificare?actiune=agentie#invitatie=${agencyId}`);
+  await page.getByLabel("Nume complet").fill("Agent Test");
+  await page.getByLabel("Alege o parolă").fill("Parola-de-test-12");
+  await page
+    .getByRole("button", { name: "Creează contul și acceptă invitația" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Confirmă adresa de e-mail" }),
+  ).toBeVisible();
+  expect(joined).toBe(false);
+
+  const emailBrowser = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  });
+  try {
+    await mockInvitation(emailBrowser);
+    const confirmation = await emailBrowser.newPage();
+    await confirmation.goto(
+      `/confirma-email#token_hash=${tokenHash}&type=email_change`,
+    );
+    await expect(confirmation).toHaveURL(/\/panou\/agentie$/);
+    await expect(
+      confirmation.getByRole("heading", { name: agencyName }),
+    ).toBeVisible();
+    await expect(
+      confirmation.locator(".sidebar").getByRole("img", { name: agencyName }),
+    ).toHaveAttribute("src", new RegExp(logoPath + "$"));
+    await expect(
+      confirmation.getByRole("link", { name: "Echipa mea" }),
+    ).toBeVisible();
+    expect(joined).toBe(true);
+    await confirmation
+      .getByRole("link", { name: "Mesaje, Calendar și CRM" })
+      .click();
+    await expect(
+      confirmation.getByRole("tab", { name: "Calendar" }),
+    ).toBeVisible();
+    await expect(confirmation.getByRole("tab", { name: "CRM" })).toBeVisible();
+    await confirmation.getByRole("link", { name: "Echipa mea" }).click();
+    await confirmation.reload();
+    await expect(
+      confirmation.getByRole("heading", { name: agencyName }),
+    ).toBeVisible();
+  } finally {
+    await emailBrowser.close();
+  }
 });
 
 test("published white label listings use the agency wordmark in every theme and in print", async ({
