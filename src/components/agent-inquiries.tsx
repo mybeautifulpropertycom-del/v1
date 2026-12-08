@@ -11,6 +11,12 @@ import {
   type InquiryStage,
 } from "@/lib/inquiry-crm";
 import { getSupabase } from "@/lib/supabase";
+import { publicPath } from "@/lib/model";
+import {
+  readAgencyAgentPage,
+  agencyAgentPageSize,
+  type AgencyAgentProperty,
+} from "@/lib/agency-agent-workspace";
 import {
   changeManagedInquiry,
   readManagedInquiries,
@@ -23,7 +29,7 @@ import { useWorkspace } from "./workspace-provider";
 
 const fields =
   "id,property_id,name,email,phone,message,created_at,read_at,crm_stage,viewing_requested_on,viewing_scheduled_on,viewing_scheduled_time";
-const pageSize = 200;
+const pageSize = agencyAgentPageSize;
 const tabs = [
   { id: "messages", label: "Mesaje", Icon: Inbox },
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
@@ -32,8 +38,10 @@ const tabs = [
 
 export function AgentInquiries({
   onUnavailable,
+  agencyAgent,
 }: {
-  onUnavailable: () => void;
+  onUnavailable?: () => void;
+  agencyAgent?: { id: string; properties: AgencyAgentProperty[] };
 }) {
   const { profile, properties, notify, refreshUnread, managedOwnerId } =
     useWorkspace();
@@ -52,6 +60,7 @@ export function AgentInquiries({
   const version = useRef(0);
   const writing = useRef(false);
   const deepLinkLoaded = useRef(false);
+  const agencyAgentId = agencyAgent?.id;
 
   useEffect(() => {
     const db = getSupabase();
@@ -65,16 +74,23 @@ export function AgentInquiries({
       let selection = `${fields},is_demo,crm_removed_at`;
       for (let offset = 0; ; offset += pageSize) {
         const readPage = () =>
-          managedOwnerId
-            ? readManagedInquiries(managedOwnerId, offset, pageSize)
-            : db
-                .from("inquiries")
-                .select(selection)
-                .eq("owner_id", profile.id)
-                .order("created_at", { ascending: false })
-                .order("id", { ascending: false })
-                .range(offset, offset + pageSize - 1)
-                .overrideTypes<AgentInquiry[], { merge: false }>();
+          agencyAgentId
+            ? readAgencyAgentPage(agencyAgentId, "inquiries", offset)
+                .then(({ inquiries }) => ({ data: inquiries, error: null }))
+                .catch(() => ({
+                  data: null,
+                  error: { code: "AGENCY_INQUIRIES_FAILED" },
+                }))
+            : managedOwnerId
+              ? readManagedInquiries(managedOwnerId, offset, pageSize)
+              : db
+                  .from("inquiries")
+                  .select(selection)
+                  .eq("owner_id", profile.id)
+                  .order("created_at", { ascending: false })
+                  .order("id", { ascending: false })
+                  .range(offset, offset + pageSize - 1)
+                  .overrideTypes<AgentInquiry[], { merge: false }>();
         let result = await readPage();
         if (
           selection !== fields &&
@@ -87,8 +103,12 @@ export function AgentInquiries({
         const { data, error } = result;
         if (!active || request !== version.current || writing.current) return;
         if (error) {
-          if (["42703", "PGRST204"].includes(error.code)) onUnavailable();
+          if (["42703", "PGRST204"].includes(error.code)) onUnavailable?.();
           else setError("Mesajele nu au putut fi încărcate. Reîncearcă.");
+          if (agencyAgentId) {
+            setLeads([]);
+            setOpened(null);
+          }
           setLoading(false);
           return;
         }
@@ -124,11 +144,18 @@ export function AgentInquiries({
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [managedOwnerId, profile.id, onUnavailable]);
+  }, [agencyAgentId, managedOwnerId, profile.id, onUnavailable]);
 
+  const listings = agencyAgent?.properties ?? properties;
   const titles = new Map(
-    properties.map((property) => [property.id, property.title]),
+    listings.map((property) => [property.id, property.title]),
   );
+  const propertyHref = agencyAgent
+    ? (id: string) => {
+        const property = listings.find((item) => item.id === id);
+        return property?.status === "published" ? publicPath(property) : null;
+      }
+    : undefined;
   const normalized = (s: string) =>
     s.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ro-RO");
   const term = normalized(query.trim());
@@ -153,7 +180,7 @@ export function AgentInquiries({
   }
 
   async function updateLead(id: string, action: () => Promise<void>) {
-    if (writing.current) return;
+    if (agencyAgentId || writing.current) return;
     writing.current = true;
     version.current++;
     setBusy(id);
@@ -314,7 +341,11 @@ export function AgentInquiries({
       <div className="page-heading compact workspace-tab-heading">
         <div>
           <h1 data-guide-messages>Mesaje și vizionări</h1>
-          <p>Planifică vizionările și urmărește fiecare solicitare.</p>
+          <p>
+            {agencyAgentId
+              ? "Consultă solicitările și vizionările agentului."
+              : "Planifică vizionările și urmărește fiecare solicitare."}
+          </p>
         </div>
       </div>
       <div className="agent-inquiries-toolbar">
@@ -390,23 +421,27 @@ export function AgentInquiries({
             titles={titles}
             busy={busy}
             agent
-            onRead={markRead}
-            onDelete={remove}
-            renderAction={(lead) =>
-              !lead.crm_removed_at &&
-              !lead.viewing_scheduled_on &&
-              !inquiryRequest(lead).date && (
-                <button
-                  type="button"
-                  className="lead-schedule-action"
-                  disabled={busy !== null}
-                  onClick={() => open(lead, true)}
-                  aria-label={`Adaugă în calendar solicitarea de la ${lead.name}`}
-                >
-                  <CalendarDays size={14} aria-hidden="true" />
-                  Adaugă în calendar
-                </button>
-              )
+            onRead={agencyAgentId ? undefined : markRead}
+            onDelete={agencyAgentId ? undefined : remove}
+            propertyHref={propertyHref}
+            renderAction={
+              agencyAgentId
+                ? undefined
+                : (lead) =>
+                    !lead.crm_removed_at &&
+                    !lead.viewing_scheduled_on &&
+                    !inquiryRequest(lead).date && (
+                      <button
+                        type="button"
+                        className="lead-schedule-action"
+                        disabled={busy !== null}
+                        onClick={() => open(lead, true)}
+                        aria-label={`Adaugă în calendar solicitarea de la ${lead.name}`}
+                      >
+                        <CalendarDays size={14} aria-hidden="true" />
+                        Adaugă în calendar
+                      </button>
+                    )
             }
           />
         ) : tab === "calendar" ? (
@@ -415,7 +450,9 @@ export function AgentInquiries({
             titles={titles}
             selected={selectedDay}
             onSelect={setSelectedDay}
-            onOpen={(lead) => open(lead, !lead.viewing_scheduled_on)}
+            onOpen={(lead) =>
+              open(lead, !agencyAgentId && !lead.viewing_scheduled_on)
+            }
           />
         ) : (
           <InquiryBoard
@@ -423,8 +460,8 @@ export function AgentInquiries({
             titles={titles}
             busy={busy}
             onOpen={open}
-            onMove={move}
-            onRemove={removeFromCrm}
+            onMove={agencyAgentId ? undefined : move}
+            onRemove={agencyAgentId ? undefined : removeFromCrm}
           />
         )}
       </div>
@@ -437,10 +474,20 @@ export function AgentInquiries({
           scheduleError={scheduleError}
           busy={busy !== null}
           onClose={() => setOpened(null)}
-          onSave={(day, time) =>
-            void save(current, { scheduled_day: day, scheduled_time: time })
+          propertyHref={
+            propertyHref &&
+            (current.property_id ? propertyHref(current.property_id) : null)
           }
-          onRead={() => void markRead(current.id)}
+          onSave={
+            agencyAgentId
+              ? undefined
+              : (day, time) =>
+                  void save(current, {
+                    scheduled_day: day,
+                    scheduled_time: time,
+                  })
+          }
+          onRead={agencyAgentId ? undefined : () => void markRead(current.id)}
         />
       )}
     </div>

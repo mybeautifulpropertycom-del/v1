@@ -34,6 +34,7 @@ export type AgencyInvitationPreview = {
   existing_account: boolean;
 };
 export const agencyPath = "/panou/agentie";
+export const agencyAgentPath = (id: string) => `${agencyPath}/agenti/${id}`;
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
 export const agencyInvitationFragment = "invitatie";
 export const agencyInvitationMetadataKey = "white_label_invitation_id";

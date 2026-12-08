@@ -40,6 +40,9 @@ export function InquiryDetails({
   onClose,
   onSave,
   onRead,
+  propertyHref = lead.property_id
+    ? `/panou/proprietati/${lead.property_id}`
+    : null,
 }: {
   lead: AgentInquiry;
   title: string;
@@ -47,8 +50,9 @@ export function InquiryDetails({
   scheduleError: string;
   busy: boolean;
   onClose: () => void;
-  onSave: (day: string, time: string) => void;
-  onRead: () => void;
+  onSave?: (day: string, time: string) => void;
+  onRead?: () => void;
+  propertyHref?: string | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const dateInputId = useId();
@@ -62,6 +66,7 @@ export function InquiryDetails({
   const [time, setTime] = useState(() =>
     appointmentTime(lead.viewing_scheduled_time),
   );
+  const Schedule = onSave ? "form" : "section";
 
   useEffect(() => {
     const modal = dialog.current;
@@ -120,8 +125,8 @@ export function InquiryDetails({
               })}
             </small>
           </div>
-          {lead.property_id && (
-            <Link href={`/panou/proprietati/${lead.property_id}`}>
+          {propertyHref && (
+            <Link href={propertyHref}>
               Vezi proprietatea <ArrowUpRight size={14} />
             </Link>
           )}
@@ -142,88 +147,105 @@ export function InquiryDetails({
           <h3>Mesajul clientului</h3>
           <p>{request.message || "Clientul a trimis cererea de vizionare."}</p>
         </section>
-        <form
-          className="agent-lead-schedule"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy) onSave(day, time);
-          }}
-        >
-          <h3>
-            <CalendarDays size={17} />{" "}
-            {lead.viewing_scheduled_on
-              ? "Editează vizionarea"
-              : "Programează vizionarea"}
-          </h3>
-          {request.date && (
-            <p>
-              Data preferată de client ·{" "}
-              <strong>{viewingDateLabel(request.date)}</strong>
-            </p>
-          )}
-          {lead.viewing_scheduled_on && (
-            <p>
-              Programare salvată ·{" "}
-              <strong>
-                {viewingDateLabel(lead.viewing_scheduled_on)},{" "}
-                {appointmentTime(lead.viewing_scheduled_time)}
-              </strong>
-            </p>
-          )}
-          <div className="agent-lead-schedule-fields">
-            <div className="agent-lead-date-field">
-              <label htmlFor={dateInputId}>Data</label>
-              <span className="agent-lead-date">
-                <span aria-hidden="true">
-                  {day ? day.split("-").reverse().join("/") : "ZZ/LL/AAAA"}
-                </span>
-                <CalendarDays size={15} aria-hidden="true" />
-                <input
-                  id={dateInputId}
-                  type="date"
-                  required
-                  min={today}
-                  value={day}
-                  onChange={(e) => setDay(e.target.value)}
-                  onClick={(e) => openSchedulePicker(e.currentTarget)}
-                  onKeyDown={(e) => {
-                    if (
-                      (e.key === "Enter" || e.key === " ") &&
-                      openSchedulePicker(e.currentTarget)
-                    )
-                      e.preventDefault();
-                  }}
+        {(onSave || request.date || lead.viewing_scheduled_on) && (
+          <Schedule
+            className="agent-lead-schedule"
+            onSubmit={
+              onSave &&
+              ((e) => {
+                e.preventDefault();
+                if (!busy) onSave(day, time);
+              })
+            }
+          >
+            <h3>
+              <CalendarDays size={17} />{" "}
+              {!onSave
+                ? "Vizionare"
+                : lead.viewing_scheduled_on
+                  ? "Editează vizionarea"
+                  : "Programează vizionarea"}
+            </h3>
+            {request.date && (
+              <p>
+                Data preferată de client ·{" "}
+                <strong>{viewingDateLabel(request.date)}</strong>
+              </p>
+            )}
+            {lead.viewing_scheduled_on && (
+              <p>
+                Programare salvată ·{" "}
+                <strong>
+                  {viewingDateLabel(lead.viewing_scheduled_on)},{" "}
+                  {appointmentTime(lead.viewing_scheduled_time)}
+                </strong>
+              </p>
+            )}
+            {onSave && (
+              <>
+                <div className="agent-lead-schedule-fields">
+                  <div className="agent-lead-date-field">
+                    <label htmlFor={dateInputId}>Data</label>
+                    <span className="agent-lead-date">
+                      <span aria-hidden="true">
+                        {day
+                          ? day.split("-").reverse().join("/")
+                          : "ZZ/LL/AAAA"}
+                      </span>
+                      <CalendarDays size={15} aria-hidden="true" />
+                      <input
+                        id={dateInputId}
+                        type="date"
+                        required
+                        min={today}
+                        value={day}
+                        onChange={(e) => setDay(e.target.value)}
+                        onClick={(e) => openSchedulePicker(e.currentTarget)}
+                        onKeyDown={(e) => {
+                          if (
+                            (e.key === "Enter" || e.key === " ") &&
+                            openSchedulePicker(e.currentTarget)
+                          )
+                            e.preventDefault();
+                        }}
+                        disabled={busy}
+                      />
+                    </span>
+                  </div>
+                  <label>
+                    Ora
+                    <input
+                      type="time"
+                      onClick={(e) => openSchedulePicker(e.currentTarget)}
+                      required
+                      value={time}
+                      onChange={(e) => setTime(e.target.value)}
+                      disabled={busy}
+                    />
+                  </label>
+                </div>
+                <small>
+                  <Clock3 size={14} /> Folosește datele de contact ale
+                  clientului pentru a confirma ora.
+                </small>
+                {scheduleError && (
+                  <p className="form-error" role="alert">
+                    {scheduleError}
+                  </p>
+                )}
+                <button
+                  className="button primary"
+                  type="submit"
                   disabled={busy}
-                />
-              </span>
-            </div>
-            <label>
-              Ora
-              <input
-                type="time"
-                onClick={(e) => openSchedulePicker(e.currentTarget)}
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                disabled={busy}
-              />
-            </label>
-          </div>
-          <small>
-            <Clock3 size={14} /> Folosește datele de contact ale clientului
-            pentru a confirma ora.
-          </small>
-          {scheduleError && (
-            <p className="form-error" role="alert">
-              {scheduleError}
-            </p>
-          )}
-          <button className="button primary" type="submit" disabled={busy}>
-            Salvează programarea <Check size={16} />
-          </button>
-        </form>
+                >
+                  Salvează programarea <Check size={16} />
+                </button>
+              </>
+            )}
+          </Schedule>
+        )}
       </div>
-      {!lead.read_at && (
+      {onRead && !lead.read_at && (
         <footer className="agent-lead-dialog-footer">
           <button
             type="button"

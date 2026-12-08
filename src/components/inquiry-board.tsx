@@ -40,8 +40,8 @@ export function InquiryBoard({
   titles: Map<string, string>;
   busy: string | null;
   onOpen: (lead: AgentInquiry) => void;
-  onMove: (lead: AgentInquiry, stage: InquiryStage) => void;
-  onRemove: (id: string) => Promise<void>;
+  onMove?: (lead: AgentInquiry, stage: InquiryStage) => void;
+  onRemove?: (id: string) => Promise<void>;
 }) {
   const context = useId();
   const [dragId, setDragId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export function InquiryBoard({
         const lead = leads.find((item) => item.id === active.id);
         const stage = inquiryStages.find((step) => step.id === over?.id);
         if (lead && stage && lead.crm_stage !== stage.id)
-          onMove(lead, stage.id);
+          onMove?.(lead, stage.id);
       }}
     >
       <div className="agent-board" aria-label="Coloanele CRM" tabIndex={0}>
@@ -82,9 +82,11 @@ export function InquiryBoard({
                   title={inquiryPropertyTitle(lead, titles)}
                   busy={busy !== null}
                   onOpen={() => onOpen(lead)}
-                  onMove={(stage) => onMove(lead, stage)}
+                  onMove={onMove && ((stage) => onMove(lead, stage))}
                   onRemove={
-                    lead.crm_stage === "lost" && lead.crm_removed_at === null
+                    onRemove &&
+                    lead.crm_stage === "lost" &&
+                    lead.crm_removed_at === null
                       ? () => onRemove(lead.id)
                       : undefined
                   }
@@ -150,10 +152,10 @@ function InquiryBoardCard({
   title: string;
   busy: boolean;
   onOpen: () => void;
-  onMove: (stage: InquiryStage) => void;
+  onMove?: (stage: InquiryStage) => void;
   onRemove?: () => Promise<void>;
 }) {
-  const drag = useDraggable({ id: lead.id, disabled: busy });
+  const drag = useDraggable({ id: lead.id, disabled: busy || !onMove });
   const request = inquiryRequest(lead);
   const scheduled = lead.viewing_scheduled_on;
   return (
@@ -172,18 +174,20 @@ function InquiryBoardCard({
           <strong>{lead.name}</strong>
           <ArrowUpRight size={14} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className="agent-crm-drag-handle"
-          ref={drag.setActivatorNodeRef}
-          {...drag.attributes}
-          {...drag.listeners}
-          tabIndex={-1}
-          disabled={busy}
-          aria-label={`Trage solicitarea de la ${lead.name}`}
-        >
-          <GripVertical size={15} aria-hidden="true" />
-        </button>
+        {onMove && (
+          <button
+            type="button"
+            className="agent-crm-drag-handle"
+            ref={drag.setActivatorNodeRef}
+            {...drag.attributes}
+            {...drag.listeners}
+            tabIndex={-1}
+            disabled={busy}
+            aria-label={`Trage solicitarea de la ${lead.name}`}
+          >
+            <GripVertical size={15} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <small className="agent-crm-listing">{title}</small>
       {(!lead.read_at || scheduled || request.date || lead.is_demo) && (
@@ -222,21 +226,23 @@ function InquiryBoardCard({
           </a>
         )}
       </div>
-      <div className="agent-crm-move">
-        <select
-          aria-label={`Mută solicitarea de la ${lead.name}`}
-          value={lead.crm_stage}
-          disabled={busy}
-          onChange={(e) => onMove(e.target.value as InquiryStage)}
-        >
-          {inquiryStages.map((stage) => (
-            <option key={stage.id} value={stage.id}>
-              {stage.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={14} aria-hidden="true" />
-      </div>
+      {onMove && (
+        <div className="agent-crm-move">
+          <select
+            aria-label={`Mută solicitarea de la ${lead.name}`}
+            value={lead.crm_stage}
+            disabled={busy}
+            onChange={(e) => onMove(e.target.value as InquiryStage)}
+          >
+            {inquiryStages.map((stage) => (
+              <option key={stage.id} value={stage.id}>
+                {stage.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </div>
+      )}
       {onRemove && (
         <DeleteAction
           label={`Șterge din CRM solicitarea de la ${lead.name}`}

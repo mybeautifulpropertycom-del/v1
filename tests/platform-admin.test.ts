@@ -22,6 +22,8 @@ let serviceReads = 0,
   publicationError = "";
 let actions: string[] = [],
   payload: Record<string, unknown> | null = null;
+let agencyMembers: string[] | null = null;
+let revokeAgencyMembership = false;
 let REBUILD: typeof import("../src/app/api/admin/rebuild-film/route").POST;
 let RESUME: typeof import("../src/app/api/admin/resume-film/route").POST;
 let REPAIR: typeof import("../src/app/api/admin/repair-film-duration/route").POST;
@@ -31,6 +33,7 @@ let PROPERTIES: typeof import("../src/app/api/admin/properties/route").GET;
 let MANAGED: typeof import("../src/app/api/admin/managed-workspace/route");
 let MANAGED_PROFILE: typeof import("../src/app/api/admin/managed-profile/route");
 let MANAGED_INQUIRIES: typeof import("../src/app/api/admin/managed-inquiries/route");
+let AGENCY: typeof import("../src/app/api/agency/agent-workspace/route");
 before(async () => {
   ({ POST: REPAIR } =
     await import("../src/app/api/admin/repair-film-duration/route"));
@@ -43,6 +46,7 @@ before(async () => {
   MANAGED_PROFILE = await import("../src/app/api/admin/managed-profile/route");
   MANAGED_INQUIRIES =
     await import("../src/app/api/admin/managed-inquiries/route");
+  AGENCY = await import("../src/app/api/agency/agent-workspace/route");
 });
 beforeEach(() => {
   authorized = roleFailure = incomplete = false;
@@ -53,6 +57,8 @@ beforeEach(() => {
   publicationError = "";
   actions = [];
   payload = null;
+  agencyMembers = null;
+  revokeAgencyMembership = false;
   process.env.STRIPE_CHECKOUT_MODE = "live";
   delete process.env.HIGGSFIELD_ENABLED;
 });
@@ -100,6 +106,18 @@ globalThis.fetch = async (input, init) => {
     return roleFailure
       ? Response.json({ message: "Role unavailable" }, { status: 500 })
       : Response.json(authorized);
+  }
+  if (url.pathname === "/rest/v1/rpc/white_label_team") {
+    assert.equal(headers.get("authorization"), "Bearer user-token");
+    if (!agencyMembers)
+      return Response.json({ code: "42501" }, { status: 403 });
+    const members = agencyMembers.map((id) => ({
+      id,
+      name: "Agent",
+      email: "agent@example.com",
+    }));
+    if (revokeAgencyMembership) agencyMembers = [];
+    return Response.json({ members });
   }
   assert.equal(headers.get("authorization"), "Bearer test-service-key");
   serviceReads++;
@@ -332,6 +350,41 @@ test("the managed workspace reads only the selected account's properties", async
   );
   const ownAccount = await MANAGED.GET(get(`managed-workspace?owner=${actor}`));
   assert.equal(ownAccount.status, 400);
+});
+test("agency workspace exposes only current team members to their agency manager", async () => {
+  const agencyRequest = (
+    section: "properties" | "inquiries",
+    selected = agent,
+    token = true,
+  ) =>
+    new Request(
+      `https://app.example/api/agency/agent-workspace?section=${section}&agent=${selected}`,
+      { headers: token ? { authorization: "Bearer user-token" } : {} },
+    );
+  assert.equal(
+    (await AGENCY.GET(agencyRequest("properties", agent, false))).status,
+    401,
+  );
+  assert.equal((await AGENCY.GET(agencyRequest("properties"))).status, 403);
+  agencyMembers = [agent];
+  assert.equal((await AGENCY.GET(agencyRequest("inquiries", id))).status, 404);
+  assert.equal(serviceReads, 0);
+
+  const listings = await AGENCY.GET(agencyRequest("properties"));
+  assert.equal(listings.status, 200);
+  assert.equal(listings.headers.get("cache-control"), "no-store");
+  assert.equal((await listings.json()).member.id, agent);
+  const inbox = await AGENCY.GET(agencyRequest("inquiries"));
+  assert.equal(inbox.status, 200);
+  assert.deepEqual((await inbox.json()).inquiries, [
+    { id, name: "Client Agent" },
+  ]);
+
+  revokeAgencyMembership = true;
+  const revoked = await AGENCY.GET(agencyRequest("inquiries"));
+  assert.equal(revoked.status, 404);
+  assert.equal((await revoked.json()).inquiries, undefined);
+  assert.equal(Object.keys(AGENCY).includes("POST"), false);
 });
 test("verified admin can review another agent's account and private property", async () => {
   authorized = true;

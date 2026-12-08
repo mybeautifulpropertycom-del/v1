@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  agencyAgentPath,
   sendAgencyInvitation,
   whiteLabelRequest,
   type Agency,
@@ -392,6 +393,12 @@ function AgencyManagement({ agency }: { agency: Agency }) {
                           </strong>
                           {member.email && <small>{member.email}</small>}
                         </div>
+                        <Link
+                          className="text-button"
+                          href={agencyAgentPath(member.id)}
+                        >
+                          Vezi spațiul de lucru <ArrowUpRight size={15} />
+                        </Link>
                         <DeleteAction
                           disabled={busy}
                           icon={UserMinus}

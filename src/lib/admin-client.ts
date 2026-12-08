@@ -4,12 +4,19 @@ export async function adminRequest(
   path: string,
   body?: Record<string, unknown>,
 ) {
+  return accountRequest(`/api/admin/${path}`, body);
+}
+
+export async function accountRequest(
+  path: string,
+  body?: Record<string, unknown>,
+) {
   const client = getSupabase();
   if (!client)
     throw new Error("Autentifică-te în contul conectat de administrator.");
   const { data } = await client.auth.getSession();
   if (!data.session) throw new Error("Autentifică-te din nou.");
-  const response = await fetch(`/api/admin/${path}`, {
+  const response = await fetch(path, {
     method: body ? "POST" : "GET",
     cache: "no-store",
     signal: AbortSignal.timeout(60000),

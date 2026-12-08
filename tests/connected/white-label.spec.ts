@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { owner, workspace } from "./workspace-fixture";
 import { demoWorkspace } from "../../src/lib/demo";
+import { bucharestToday } from "../../src/lib/inquiry-crm";
 import type {
   Agency,
   AgencyGrant,
@@ -187,6 +188,114 @@ test("an agency manager can invite agents, view their listings and save a logo",
   ).toBeLessThanOrEqual(390);
 });
 
+test("agency manager chooses a team agent and can consult the agent's listings, inbox, calendar and CRM", async ({
+  page,
+}) => {
+  await workspace(
+    page,
+    { title: "Proprietatea administratorului" },
+    [],
+    false,
+    "agent",
+  );
+  const member = { id: agencyOwner, name: "Ana Agent", email: invitedEmail };
+  const listing = {
+    ...demoWorkspace().properties[0],
+    title: "Proprietatea Anei",
+  };
+  const lead = {
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    property_id: listing.id,
+    name: "Clientul Anei",
+    email: "client@example.com",
+    phone: "0712345678",
+    message: "Vreau să văd proprietatea.",
+    read_at: null,
+    created_at: "2026-12-01T10:00:00Z",
+    crm_stage: "scheduled",
+    viewing_scheduled_on: bucharestToday(),
+    viewing_scheduled_time: "14:00",
+  };
+  const agency: Agency = {
+    id: agencyId,
+    name: agencyName,
+    role: "manager",
+    logo_path: null,
+  };
+  await page.route("**/rpc/white_label_access", (route) =>
+    route.fulfill({ json: { agency, invitations: [] } }),
+  );
+  await page.route("**/rpc/white_label_team", (route) =>
+    route.fulfill({
+      json: { members: [member], invitations: [], properties: [] },
+    }),
+  );
+  let removed = false;
+  await page.route("**/api/agency/agent-workspace?*", (route) => {
+    expect(route.request().method()).toBe("GET");
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("agent")).toBe(member.id);
+    if (removed)
+      return route.fulfill({
+        status: 404,
+        json: { error: "Agentul selectat nu este disponibil în echipa ta." },
+      });
+    return route.fulfill({
+      json:
+        url.searchParams.get("section") === "inquiries"
+          ? { member, inquiries: [lead] }
+          : { member, properties: [listing] },
+    });
+  });
+  await page.goto("/panou");
+  await page.getByRole("button", { name: /Spațiul meu de lucru/ }).click();
+  const picker = page.getByRole("dialog", { name: "Alege un agent" });
+  await expect(picker.getByRole("link", { name: /Ana Agent/ })).toBeVisible();
+  await picker.getByRole("searchbox", { name: "Caută agenți" }).fill("alta");
+  await expect(picker.getByText("Nu am găsit agenți.")).toBeVisible();
+  await picker.getByRole("searchbox", { name: "Caută agenți" }).fill("ana");
+  await picker.getByRole("link", { name: /Ana Agent/ }).click();
+  await expect(page.getByRole("heading", { name: "Ana Agent" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Proprietatea Anei" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Proprietatea administratorului" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Editează site-ul" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Mesaje, Calendar și CRM" }).click();
+  await expect(page.getByText("Vreau să văd proprietatea.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Marchează mesajul/ }),
+  ).toHaveCount(0);
+  await page.getByRole("tab", { name: "Calendar" }).click();
+  await expect(page.getByText("Clientul Anei", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "CRM" }).click();
+  await page
+    .getByRole("button", { name: "Deschide solicitarea de la Clientul Anei" })
+    .click();
+  const details = page.getByRole("dialog", { name: "Clientul Anei" });
+  await expect(details.getByText(/Programare salvată/)).toBeVisible();
+  await expect(
+    details.getByRole("button", { name: "Salvează programarea" }),
+  ).toHaveCount(0);
+  await details
+    .getByRole("button", { name: "Închide detaliile solicitării" })
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: /Mută solicitarea/ }),
+  ).toHaveCount(0);
+
+  removed = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page.getByText("Agentul selectat nu este disponibil în echipa ta."),
+  ).toBeVisible();
+  await expect(page.getByText("Clientul Anei", { exact: true })).toHaveCount(0);
+});
+
 test("an invited agent accepts the invitation and keeps the existing agent tools", async ({
   page,
 }) => {
@@ -229,6 +338,15 @@ test("an invited agent accepts the invitation and keeps the existing agent tools
   await expect(
     page.getByRole("button", { name: "Șterge agentul" }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Spațiul meu de lucru/ }),
+  ).toHaveCount(0);
+  await page.goto(`/panou/agentie/agenti/${agencyOwner}`);
+  await expect(
+    page.getByRole("heading", {
+      name: "Este necesar accesul de administrator al agenției.",
+    }),
+  ).toBeVisible();
 });
 
 test("the emailed invitation opens signup with a fixed address and recognizes an existing account", async ({

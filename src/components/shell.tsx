@@ -8,7 +8,7 @@ import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { agencyPath } from "@/lib/white-label";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -46,10 +46,12 @@ const nav = [
 ];
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const { agentId } = useParams<{ agentId?: string }>();
   const { profile, demo, isAdmin, signOut, unreadCount, managedOwnerId } =
     useWorkspace();
   const { access: agencyAccess } = useAgencyWorkspace();
   const agency = agencyAccess?.agency;
+  const canChooseAccount = isAdmin || agency?.role === "manager";
   const agencyLabel = agency
     ? agency.role === "manager"
       ? "Agenția mea"
@@ -118,7 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         >
           {agency ? <AgencyWordmark brand={agency} /> : <Brand />}
         </Link>
-        {isAdmin ? (
+        {canChooseAccount ? (
           <button
             type="button"
             className="workspace-label workspace-selector"
@@ -241,7 +243,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <strong>
                 {path.startsWith("/panou/administrare")
                   ? "Administrare"
-                  : path === agencyPath
+                  : path === agencyPath || agentId
                     ? agencyLabel || "Agenție"
                     : tabs.find((n) => n.href === path)?.label ||
                       "Editorul proprietății"}
@@ -290,9 +292,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </span>
         </footer>
       </div>
-      {chooseAccount && isAdmin && (
+      {chooseAccount && canChooseAccount && (
         <AdminAccountPicker
-          selected={managedOwnerId}
+          selected={isAdmin ? managedOwnerId : agentId}
+          agency={!isAdmin}
           onClose={() => setChooseAccount(false)}
         />
       )}

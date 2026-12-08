@@ -28,50 +28,61 @@ import { useWorkspace } from "./workspace-provider";
 import {
   formatPrice,
   profileErrors,
+  publicPath,
   propertyTypeOptions,
   templates,
   type Property,
 } from "@/lib/model";
+import type { AgencyAgentProperty } from "@/lib/agency-agent-workspace";
 import { TemplateMiniature } from "./template-miniature";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
-export function PropertyCard({
-  property,
-  demo,
-}: {
-  property: Property;
-  demo: boolean;
-}) {
+export function PropertyCard(
+  props:
+    | { property: Property; demo: boolean; viewOnly?: false }
+    | { property: AgencyAgentProperty; demo?: false; viewOnly: true },
+) {
+  const { property, demo, viewOnly } = props;
   const { deleteProperty, managedOwnerId } = useWorkspace();
   const paths = propertyWorkspacePaths(managedOwnerId);
   const template = templates.find((t) => t.id === property.template)!;
+  const image = (
+    <>
+      {property.images[0] ? (
+        <img
+          src={property.images[0]}
+          alt={property.title || "Proprietate fără titlu"}
+        />
+      ) : (
+        <span className="image-placeholder">
+          <ImagePlus size={35} />
+          {viewOnly ? "Fără fotografii" : "Adaugă prima fotografie"}
+        </span>
+      )}
+      <span className={`status-badge ${property.status}`}>
+        <span />
+        {property.status === "published"
+          ? demo
+            ? "Publicat în demo"
+            : "Publicat"
+          : "Ciornă"}
+      </span>
+      <span className="image-count">
+        <LayoutGrid size={12} />
+        {property.images.length}
+      </span>
+    </>
+  );
+  const title = <h3>{property.title || "Proprietate fără titlu"}</h3>;
   return (
     <article className="property-card">
-      <Link href={paths.edit(property.id)} className="property-image">
-        {property.images[0] ? (
-          <img
-            src={property.images[0]}
-            alt={property.title || "Proprietate fără titlu"}
-          />
-        ) : (
-          <span className="image-placeholder">
-            <ImagePlus size={35} />
-            Adaugă prima fotografie
-          </span>
-        )}
-        <span className={`status-badge ${property.status}`}>
-          <span />
-          {property.status === "published"
-            ? demo
-              ? "Publicat în demo"
-              : "Publicat"
-            : "Ciornă"}
-        </span>
-        <span className="image-count">
-          <LayoutGrid size={12} />
-          {property.images.length}
-        </span>
-      </Link>
+      {viewOnly ? (
+        <div className="property-image">{image}</div>
+      ) : (
+        <Link href={paths.edit(property.id)} className="property-image">
+          {image}
+        </Link>
+      )}
       <div className="property-card-body">
         <div className="property-type">
           {propertyTypeLabel(property.type)}
@@ -79,9 +90,16 @@ export function PropertyCard({
             {property.transaction === "sale" ? "De vânzare" : "De închiriat"}
           </span>
         </div>
-        <Link href={paths.edit(property.id)} data-guide-property={property.id}>
-          <h3>{property.title || "Proprietate fără titlu"}</h3>
-        </Link>
+        {viewOnly ? (
+          title
+        ) : (
+          <Link
+            href={paths.edit(property.id)}
+            data-guide-property={property.id}
+          >
+            {title}
+          </Link>
+        )}
         <p className="location">
           <MapPin size={14} />
           {property.location || "Adresă necompletată"}
@@ -109,27 +127,47 @@ export function PropertyCard({
             {template.name.replace("The ", "")}
           </span>
         </div>
+        {viewOnly && property.description && (
+          <details>
+            <summary>Descriere</summary>
+            <p>{property.description}</p>
+          </details>
+        )}
       </div>
-      <div className="property-card-footer">
-        <Link href={paths.preview(property.id)}>
-          <FilePenLine size={15} />
-          Editează site-ul
-        </Link>
-        <Link
-          href={paths.preview(property.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Previzualizează ${property.title} (se deschide într-o filă nouă)`}
-          title="Deschide previzualizarea într-o filă nouă"
-        >
-          <ExternalLink size={15} />
-        </Link>
-        <DeleteAction
-          label={`Șterge ${property.title || "proprietatea"}`}
-          confirmation={`Ștergi „${property.title || "Proprietate fără titlu"}”? Proprietatea și pagina publică vor fi eliminate definitiv. Mesajele rămân în inbox. Acțiunea nu poate fi anulată.`}
-          onDelete={() => deleteProperty(property)}
-        />
-      </div>
+      {viewOnly ? (
+        property.status === "published" && (
+          <div className="property-card-footer">
+            <Link
+              href={publicPath(property)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={15} /> Vezi prezentarea
+            </Link>
+          </div>
+        )
+      ) : (
+        <div className="property-card-footer">
+          <Link href={paths.preview(property.id)}>
+            <FilePenLine size={15} />
+            Editează site-ul
+          </Link>
+          <Link
+            href={paths.preview(property.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Previzualizează ${property.title} (se deschide într-o filă nouă)`}
+            title="Deschide previzualizarea într-o filă nouă"
+          >
+            <ExternalLink size={15} />
+          </Link>
+          <DeleteAction
+            label={`Șterge ${property.title || "proprietatea"}`}
+            confirmation={`Ștergi „${property.title || "Proprietate fără titlu"}”? Proprietatea și pagina publică vor fi eliminate definitiv. Mesajele rămân în inbox. Acțiunea nu poate fi anulată.`}
+            onDelete={() => deleteProperty(props.property)}
+          />
+        </div>
+      )}
     </article>
   );
 }
