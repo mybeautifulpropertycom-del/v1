@@ -67,7 +67,17 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
     "A new chapter in Austin",
   );
   const propertyId = editorUrl.split("/").pop();
-  await page.goto(`/previzualizare/${propertyId}`);
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Adaugă fotografiile" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Alege prezentarea" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Deschide editorul site-ului" })
+    .click();
+  await expect(page).toHaveURL(`/previzualizare/${propertyId}`);
   await expect(page.locator(".website-panorama")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A new chapter in Austin", level: 1 }),

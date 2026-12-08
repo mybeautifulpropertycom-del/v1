@@ -250,10 +250,8 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
         const inlinePublication =
           editor.dataset.guideInlinePublication === "true";
         const hasPhotos = Number(editor.dataset.guidePhotoCount) > 0;
-        const step =
-          inlinePublication && hasPhotos
-            ? 2
-            : Number(editor.dataset.guideEditorStep);
+        const editorStep = Number(editor.dataset.guideEditorStep);
+        const step = editorStep === 1 && hasPhotos ? 2 : editorStep;
         const designChosen = step === 2 && fieldJourney().done.has("design");
         if (inlinePublication && designChosen) {
           const button = find<HTMLButtonElement>("[data-guide-publish]");
@@ -275,9 +273,7 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
             ? (focused ?? remainingField() ?? find("[data-guide-editor-next]"))
             : find(
                 step === 1
-                  ? hasPhotos
-                    ? "[data-guide-editor-next]"
-                    : "[data-guide-photo-input]"
+                  ? "[data-guide-photo-input]"
                   : designChosen
                     ? "[data-guide-preview]"
                     : "[data-guide-design-input]",

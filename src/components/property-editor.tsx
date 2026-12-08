@@ -152,8 +152,8 @@ function PropertyEditorForm({
   const existing =
     agencySaved ??
     workspace?.properties.find((p) => p.id === (id ?? createdId));
-  const [singlePagePublication] = useState(
-    !agencyProperty && existing?.status !== "published",
+  const [inlinePublication] = useState(
+    !intake && !agencyProperty && existing?.status !== "published",
   );
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
@@ -215,17 +215,10 @@ function PropertyEditorForm({
   const t = ro.editor;
   const guideIssues = propertyGuideIssues(property, existing);
   const stepRequirement = propertyStepRequirement(property, step, existing);
-  const publicationStep = !intake && singlePagePublication && step === 1;
-  const publicationEnabled =
-    !intake && (singlePagePublication || checkoutReturn);
-  const showPhotos = intake ? step === 0 : step === 1;
-  const showDesign = intake ? step === 0 : step === 2 || publicationStep;
-  const combinedMedia = Boolean(intake) || publicationStep;
-  const steps = intake
-    ? ["Proprietate", "Cont"]
-    : singlePagePublication
-      ? [t.steps[0], "Fotografii și prezentare"]
-      : t.steps;
+  const mediaStep = step === (intake ? 0 : 1);
+  const publicationStep = inlinePublication && mediaStep;
+  const publicationEnabled = inlinePublication || checkoutReturn;
+  const steps = intake ? ["Proprietate", "Cont"] : t.steps;
   useEffect(() => {
     if (intake) {
       setReady(true);
@@ -240,7 +233,7 @@ function PropertyEditorForm({
       !propertyDetailsErrors(property, existing).length &&
       property.images.length
     )
-      setStep(singlePagePublication ? 1 : 2);
+      setStep(1);
   }, []);
   useEffect(() => {
     function beforeUnload(e: BeforeUnloadEvent) {
@@ -382,7 +375,7 @@ function PropertyEditorForm({
       onSaved: (value) => router.push(paths.preview(value.id)),
     });
   }
-  async function goToStep(next: number) {
+  function goToStep(next: number) {
     if (busy || uploading || next === step) return;
     if (intake) {
       if (next === 1) {
@@ -404,15 +397,6 @@ function PropertyEditorForm({
         setError(detailsErrors.join(" "));
         return;
       }
-      if (next === 2 && !property.images.length) {
-        setStep(1);
-        setError("Adaugă cel puțin o fotografie.");
-        return;
-      }
-    }
-    if (next === 2) {
-      await persist({ redirect: false, onSaved: () => setStep(next) });
-      return;
     }
     setError("");
     setStep(next);
@@ -660,7 +644,7 @@ function PropertyEditorForm({
         ))}
       </div>
       {publication.dialog}
-      {intake && step === 1 && intake.account(property, () => void goToStep(0))}
+      {intake && step === 1 && intake.account(property, () => goToStep(0))}
       {error && (
         <div
           className="form-error editor-error"
@@ -1038,13 +1022,11 @@ function PropertyEditorForm({
               </section>
             </>
           )}
-          {showPhotos && (
+          {mediaStep && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>{combinedMedia ? "03" : "02"}</span>
-                <h2 data-guide-photos>
-                  {combinedMedia ? "Adaugă fotografiile" : t.photography}
-                </h2>
+                <span>03</span>
+                <h2 data-guide-photos>{t.photography}</h2>
               </div>
               <p className="form-intro">
                 Fotografiile bune fac prima impresie. Prima fotografie devine
@@ -1145,13 +1127,11 @@ function PropertyEditorForm({
               )}
             </section>
           )}
-          {showDesign && (
+          {mediaStep && (
             <section className="form-card">
               <div className="form-section-title">
-                <span>{combinedMedia ? "04" : "03"}</span>
-                <h2 data-guide-design>
-                  {combinedMedia ? "Alege prezentarea" : t.design}
-                </h2>
+                <span>04</span>
+                <h2 data-guide-design>{t.design}</h2>
               </div>
               <p className="form-intro">
                 Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
@@ -1202,7 +1182,7 @@ function PropertyEditorForm({
               <button
                 type="button"
                 className="button primary"
-                onClick={() => void goToStep(1)}
+                onClick={() => goToStep(1)}
               >
                 Continuă la cont <ArrowRight size={17} />
               </button>
@@ -1233,7 +1213,7 @@ function PropertyEditorForm({
                   {preparing ? preparingPresentation : "Publică prezentarea"}
                 </button>
               )
-            ) : step < 2 ? (
+            ) : step === 0 ? (
               <button
                 className="button dark"
                 data-guide-editor-next
@@ -1241,20 +1221,19 @@ function PropertyEditorForm({
                 aria-describedby={
                   stepRequirement ? "editor-step-requirement" : undefined
                 }
-                onClick={() => goToStep(step + 1)}
+                onClick={() => goToStep(1)}
               >
-                {preparing
-                  ? preparingPresentation
-                  : step === 0
-                    ? "Adaugă fotografiile"
-                    : "Alege designul"}
+                {t.photography}
                 <ArrowRight size={17} />
               </button>
             ) : (
               <button
                 className="button primary"
                 data-guide-preview
-                disabled={busy || uploading}
+                disabled={busy || uploading || Boolean(stepRequirement)}
+                aria-describedby={
+                  stepRequirement ? "editor-step-requirement" : undefined
+                }
                 onClick={() => void openPreview()}
               >
                 <Globe2 size={16} />
@@ -1265,7 +1244,7 @@ function PropertyEditorForm({
                     : "Deschide editorul site-ului"}
               </button>
             )}
-            {!intake && step < 2 && stepRequirement && (
+            {!intake && stepRequirement && (
               <small
                 id="editor-step-requirement"
                 className="editor-step-requirement"

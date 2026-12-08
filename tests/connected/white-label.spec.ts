@@ -260,9 +260,11 @@ test("agency manager can manage the agent's listings and consult their inbox, ca
     if (body.p_action === "save") {
       expect(body.p_revision).toBe(listing.updated_at);
       expect(body.p_fields.title).toBe("Proprietatea Anei, actualizată");
+      expect(body.p_fields.template).toBe("minimal");
       listing = {
         ...listing,
         title: body.p_fields.title,
+        template: body.p_fields.template,
         updated_at: new Date().toISOString(),
       };
       return route.fulfill({ json: listing });
@@ -332,13 +334,18 @@ test("agency manager can manage the agent's listings and consult their inbox, ca
   await page
     .getByLabel("Titlul proprietății")
     .fill("Proprietatea Anei, actualizată");
-  await page
-    .getByRole("button", { name: "Salvează modificările", exact: true })
-    .click();
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(
-    page.getByText("Modificările au fost salvate.", { exact: true }),
+    page.getByRole("heading", { name: "Adaugă fotografiile" }),
   ).toBeVisible();
-  await page.goto(previewHref);
+  await expect(
+    page.getByRole("heading", { name: "Alege prezentarea" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^The Heritage/ }).click();
+  await page
+    .getByRole("button", { name: "Previzualizează proprietatea" })
+    .click();
+  await expect(page).toHaveURL(previewHref);
   await expect(
     page.getByRole("heading", { name: listing.title, exact: true }),
   ).toBeVisible();
