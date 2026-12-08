@@ -1269,16 +1269,16 @@
     margin-inline: 0;
     padding: 4px 4.3% 4px var(--estate-hero-gutter);
     border-bottom: 1px solid #f3efd822;
-    background: linear-gradient(100deg, #152a22ad, #173743b5);
+    background: linear-gradient(100deg, #4b5c55db, #3d5d6bdf);
   }
   .estate-hero .estate-wordmark {
     max-width: 30%;
-    font: 600 clamp(17px, 1.55vw, 24px)/1.25 var(--sans);
+    font: 600 clamp(16.5px, 1.48vw, 23px)/1.25 var(--sans);
     letter-spacing: -0.025em;
   }
   .estate-hero .estate-nav nav {
     gap: clamp(12px, 1.85vw, 28px);
-    font-size: clamp(11px, 0.96vw, 14px);
+    font-size: clamp(10.5px, 0.9vw, 13px);
     font-weight: 600;
   }
   .estate-hero .estate-nav nav a {
@@ -1296,10 +1296,13 @@
     background: #faf7e9;
   }
   .estate-hero .estate-nav-cta {
-    gap: clamp(7px, 0.7vw, 12px);
-    padding: 7px clamp(10px, 1vw, 16px);
+    justify-content: center;
+    gap: clamp(7px, 0.73vw, 12px);
+    min-width: clamp(170px, 15.2vw, 240px);
+    min-height: clamp(36px, 2.85vw, 44px);
+    padding: 7px clamp(12px, 1.15vw, 19px);
     border-radius: 6px;
-    font-size: clamp(10px, 0.9vw, 13px);
+    font-size: clamp(10px, 0.82vw, 11.8px);
   }
   .estate-hero .estate-nav-cta svg {
     width: clamp(12px, 1.25vw, 19px);

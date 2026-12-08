@@ -131,6 +131,23 @@ for (const source of ["saved", "sample", "published"] as const) {
         }
         if (source === "sample") {
           expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
+          const viewingButton = header.getByRole("button", {
+            name: "Programează o vizionare",
+            exact: true,
+          });
+          const buttonBounds = (await viewingButton.boundingBox())!;
+          expect(buttonBounds.width).toBeGreaterThanOrEqual(170);
+          expect(buttonBounds.height).toBeGreaterThanOrEqual(36);
+          const buttonTextSize = await viewingButton.evaluate((element) =>
+            parseFloat(getComputedStyle(element).fontSize),
+          );
+          const menuTextSize = await menu
+            .getByRole("link")
+            .first()
+            .evaluate((element) =>
+              parseFloat(getComputedStyle(element).fontSize),
+            );
+          expect(buttonTextSize).toBeLessThan(menuTextSize);
           const priceSize = await hero
             .locator(".estate-hero-price dd")
             .evaluate((element) =>
