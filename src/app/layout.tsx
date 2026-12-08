@@ -16,6 +16,7 @@ import "@/styles/white-label.css";
 import { htmlLanguage } from "@/i18n/config";
 import { GOOGLE_ADS_ID } from "@/lib/google-ads";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";
+import { agencyInvitationFragment } from "@/lib/white-label";
 import { HOME_TITLE, HOME_DESCRIPTION, siteOrigin } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default function RootLayout({
               const fragment = new URLSearchParams(location.hash.slice(1));
               const query = new URLSearchParams(location.search);
               if (fragment.has('access_token') || fragment.has('token_hash') ||
+                  fragment.has(${JSON.stringify(agencyInvitationFragment)}) ||
                   query.has('token_hash')) return;
 
               window.dataLayer = window.dataLayer || [];

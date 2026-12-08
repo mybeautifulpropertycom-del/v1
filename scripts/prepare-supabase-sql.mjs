@@ -34,9 +34,17 @@ const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),
   "utf8",
 );
+const whiteLabelInviteLink = await readFile(
+  new URL("202612080002_white_label_agencies_invite_link.sql", directory),
+  "utf8",
+);
 await writeFile(
   new URL("../supabase/sql-editor-white-label-agencies.sql", import.meta.url),
-  `-- Existing project with platform administration enabled. Run the entire file.\nbegin;\n${whiteLabelAgencies.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_READY' as status;\n`,
+  `-- Existing project with platform administration enabled. Run the entire file.\nbegin;\n${whiteLabelAgencies.trim()}\n${whiteLabelInviteLink.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_READY' as status;\n`,
+);
+await writeFile(
+  new URL("../supabase/sql-editor-white-label-invite-link.sql", import.meta.url),
+  `-- Existing project with White Label enabled. Run the entire file.\nbegin;\n${whiteLabelInviteLink.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_INVITE_LINK_READY' as status;\n`,
 );
 const adminPropertyWorkspace = await readFile(
   new URL("202612030001_admin_property_workspace.sql", directory),

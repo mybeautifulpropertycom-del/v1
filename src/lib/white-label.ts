@@ -26,8 +26,20 @@ export type AgencyTeam = {
   }[];
 };
 export type AgencyGrant = { id: string; name: string; active: boolean };
+export type AgencyInvitationPreview = {
+  email: string;
+  agency_name: string;
+  existing_account: boolean;
+};
 export const agencyPath = "/panou/agentie";
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
+export const agencyInvitationFragment = "invitatie";
+
+export function agencyInvitationUrl(origin: string, id: string) {
+  const url = new URL(agencyInvitationPath, origin);
+  url.hash = new URLSearchParams({ [agencyInvitationFragment]: id }).toString();
+  return url.href;
+}
 
 export async function sendAgencyInvitation(
   input: { email: string } | { invitationId: string },

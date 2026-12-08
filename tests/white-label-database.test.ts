@@ -35,6 +35,7 @@ test("White Label grants, verified invitations, private team scope, and public b
       readFile(new URL("../supabase/" + name, import.meta.url), "utf8");
     await db.exec(await readSql("sql-editor-setup.sql"));
     await db.exec(await readSql("sql-editor-white-label-agencies.sql"));
+    await db.exec(await readSql("sql-editor-white-label-invite-link.sql"));
     await db.query(
       "insert into auth.users(id,email,email_confirmed_at,is_anonymous) values ($1,'admin@example.com',now(),false),($2,'manager@example.com',now(),false),($3,'other@example.com',now(),false),($4,'agent@example.com',null,true),($5,'outsider@example.com',now(),false)",
       [administrator, manager, otherManager, agent, outsider],
@@ -100,6 +101,25 @@ test("White Label grants, verified invitations, private team scope, and public b
     await manage("invite", null, "Agent@Example.com", null, null);
     const invitation = (await team()).invitations[0];
     assert.equal(invitation.email, "agent@example.com");
+    const preview = async (id: string) =>
+      (
+        await db.query<{ data: unknown }>(
+          "select white_label_invitation_preview($1) as data",
+          [id],
+        )
+      ).rows[0].data;
+    await db.exec("reset role; set role anon; set app.user_id=''");
+    assert.deepEqual(await preview(invitation.id), {
+      email: "agent@example.com",
+      agency_name: "Agenția Verde",
+      existing_account: false,
+    });
+    assert.equal(await preview(outsider), null);
+    await assert.rejects(
+      db.query("select white_label_accept($1)", [invitation.id]),
+      /permission denied/,
+    );
+    await as(manager);
     await assert.rejects(
       manage("brand", null, null, "Agenția Verde", outsider + "/a.webp"),
       /Invalid agency logo/,
@@ -142,7 +162,13 @@ test("White Label grants, verified invitations, private team scope, and public b
     );
     await as(agent);
     assert.equal((await access()).invitations[0].id, invitation.id);
+    assert.deepEqual(await preview(invitation.id), {
+      email: "agent@example.com",
+      agency_name: "Agenția Verde",
+      existing_account: true,
+    });
     await db.query("select white_label_accept($1)", [invitation.id]);
+    assert.equal(await preview(invitation.id), null);
     assert.equal((await access()).agency?.role, "agent");
     await assert.rejects(team(), /Agency management access required/);
     await assert.rejects(

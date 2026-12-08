@@ -1,16 +1,20 @@
 "use client";
 import { useState, useRef } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, type LucideIcon } from "lucide-react";
 export function DeleteAction({
   label,
   confirmation,
   onDelete,
   disabled = false,
+  actionText = "Șterge",
+  icon: Icon = Trash2,
 }: {
   label: string;
   confirmation: string;
   onDelete: () => Promise<void>;
   disabled?: boolean;
+  actionText?: string;
+  icon?: LucideIcon;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,8 +44,8 @@ export function DeleteAction({
         disabled={busy || disabled}
         onClick={remove}
       >
-        <Trash2 size={14} />
-        {busy ? "Deleting…" : "Șterge"}
+        <Icon size={14} />
+        {busy ? "Se procesează…" : actionText}
       </button>
       {error && (
         <span className="delete-error" role="alert">

@@ -4,13 +4,12 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   Building2,
-  Clipboard,
   ImageIcon,
+  UserMinus,
   UsersRound,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  agencyInvitationPath,
   sendAgencyInvitation,
   whiteLabelRequest,
   type Agency,
@@ -272,7 +271,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
       else
         setError(
           result.error ||
-            "Invitația este salvată. Poți copia linkul din listă.",
+            "Invitația este salvată. Poți reîncerca trimiterea din listă.",
         );
       return result.saved;
     } catch (cause) {
@@ -291,20 +290,6 @@ function AgencyManagement({ agency }: { agency: Agency }) {
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (await deliverInvitation({ email })) setEmail("");
-  }
-
-  async function copyInvitation(address: string) {
-    const link = new URL(agencyInvitationPath, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(
-        `Te invit în echipa ${agency.name}. Intră pe ${link} cu adresa ${address}, apoi acceptă invitația din panou.`,
-      );
-      notify("Textul invitației a fost copiat.");
-    } catch {
-      setError(
-        "Copierea nu a reușit. Poți copia manual linkul de acces din această pagină.",
-      );
-    }
   }
 
   async function saveBrand(event: FormEvent<HTMLFormElement>) {
@@ -384,7 +369,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
               />
             </label>
             <button type="submit" className="button primary" disabled={busy}>
-              Trimite invitația
+              Trimite pe email
             </button>
           </form>
           {team && (
@@ -403,8 +388,10 @@ function AgencyManagement({ agency }: { agency: Agency }) {
                         </div>
                         <DeleteAction
                           disabled={busy}
-                          label={`Scoate din echipă pe ${member.name || member.email || "agent"}`}
-                          confirmation="Scoți agentul din echipă? Agentul își păstrează proprietățile și datele. Sigla agenției dispare din prezentările lui."
+                          icon={UserMinus}
+                          actionText="Șterge agentul"
+                          label={`Șterge agentul ${member.name || member.email || ""}`.trim()}
+                          confirmation="Scoți agentul din echipă? Agentul își păstrează contul, proprietățile și leadurile. Sigla agenției dispare din prezentările lui."
                           onDelete={async () => {
                             await manage(
                               "remove_member",
@@ -423,72 +410,54 @@ function AgencyManagement({ agency }: { agency: Agency }) {
               <section className="form-card">
                 <h2>Invitații</h2>
                 {team.invitations.length ? (
-                  <>
-                    <ul className="agency-list">
-                      {team.invitations.map((invitation) => {
-                        const expired =
-                          Date.parse(invitation.expires_at) <= Date.now();
-                        return (
-                          <li key={invitation.id}>
-                            <div>
-                              <strong>{invitation.email}</strong>
-                              <small>
-                                {expired
-                                  ? "Expirată"
-                                  : `Expiră la ${expiration.format(new Date(invitation.expires_at))}.`}
-                              </small>
-                            </div>
-                            <div className="agency-row-actions">
-                              <button
-                                type="button"
-                                className="text-button"
-                                disabled={busy}
-                                onClick={() =>
-                                  void deliverInvitation(
-                                    expired
-                                      ? { email: invitation.email }
-                                      : { invitationId: invitation.id },
-                                  )
-                                }
-                              >
-                                {expired
-                                  ? "Reînnoiește și trimite"
-                                  : "Trimite pe e-mail"}
-                              </button>
-                              {!expired && (
-                                <button
-                                  type="button"
-                                  className="text-button"
-                                  onClick={() =>
-                                    void copyInvitation(invitation.email)
-                                  }
-                                >
-                                  <Clipboard size={15} /> Copiază invitația
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                className="text-button"
-                                disabled={busy}
-                                onClick={() =>
-                                  void manage(
-                                    "cancel_invitation",
-                                    { p_target: invitation.id },
-                                    "Invitația a fost retrasă.",
-                                  )
-                                }
-                              >
-                                Retrage invitația
-                              </button>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <Link href={agencyInvitationPath}>
-                      Linkul de acces pentru agenți <ArrowUpRight size={14} />
-                    </Link>
-                  </>
+                  <ul className="agency-list">
+                    {team.invitations.map((invitation) => {
+                      const expired =
+                        Date.parse(invitation.expires_at) <= Date.now();
+                      return (
+                        <li key={invitation.id}>
+                          <div>
+                            <strong>{invitation.email}</strong>
+                            <small>
+                              {expired
+                                ? "Expirată"
+                                : `Expiră la ${expiration.format(new Date(invitation.expires_at))}.`}
+                            </small>
+                          </div>
+                          <div className="agency-row-actions">
+                            <button
+                              type="button"
+                              className="text-button"
+                              disabled={busy}
+                              onClick={() =>
+                                void deliverInvitation(
+                                  expired
+                                    ? { email: invitation.email }
+                                    : { invitationId: invitation.id },
+                                )
+                              }
+                            >
+                              Trimite pe email
+                            </button>
+                            <button
+                              type="button"
+                              className="text-button"
+                              disabled={busy}
+                              onClick={() =>
+                                void manage(
+                                  "cancel_invitation",
+                                  { p_target: invitation.id },
+                                  "Invitația a fost retrasă.",
+                                )
+                              }
+                            >
+                              Retrage invitația
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 ) : (
                   <p>Invitațiile create vor apărea aici.</p>
                 )}

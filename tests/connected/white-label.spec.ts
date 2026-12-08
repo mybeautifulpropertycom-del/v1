@@ -66,7 +66,7 @@ test("an agency manager can invite agents, view their listings and save a logo",
     logo_path: null,
   };
   const team: AgencyTeam = {
-    members: [],
+    members: [{ id: agencyOwner, name: "Ana Agent", email: "ana@example.com" }],
     invitations: [],
     properties: [
       {
@@ -98,7 +98,7 @@ test("an agency manager can invite agents, view their listings and save a logo",
         json: {
           saved: true,
           emailed: false,
-          error: "Invitația este salvată. Poți copia invitația.",
+          error: "Invitația este salvată. Poți reîncerca trimiterea din listă.",
         },
       });
     }
@@ -107,6 +107,11 @@ test("an agency manager can invite agents, view their listings and save a logo",
   });
   await page.route("**/rpc/white_label_manage", (route) => {
     const body = route.request().postDataJSON();
+    if (body.p_action === "remove_member") {
+      expect(body.p_target).toBe(agencyOwner);
+      team.members = [];
+      return route.fulfill({ status: 204 });
+    }
     expect(body.p_action).toBe("brand");
     expect(body.p_logo_path).toMatch(
       new RegExp("^" + owner + "/[a-f0-9-]+[.]webp$"),
@@ -117,18 +122,33 @@ test("an agency manager can invite agents, view their listings and save a logo",
   await page.goto("/panou");
   await page.getByRole("link", { name: "Agenția mea" }).click();
   await page.getByLabel("E-mailul agentului").fill(invitedEmail);
-  await page.getByRole("button", { name: "Trimite invitația" }).click();
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Trimite pe email" })
+    .click();
   await expect(page.getByText(invitedEmail)).toBeVisible();
   await expect(
     page.getByRole("alert").filter({ hasText: "Invitația este salvată" }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Copiază invitația" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Trimite pe e-mail" }).click();
+  ).toHaveCount(0);
+  const invitationRow = page
+    .getByRole("listitem")
+    .filter({ hasText: invitedEmail });
+  await invitationRow.getByRole("button", { name: "Trimite pe email" }).click();
   await expect(
     page.getByText("Invitația a fost trimisă prin e-mail."),
   ).toBeVisible();
+  await expect(
+    invitationRow.getByRole("button", { name: "Retrage invitația" }),
+  ).toBeVisible();
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("Agentul își păstrează contul");
+    await dialog.accept();
+  });
+  await page.getByRole("button", { name: "Șterge agentul Ana Agent" }).click();
+  await expect(page.getByText("ana@example.com")).toHaveCount(0);
   await page.getByRole("button", { name: "Proprietățile echipei" }).click();
   await expect(
     page.getByRole("link", { name: "Vezi prezentarea" }),
@@ -189,6 +209,50 @@ test("an invited agent accepts the invitation and keeps the existing agent tools
   await expect(
     page.getByRole("button", { name: "Identitate vizuală" }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Șterge agentul" }),
+  ).toHaveCount(0);
+});
+
+test("the emailed invitation opens signup with a fixed address and recognizes an existing account", async ({
+  page,
+}) => {
+  let existing = false;
+  await page.route("**/rpc/white_label_invitation_preview", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ p_invitation: agencyId });
+    return route.fulfill({
+      json: {
+        email: invitedEmail,
+        agency_name: agencyName,
+        existing_account: existing,
+      },
+    });
+  });
+  const link = "/autentificare?actiune=agentie#invitatie=" + agencyId;
+  await page.goto(link);
+  await expect(
+    page.getByRole("heading", { name: "Creează-ți contul de agent" }),
+  ).toBeVisible();
+  const emailField = page.getByLabel("Adresă de e-mail");
+  await expect(emailField).toHaveValue(invitedEmail);
+  await expect(emailField).not.toBeEditable();
+  await expect(page.getByLabel("Nume complet")).toBeEditable();
+  await expect(page.getByLabel("Alege o parolă")).toHaveAttribute(
+    "autocomplete",
+    "new-password",
+  );
+
+  existing = true;
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Autentificare", exact: true }),
+  ).toBeVisible();
+  await expect(emailField).toHaveValue(invitedEmail);
+  await expect(page.getByLabel("Nume complet")).toHaveCount(0);
+  await expect(page.getByLabel("Parolă", { exact: true })).toHaveAttribute(
+    "autocomplete",
+    "current-password",
+  );
 });
 
 test("published white label listings use the agency wordmark in every theme and in print", async ({

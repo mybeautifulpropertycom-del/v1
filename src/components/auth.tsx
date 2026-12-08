@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
 import { trackAccountSignup } from "@/lib/google-ads";
-import { agencyPath } from "@/lib/white-label";
+import { agencyPath, type AgencyInvitationPreview } from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
 import {
   confirmationPath,
@@ -20,22 +20,25 @@ export function Auth({
   redirectAuthenticated = false,
   publishListing = false,
   agencyInvitation = false,
+  invitation = null,
 }: {
   resetPassword?: boolean;
   initialMode?: "login" | "signup";
   redirectAuthenticated?: boolean;
   publishListing?: boolean;
   agencyInvitation?: boolean;
+  invitation?: AgencyInvitationPreview | null;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invitation?.email || "");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [canResend, setCanResend] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
+  const [otherAccount, setOtherAccount] = useState(false);
   const submitting = useRef(false);
   const router = useRouter();
   const supabase = getSupabase();
@@ -50,8 +53,13 @@ export function Auth({
     void supabase.auth
       .getUser()
       .then(({ data: { user } }) => {
-        if (active && user && (!user.is_anonymous || user.new_email))
-          router.replace(destination);
+        if (!active || !user || (user.is_anonymous && !user.new_email)) return;
+        const accountEmail = user.is_anonymous ? user.new_email : user.email;
+        if (invitation && accountEmail?.toLowerCase() !== invitation.email) {
+          setOtherAccount(true);
+          return;
+        }
+        router.replace(destination);
       })
       .catch(() => {
         /* Keep the login form available if the session cannot be checked. */
@@ -59,7 +67,14 @@ export function Auth({
     return () => {
       active = false;
     };
-  }, [destination, redirectAuthenticated, resetPassword, router, supabase]);
+  }, [
+    destination,
+    invitation,
+    redirectAuthenticated,
+    resetPassword,
+    router,
+    supabase,
+  ]);
   useEffect(() => {
     if (!resetPassword || !supabase) return;
     const {
@@ -106,6 +121,18 @@ export function Auth({
         const {
           data: { session },
         } = await supabase.auth.getSession();
+        const account = session?.user;
+        const accountEmail = account?.is_anonymous
+          ? account.new_email
+          : account?.email;
+        if (
+          invitation &&
+          accountEmail &&
+          accountEmail.toLowerCase() !== invitation.email
+        ) {
+          setOtherAccount(true);
+          return;
+        }
         if (session?.user && !session.user.is_anonymous) {
           router.replace(destination);
           return;
@@ -203,9 +230,29 @@ export function Auth({
   }
   function changeMode(next: typeof mode) {
     setMode(next);
+    if (agencyInvitation) setPassword("");
     setError("");
     setCanResend(false);
     setMessage("");
+  }
+  async function switchInvitationAccount() {
+    if (!supabase || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+      if (signOutError) throw signOutError;
+      setPassword("");
+      setOtherAccount(false);
+    } catch {
+      setError(
+        "Nu am putut schimba contul. Redeschide invitația într-o fereastră privată.",
+      );
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="login-layout">
@@ -237,7 +284,9 @@ export function Auth({
               : !supabase
                 ? "Descoperă aplicația."
                 : mode === "signup"
-                  ? "Pune proprietatea în valoare"
+                  ? agencyInvitation
+                    ? "Creează-ți contul de agent"
+                    : "Pune proprietatea în valoare"
                   : mode === "forgot"
                     ? "Recuperează accesul la cont."
                     : "Bine ai venit."}
@@ -247,13 +296,17 @@ export function Auth({
               ? "Descoperă Următoarea Proprietate. Următoarea ta proprietate este la doar câteva clicuri distanță."
               : resetPassword
                 ? "Alege o parolă nouă pentru contul tău."
-                : mode === "signup"
-                  ? "Creează un cont și publică gratuit anunțuri cu fotografii."
-                  : mode === "forgot"
-                    ? "Introdu adresa de e-mail și îți trimitem un link de resetare a parolei."
-                    : agencyInvitation
-                      ? "Folosește adresa de e-mail indicată de agenție."
-                      : "Autentifică-te în contul tău."}
+                : invitation
+                  ? `Invitație de la ${invitation.agency_name}.`
+                  : mode === "signup"
+                    ? agencyInvitation
+                      ? "Introdu numele tău și alege o parolă pentru contul de agent."
+                      : "Creează un cont și publică gratuit anunțuri cu fotografii."
+                    : mode === "forgot"
+                      ? "Introdu adresa de e-mail și îți trimitem un link de resetare a parolei."
+                      : agencyInvitation
+                        ? "Folosește adresa de e-mail indicată de agenție."
+                        : "Autentifică-te în contul tău."}
           </p>
           {!supabase ? (
             <div className="auth-demo-note">
@@ -266,6 +319,21 @@ export function Auth({
               <Link href={destination} className="button primary full-button">
                 Explorează versiunea demo <ArrowRight size={17} />
               </Link>
+            </div>
+          ) : otherAccount ? (
+            <div className="auth-demo-note">
+              <p>
+                În acest browser este conectat un alt cont. Continuă cu adresa
+                din invitație.
+              </p>
+              <button
+                type="button"
+                className="button primary full-button"
+                disabled={busy}
+                onClick={() => void switchInvitationAccount()}
+              >
+                Schimbă contul
+              </button>
             </div>
           ) : (
             <form onSubmit={submit}>
@@ -291,6 +359,7 @@ export function Auth({
                     required
                     autoComplete="email"
                     value={email}
+                    readOnly={Boolean(invitation)}
                     maxLength={254}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="nume@email.ro"
@@ -299,7 +368,9 @@ export function Auth({
               )}
               {(resetPassword || mode !== "forgot") && (
                 <label>
-                  Parolă
+                  {agencyInvitation && mode === "signup"
+                    ? "Alege o parolă"
+                    : "Parolă"}
                   <input
                     type="password"
                     required
@@ -362,7 +433,7 @@ export function Auth({
               Cere un link nou
             </Link>
           )}
-          {supabase && !resetPassword && (
+          {supabase && !resetPassword && !otherAccount && (
             <div className="auth-switch">
               {mode === "login" ? (
                 <>

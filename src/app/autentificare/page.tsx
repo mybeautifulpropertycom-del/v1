@@ -1,4 +1,5 @@
 import { Auth } from "@/components/auth";
+import { AgencyInvitationAuth } from "@/components/agency-invitation-auth";
 import { SITE_NAME, socialMetadata } from "@/lib/seo";
 
 const title = "Autentificare";
@@ -17,11 +18,6 @@ export default async function Page({
   searchParams: Promise<{ actiune?: string | string[] }>;
 }) {
   const { actiune } = await searchParams;
-  return (
-    <Auth
-      redirectAuthenticated
-      publishListing={actiune === "publica"}
-      agencyInvitation={actiune === "agentie"}
-    />
-  );
+  if (actiune === "agentie") return <AgencyInvitationAuth />;
+  return <Auth redirectAuthenticated publishListing={actiune === "publica"} />;
 }

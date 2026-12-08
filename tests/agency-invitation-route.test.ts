@@ -37,7 +37,9 @@ test("agency email delivery only uses active invitations from the verified manag
         assert.deepEqual(body.to, [email]);
         assert.match(body.html, /Agenția &lt;Verde&gt;/);
         assert.ok(
-          body.text.includes(`${origin}/autentificare?actiune=agentie`),
+          body.text.includes(
+            `${origin}/autentificare?actiune=agentie#invitatie=${invitationId}`,
+          ),
         );
         messages++;
         return Response.json(
@@ -112,7 +114,7 @@ test("agency email delivery only uses active invitations from the verified manag
     saved: true,
     emailed: false,
     error:
-      "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți copia invitația din listă.",
+      "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți reîncerca trimiterea din listă.",
   });
   assert.equal(messages, 2);
 });

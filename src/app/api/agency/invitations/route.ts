@@ -13,7 +13,7 @@ import {
   UUID,
 } from "@/lib/stripe-server";
 import {
-  agencyInvitationPath,
+  agencyInvitationUrl,
   type AgencyAccess,
   type AgencyTeam,
 } from "@/lib/white-label";
@@ -99,11 +99,11 @@ export async function POST(request: Request) {
         saved: true,
         emailed: false,
         error:
-          "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți copia invitația din listă.",
+          "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți reîncerca trimiterea din listă.",
       });
 
     const agencyName = agency.name.replace(/[\r\n]/g, " ");
-    const link = new URL(agencyInvitationPath, config.siteOrigin).href;
+    const link = agencyInvitationUrl(config.siteOrigin, invitation.id);
     const intro = `${agencyName} te invită să faci parte din echipa sa în Următoarea Proprietate.`;
     const instructions =
       "Conectează-te sau creează un cont cu adresa la care ai primit acest mesaj. Apoi acceptă invitația în panou.";
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
         saved: true,
         emailed: false,
         error:
-          "Invitația este salvată. Trimiterea e-mailului a eșuat. Poți reîncerca sau copia invitația.",
+          "Invitația este salvată. Trimiterea e-mailului a eșuat. Poți reîncerca din listă.",
       });
     }
     return billingJson({ saved: true, emailed: true });
