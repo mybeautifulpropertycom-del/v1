@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Globe2, LoaderCircle } from "lucide-react";
+import { Globe2, LoaderCircle } from "lucide-react";
 import {
   profileErrors,
   publicPath,
@@ -30,6 +30,7 @@ import {
 
 export function ListingIntake() {
   const photos = useRef(new Map<string, IntakePhoto>());
+  const [publishing, setPublishing] = useState(false);
   useEffect(() => {
     const previews = photos.current;
     return () => {
@@ -41,17 +42,19 @@ export function ListingIntake() {
   return (
     <IntakePropertyEditor
       intake={{
+        locked: publishing,
         uploadImage: async (file) => {
           const blob = await optimizeImage(file);
           const url = URL.createObjectURL(blob);
           photos.current.set(url, { blob, id: crypto.randomUUID() });
           return url;
         },
-        account: (property, back) => (
+        account: (property, requirement) => (
           <ListingIntakeAccount
             property={property}
             photos={photos.current}
-            back={back}
+            requirement={requirement}
+            onPublishingChange={setPublishing}
           />
         ),
       }}
@@ -62,11 +65,13 @@ export function ListingIntake() {
 function ListingIntakeAccount({
   property,
   photos,
-  back,
+  requirement,
+  onPublishingChange,
 }: {
   property: Property;
   photos: Map<string, IntakePhoto>;
-  back: () => void;
+  requirement: string;
+  onPublishingChange: (publishing: boolean) => void;
 }) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile>();
@@ -83,6 +88,7 @@ function ListingIntakeAccount({
   const [checking, setChecking] = useState(true);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [showRequirement, setShowRequirement] = useState(false);
   const [notice, setNotice] = useState("");
   const submitting = useRef(false);
 
@@ -148,9 +154,14 @@ function ListingIntakeAccount({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || preparingAvatar) return;
+    if (submitting.current || preparingAvatar || checking) return;
     setError("");
     setNotice("");
+    if (!login && requirement) {
+      setShowRequirement(true);
+      return;
+    }
+    setShowRequirement(false);
     const supabase = getSupabase();
     if (!supabase) {
       setError("Publicarea este momentan indisponibilă.");
@@ -181,6 +192,7 @@ function ListingIntakeAccount({
     }
 
     submitting.current = true;
+    if (!login) onPublishingChange(true);
     setProgress(login ? "Te conectăm la cont…" : "Pregătim contul…");
     let navigating = false;
     try {
@@ -294,19 +306,21 @@ function ListingIntakeAccount({
       }
     } finally {
       submitting.current = false;
-      if (!navigating) setProgress("");
+      if (!navigating) {
+        onPublishingChange(false);
+        setProgress("");
+      }
     }
   }
 
+  const feedback = error || (!login && showRequirement ? requirement : "");
   return (
     <form
-      className="listing-intake-account"
+      className="listing-intake-account form-card"
+      aria-labelledby="listing-intake-account-title"
       onSubmit={(event) => void submit(event)}
     >
-      <section
-        className="form-card"
-        aria-labelledby="listing-intake-account-title"
-      >
+      <div className="form-section-title">
         <h2 id="listing-intake-account-title">
           {login
             ? "Intră în cont"
@@ -314,167 +328,157 @@ function ListingIntakeAccount({
               ? "Datele de contact"
               : "Creează-ți contul"}
         </h2>
-        <p className="form-intro">
-          {login
-            ? "Conectează-te pentru a publica anunțul din contul tău."
-            : "Numele și datele de contact vor apărea în prezentarea proprietății."}
-        </p>
-        <fieldset
-          className="field-grid"
-          disabled={checking || Boolean(progress)}
-        >
-          {!login && (
-            <label>
-              Nume complet
-              <input
-                autoComplete="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={120}
-              />
-            </label>
-          )}
+      </div>
+      <p className="form-intro">
+        {login
+          ? "Conectează-te pentru a publica anunțul din contul tău."
+          : "Numele și datele de contact vor apărea în prezentarea proprietății."}
+      </p>
+      <fieldset className="field-grid" disabled={checking || Boolean(progress)}>
+        {!login && (
           <label>
-            Adresă de e-mail
+            Nume complet
             <input
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              readOnly={Boolean(profile) && !login}
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
               required
-              maxLength={254}
+              maxLength={120}
             />
           </label>
-          {!login && (
-            <>
-              <label>
-                Număr de telefon
-                <input
-                  type="tel"
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  required
-                  maxLength={30}
-                />
-              </label>
-              <label>
-                Tipul contului
-                <select
-                  value={profile?.profile_role ?? role}
-                  onChange={(event) =>
-                    setRole(event.target.value as ProfileBioRole)
-                  }
-                  disabled={Boolean(profile?.profile_role)}
-                  required
-                >
-                  <option value="">Alege tipul contului</option>
-                  <option value="owner">{profileBioRoles.owner}</option>
-                  <option value="agent">{profileBioRoles.agent}</option>
-                </select>
-              </label>
-            </>
-          )}
-          {(!profile || login) && (
-            <label className="full-width">
-              Parolă
+        )}
+        <label>
+          Adresă de e-mail
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            readOnly={Boolean(profile) && !login}
+            required
+            maxLength={254}
+          />
+        </label>
+        {!login && (
+          <>
+            <label>
+              Număr de telefon
               <input
-                type="password"
-                autoComplete={login ? "current-password" : "new-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
                 required
+                maxLength={30}
               />
-              {!login && <small>Cel puțin 8 caractere.</small>}
             </label>
-          )}
-          {!login && (
-            <div className="full-width listing-intake-avatar">
-              <label htmlFor="listing-intake-avatar">
-                Fotografie de profil (opțional)
+            <label>
+              Tipul contului
+              <select
+                value={profile?.profile_role ?? role}
+                onChange={(event) =>
+                  setRole(event.target.value as ProfileBioRole)
+                }
+                disabled={Boolean(profile?.profile_role)}
+                required
+              >
+                <option value="">Alege tipul contului</option>
+                <option value="owner">{profileBioRoles.owner}</option>
+                <option value="agent">{profileBioRoles.agent}</option>
+              </select>
+            </label>
+          </>
+        )}
+        {(!profile || login) && (
+          <label className="full-width">
+            Parolă
+            <input
+              type="password"
+              autoComplete={login ? "current-password" : "new-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+            {!login && <small>Cel puțin 8 caractere.</small>}
+          </label>
+        )}
+        {!login && (
+          <div className="full-width listing-intake-avatar">
+            <label htmlFor="listing-intake-avatar">
+              Fotografie de profil (opțional)
+            </label>
+            <div>
+              <label
+                className="button secondary"
+                htmlFor="listing-intake-avatar"
+              >
+                Alege fișier
               </label>
-              <div>
-                <label
-                  className="button secondary"
-                  htmlFor="listing-intake-avatar"
-                >
-                  Alege fișier
-                </label>
-                <input
-                  id="listing-intake-avatar"
-                  className="listing-intake-file"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={preparingAvatar}
-                  onChange={(event) => {
-                    void chooseAvatar(event.target.files?.[0]);
-                    event.target.value = "";
+              <input
+                id="listing-intake-avatar"
+                className="listing-intake-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={preparingAvatar}
+                onChange={(event) => {
+                  void chooseAvatar(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <span>
+                {preparingAvatar
+                  ? "Pregătim fotografia…"
+                  : avatarName || "Niciun fișier ales"}
+              </span>
+              {avatarName && (
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={() => {
+                    avatar.current = undefined;
+                    setAvatarName("");
                   }}
-                />
-                <span>
-                  {preparingAvatar
-                    ? "Pregătim fotografia…"
-                    : avatarName || "Niciun fișier ales"}
-                </span>
-                {avatarName && (
-                  <button
-                    className="text-button"
-                    type="button"
-                    onClick={() => {
-                      avatar.current = undefined;
-                      setAvatarName("");
-                    }}
-                  >
-                    Elimină fotografia
-                  </button>
-                )}
-              </div>
+                >
+                  Elimină fotografia
+                </button>
+              )}
             </div>
-          )}
-        </fieldset>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+          </div>
         )}
-        {notice && (
-          <p className="inline-notice" role="status">
-            {notice}
-          </p>
-        )}
-        {!checking && !progress && (
-          <button
-            type="button"
-            className="text-button listing-intake-login"
-            onClick={() => {
-              if (login && signedInEmail) setEmail(signedInEmail);
-              setLogin(!login);
-              setPassword("");
-              setError("");
-              setNotice("");
-            }}
-          >
-            {login
-              ? profile
-                ? "Înapoi la datele de contact"
-                : "Creează un cont"
-              : profile
-                ? "Folosește alt cont"
-                : "Am deja un cont"}
-          </button>
-        )}
-      </section>
-      <div className="editor-step-actions">
+      </fieldset>
+      {feedback && (
+        <p className="form-error" role="alert">
+          {feedback}
+        </p>
+      )}
+      {notice && (
+        <p className="inline-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {!checking && !progress && (
         <button
           type="button"
-          className="button secondary"
-          disabled={Boolean(progress)}
-          onClick={back}
+          className="text-button listing-intake-login"
+          onClick={() => {
+            if (login && signedInEmail) setEmail(signedInEmail);
+            setLogin(!login);
+            setShowRequirement(false);
+            setPassword("");
+            setError("");
+            setNotice("");
+          }}
         >
-          <ArrowLeft size={16} /> Înapoi la proprietate
+          {login
+            ? profile
+              ? "Înapoi la datele de contact"
+              : "Creează un cont"
+            : profile
+              ? "Folosește alt cont"
+              : "Am deja un cont"}
         </button>
+      )}
+      <div className="editor-step-actions">
         <button
           type="submit"
           className="button primary"

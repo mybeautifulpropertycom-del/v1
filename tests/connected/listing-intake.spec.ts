@@ -131,23 +131,28 @@ test("the public intake keeps all listing sections in one step and retries publi
   });
 
   await page.goto("/adauga-anunt");
-  for (const section of [
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "O nouă poveste începe aici.",
+  );
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Detaliile esențiale.",
     "Facilități și dotări",
     "Adaugă fotografiile",
     "Alege prezentarea",
-  ]) {
-    await expect(
-      page.getByRole("heading", { name: section, exact: true }),
-    ).toBeVisible();
-  }
-  await expect(
-    page.getByRole("heading", { name: "Creează-ți contul" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Continuă la cont" }).click();
-  await expect(
-    page.getByText("Adaugă un titlu de minimum 5 caractere."),
-  ).toBeVisible();
+    "Creează-ți contul",
+  ]);
+  const account = page.getByRole("form", { name: "Creează-ți contul" });
+  await account.getByLabel("Nume complet").fill(name);
+  await account.getByLabel("Adresă de e-mail").fill(email);
+  await account.getByLabel("Număr de telefon").fill(phone);
+  await account.getByLabel("Tipul contului").selectOption("agent");
+  await account.getByLabel(/^Parolă/).fill(password);
+  const publish = page.getByRole("button", { name: "Publică proprietatea" });
+  await publish.click();
+  await expect(account.getByRole("alert")).toHaveText(
+    "Adaugă un titlu de minimum 5 caractere.",
+  );
+  expect(registered).toBe(0);
   await page
     .getByLabel("Titlul proprietății")
     .fill("Apartament de test cu balcon");
@@ -158,26 +163,20 @@ test("the public intake keeps all listing sections in one step and retries publi
   await page.getByLabel("Suprafață utilă").fill("58");
   await page.getByRole("button", { name: "Balcon", exact: true }).click();
   await page
-    .locator('input[type="file"]')
+    .locator('input[type="file"][multiple]')
     .setInputFiles("public/images/discovery/apartament.webp");
   await expect(page.getByText("1/40 fotografii")).toBeVisible();
   await page.getByRole("button", { name: /^The Heritage/ }).click();
-  await page.getByRole("button", { name: "Continuă la cont" }).click();
-  await page.getByRole("button", { name: "Înapoi la proprietate" }).click();
   await expect(
     page.getByRole("button", { name: /^The Heritage/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("1/40 fotografii")).toBeVisible();
   expect(registered).toBe(0);
   expect(uploads).toBe(0);
-  await page.getByRole("button", { name: "Continuă la cont" }).click();
 
-  await page.getByLabel("Nume complet").fill(name);
-  await page.getByLabel("Adresă de e-mail").fill(email);
-  await page.getByLabel("Număr de telefon").fill(phone);
-  await page.getByLabel("Tipul contului").selectOption("agent");
-  await page.getByLabel(/^Parolă/).fill(password);
-  const publish = page.getByRole("button", { name: "Publică proprietatea" });
+  await expect(account.getByRole("alert")).toHaveCount(0);
+  await expect(account.getByLabel("Nume complet")).toHaveValue(name);
+  await expect(account.getByLabel(/^Parolă/)).toHaveValue(password);
   await publish.click();
   await expect(
     page.locator(".listing-intake-account").getByRole("alert"),

@@ -31,7 +31,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   Copy,
   ExternalLink,
   Eye,
@@ -119,7 +118,8 @@ type PropertyEditorOptions = {
 
 type PropertyIntake = {
   uploadImage: (file: File) => Promise<string>;
-  account: (property: Property, back: () => void) => ReactNode;
+  locked: boolean;
+  account: (property: Property, requirement: string) => ReactNode;
 };
 
 export function PropertyEditor(options: PropertyEditorOptions) {
@@ -187,7 +187,6 @@ function PropertyEditorForm({
         }
       : initial;
   });
-  const [showAccount, setShowAccount] = useState(false);
   const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -246,7 +245,7 @@ function PropertyEditorForm({
   }, [dirty]);
 
   function update<K extends keyof Property>(key: K, value: Property[K]) {
-    if (saving.current || publishingLock.current) return;
+    if (saving.current || publishingLock.current || intake?.locked) return;
     setProperty((p) => ({ ...p, [key]: value }));
     setDirty(true);
     setPublished(false);
@@ -431,18 +430,14 @@ function PropertyEditorForm({
       onSaved: (value) => router.push(paths.preview(value.id)),
     });
   }
-  function changeAccountStep(next: boolean) {
-    if (busy || uploading) return;
-    if (next && presentationRequirement) {
-      setError(presentationRequirement);
-      return;
-    }
-    setError("");
-    setShowAccount(next);
-    window.scrollTo({ top: 0 });
-  }
   async function addFiles(files: FileList | File[] | null) {
-    if (!files?.length || uploadLock.current || publishingLock.current || busy)
+    if (
+      !files?.length ||
+      uploadLock.current ||
+      publishingLock.current ||
+      busy ||
+      intake?.locked
+    )
       return;
     if (property.images.length + files.length > MAX_PROPERTY_PHOTOS) {
       setError(
@@ -615,8 +610,8 @@ function PropertyEditorForm({
       )}
       <div className="page-heading compact editor-heading">
         <div>
-          {!intake && <span className="eyebrow">{t.eyebrow}</span>}
-          <h1>{intake ? "Adaugă un anunț" : id ? t.editTitle : t.newTitle}</h1>
+          <span className="eyebrow">{t.eyebrow}</span>
+          <h1>{id ? t.editTitle : t.newTitle}</h1>
           <p>
             {intake
               ? "Creează și publică gratuit prezentarea proprietății tale."
@@ -662,29 +657,7 @@ function PropertyEditorForm({
           </div>
         )}
       </div>
-      {intake && (
-        <div className="editor-steps">
-          {["Proprietate", "Cont"].map((label, index) => (
-            <button
-              key={label}
-              aria-disabled="true"
-              aria-current={Number(showAccount) === index ? "step" : undefined}
-              tabIndex={-1}
-              className={Number(showAccount) === index ? "active" : ""}
-            >
-              <span>{index + 1}</span>
-              {label}
-              {index === 0 && (
-                <ChevronLeft className="step-chevron" size={16} />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
       {publication.dialog}
-      {intake &&
-        showAccount &&
-        intake.account(property, () => changeAccountStep(false))}
       {error && (
         <div
           className="form-error editor-error"
@@ -720,10 +693,10 @@ function PropertyEditorForm({
           Site-ul este publicat. Salvarea aplică modificările pe site-ul public.
         </div>
       )}
-      <div className="editor-layout" hidden={showAccount}>
+      <div className="editor-layout">
         <fieldset
           className="editor-content"
-          disabled={!ready || busy || publishing || uploading}
+          disabled={!ready || busy || publishing || uploading || intake?.locked}
         >
           <div
             className={intake ? "intake-form" : "form-card editor-form"}
@@ -760,7 +733,12 @@ function PropertyEditorForm({
                   placeId={property.google_place_id}
                   disabled={busy}
                   onChange={(location, placeId, city, county) => {
-                    if (saving.current || publishingLock.current) return;
+                    if (
+                      saving.current ||
+                      publishingLock.current ||
+                      intake?.locked
+                    )
+                      return;
                     setProperty((p) => ({
                       ...p,
                       location,
@@ -1203,54 +1181,43 @@ function PropertyEditorForm({
                 ))}
               </div>
             </section>
-            <div className="editor-step-actions">
-              {intake ? (
+            {intake ? (
+              intake.account(property, presentationRequirement)
+            ) : (
+              <div className="editor-step-actions">
+                {presentationRequirement && (
+                  <small id={requirementId} className="editor-step-requirement">
+                    {presentationRequirement}
+                  </small>
+                )}
                 <button
                   type="button"
                   className="button primary"
-                  onClick={() => changeAccountStep(true)}
+                  data-guide-publish={
+                    canPublishPresentation && !isPublished ? true : undefined
+                  }
+                  data-guide-preview={
+                    !canPublishPresentation ? true : undefined
+                  }
+                  disabled={actionDisabled}
+                  aria-describedby={requirementId}
+                  onClick={() =>
+                    void (canPublishPresentation
+                      ? startPublication()
+                      : openPreview())
+                  }
                 >
-                  Continuă la cont <ArrowRight size={17} />
+                  <Globe2 size={16} />
+                  {preparing
+                    ? preparingPresentation
+                    : publishing
+                      ? "Publicăm prezentarea…"
+                      : canPublishPresentation
+                        ? "Publică prezentarea"
+                        : "Previzualizează proprietatea"}
                 </button>
-              ) : (
-                <>
-                  {presentationRequirement && (
-                    <small
-                      id={requirementId}
-                      className="editor-step-requirement"
-                    >
-                      {presentationRequirement}
-                    </small>
-                  )}
-                  <button
-                    type="button"
-                    className="button primary"
-                    data-guide-publish={
-                      canPublishPresentation && !isPublished ? true : undefined
-                    }
-                    data-guide-preview={
-                      !canPublishPresentation ? true : undefined
-                    }
-                    disabled={actionDisabled}
-                    aria-describedby={requirementId}
-                    onClick={() =>
-                      void (canPublishPresentation
-                        ? startPublication()
-                        : openPreview())
-                    }
-                  >
-                    <Globe2 size={16} />
-                    {preparing
-                      ? preparingPresentation
-                      : publishing
-                        ? "Publicăm prezentarea…"
-                        : canPublishPresentation
-                          ? "Publică prezentarea"
-                          : "Previzualizează proprietatea"}
-                  </button>
-                </>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </fieldset>
         <aside className="editor-aside">

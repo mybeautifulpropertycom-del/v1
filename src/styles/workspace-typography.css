@@ -3,10 +3,12 @@
   --workspace-font: "Nunito Sans Variable", Arial, sans-serif;
 }
 
-:is(.app-shell, .login-layout) :is(h1, h2, h3, h4, p) {
+:is(.app-shell, .login-layout) :is(h1, h2, h3, h4, p),
+.listing-intake .editor-heading h1 {
   font-family: var(--workspace-font);
 }
-:is(.app-shell, .login-layout) :is(h1, h2, h3, h4) {
+:is(.app-shell, .login-layout) :is(h1, h2, h3, h4),
+.listing-intake .editor-heading h1 {
   font-weight: 600;
 }
 .auth-card .auth-signup-title {
