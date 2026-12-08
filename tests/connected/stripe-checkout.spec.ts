@@ -371,16 +371,20 @@ test("an unavailable payment configuration leaves the saved draft and shows an e
 test("publishing from the photo and template page keeps checkout in the editor", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const setup = await fixture(page);
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
+  const mediaStep = page.getByRole("region", {
+    name: "Fotografii și prezentare",
+  });
   await expect(
-    page.getByRole("heading", { name: "Adaugă fotografiile" }),
+    mediaStep.getByRole("heading", { name: "Adaugă fotografiile", level: 3 }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Alege prezentarea" }),
+    mediaStep.getByRole("heading", { name: "Alege prezentarea", level: 3 }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await mediaStep.getByRole("button", { name: "Publică prezentarea" }).click();
   await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
   await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
   expect(setup.posts).toBe(0);

@@ -152,9 +152,7 @@ function PropertyEditorForm({
   const existing =
     agencySaved ??
     workspace?.properties.find((p) => p.id === (id ?? createdId));
-  const [inlinePublication] = useState(
-    !intake && !agencyProperty && existing?.status !== "published",
-  );
+  const [startedAsDraft] = useState(existing?.status !== "published");
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
       ...createProperty(profile?.id ?? ""),
@@ -216,9 +214,15 @@ function PropertyEditorForm({
   const guideIssues = propertyGuideIssues(property, existing);
   const stepRequirement = propertyStepRequirement(property, step, existing);
   const mediaStep = step === (intake ? 0 : 1);
-  const publicationStep = inlinePublication && mediaStep;
-  const publicationEnabled = inlinePublication || checkoutReturn;
+  const isPublished = property.status === "published";
+  const canPublishPresentation = !intake && (!agencyProperty || isPublished);
+  const publicationStep = mediaStep && canPublishPresentation;
+  const publicationEnabled =
+    !intake &&
+    !agencyProperty &&
+    (startedAsDraft || !isPublished || checkoutReturn);
   const steps = intake ? ["Proprietate", "Cont"] : t.steps;
+  const MediaHeading = intake ? "h2" : "h3";
   useEffect(() => {
     if (intake) {
       setReady(true);
@@ -361,13 +365,13 @@ function PropertyEditorForm({
     },
   });
   async function startPublication(fallback = false) {
-    if (stepRequirement || property.status === "published") return;
+    if (stepRequirement || !canPublishPresentation) return;
     const value = await persist({
       redirect: false,
       fallback,
       forPublication: true,
     });
-    if (value) void publication.publish(undefined, value);
+    if (value?.status === "draft") void publication.publish(undefined, value);
   }
   function openPreview() {
     return persist({
@@ -553,6 +557,72 @@ function PropertyEditorForm({
       ...property.amenities,
     ]),
   ];
+  const stepActions = (
+    <div className="editor-step-actions">
+      {step > 0 ? (
+        <button className="button secondary" onClick={() => setStep(step - 1)}>
+          <ArrowLeft size={16} />
+          Înapoi
+        </button>
+      ) : (
+        <span />
+      )}
+      {intake ? (
+        <button
+          type="button"
+          className="button primary"
+          onClick={() => goToStep(1)}
+        >
+          Continuă la cont <ArrowRight size={17} />
+        </button>
+      ) : publicationStep ? (
+        <button
+          type="button"
+          className="button primary"
+          data-guide-publish={isPublished ? undefined : true}
+          disabled={busy || uploading || Boolean(stepRequirement)}
+          aria-describedby={
+            stepRequirement ? "editor-step-requirement" : undefined
+          }
+          onClick={() => void startPublication()}
+        >
+          <Globe2 size={16} />
+          {preparing ? preparingPresentation : "Publică prezentarea"}
+        </button>
+      ) : step === 0 ? (
+        <button
+          className="button dark"
+          data-guide-editor-next
+          disabled={busy || uploading || Boolean(stepRequirement)}
+          aria-describedby={
+            stepRequirement ? "editor-step-requirement" : undefined
+          }
+          onClick={() => goToStep(1)}
+        >
+          {t.photography}
+          <ArrowRight size={17} />
+        </button>
+      ) : (
+        <button
+          className="button primary"
+          data-guide-preview
+          disabled={busy || uploading || Boolean(stepRequirement)}
+          aria-describedby={
+            stepRequirement ? "editor-step-requirement" : undefined
+          }
+          onClick={() => void openPreview()}
+        >
+          <Globe2 size={16} />
+          {preparing ? preparingPresentation : "Previzualizează proprietatea"}
+        </button>
+      )}
+      {!intake && stepRequirement && (
+        <small id="editor-step-requirement" className="editor-step-requirement">
+          {stepRequirement}
+        </small>
+      )}
+    </div>
+  );
   return (
     <>
       {!intake && (
@@ -579,7 +649,11 @@ function PropertyEditorForm({
         </div>
         {!intake && (
           <div className="editor-header-actions">
-            {publicationStep && !stepRequirement && !busy && !uploading ? (
+            {publicationStep &&
+            !isPublished &&
+            !stepRequirement &&
+            !busy &&
+            !uploading ? (
               <button
                 type="button"
                 className="button secondary"
@@ -620,7 +694,9 @@ function PropertyEditorForm({
         className="editor-steps"
         data-guide-editor
         data-guide-editor-step={step}
-        data-guide-inline-publication={publicationStep || undefined}
+        data-guide-inline-publication={
+          (publicationStep && !isPublished) || undefined
+        }
         data-guide-property-id={intake ? undefined : property.id}
         data-guide-requirement={stepRequirement}
         data-guide-photo-count={property.images.length}
@@ -1023,236 +1099,159 @@ function PropertyEditorForm({
             </>
           )}
           {mediaStep && (
-            <section className="form-card">
-              <div className="form-section-title">
-                <span>03</span>
-                <h2 data-guide-photos>{t.photography}</h2>
-              </div>
-              <p className="form-intro">
-                Fotografiile bune fac prima impresie. Prima fotografie devine
-                coperta.
-              </p>
-              {uploading ? (
-                <div
-                  className="upload-area uploading"
-                  data-guide-photo-input
-                  aria-busy="true"
-                >
-                  <div
-                    className="photo-upload-progress"
-                    role="progressbar"
-                    aria-label="Se încarcă fotografiile"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={uploadProgress.percent}
-                  >
-                    <svg viewBox="0 0 88 88" aria-hidden="true">
-                      <circle
-                        className="photo-upload-track"
-                        cx="44"
-                        cy="44"
-                        r="38"
-                      />
-                      <circle
-                        className="photo-upload-value"
-                        cx="44"
-                        cy="44"
-                        r="38"
-                        pathLength="100"
-                        strokeDasharray="100"
-                        strokeDashoffset={100 - uploadProgress.percent}
-                      />
-                    </svg>
-                    <strong>{uploadProgress.percent}%</strong>
-                  </div>
-                  <strong>
-                    {intake
-                      ? "Se pregătesc fotografiile…"
-                      : "Se pregătesc și se încarcă fotografiile…"}
-                  </strong>
-                  <p role="status">
-                    {uploadProgress.completed} din {uploadProgress.total}{" "}
-                    fotografii {intake ? "pregătite" : "încărcate"}
-                  </p>
-                  <small>
-                    Optimizăm în format WebP. Păstrează pagina deschisă.
-                  </small>
+            <section
+              className={intake ? "intake-media" : "form-card editor-media"}
+              aria-labelledby={intake ? undefined : "editor-media-title"}
+            >
+              {!intake && (
+                <div className="form-section-title">
+                  <h2 id="editor-media-title">{t.steps[1]}</h2>
                 </div>
-              ) : (
-                <button
-                  className="upload-area"
-                  data-guide-photo-input
-                  disabled={uploading || busy}
-                  onClick={() => fileInput.current?.click()}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    void addFiles(e.dataTransfer.files);
-                  }}
-                >
-                  <span>
-                    <Upload size={26} />
-                  </span>
-                  <strong>Trage fotografiile aici</strong>
-                  <p>sau apasă pentru a alege fișierele</p>
-                  <small>
-                    JPG / JPEG, PNG, WebP · Maximum 10 MB fiecare ·{" "}
-                    {property.images.length}/{MAX_PROPERTY_PHOTOS} fotografii
-                  </small>
-                </button>
               )}
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                hidden
-                onChange={(e) => void addFiles(e.target.files)}
-              />
-              <PropertyPhotoGrid
-                images={property.images}
-                onMove={movePhoto}
-                onRemove={(index) =>
-                  update(
-                    "images",
-                    property.images.filter((_, i) => i !== index),
-                  )
-                }
-              />
-              {property.images.length === 0 && (
-                <p className="photo-tip">
-                  <Sparkles size={16} />
-                  Începe cu o fotografie panoramică, bine luminată.
+              <section className={intake ? "form-card" : "editor-media-group"}>
+                <div className="form-section-title">
+                  {intake && <span>03</span>}
+                  <MediaHeading data-guide-photos>{t.photography}</MediaHeading>
+                </div>
+                <p className="form-intro">
+                  Fotografiile bune fac prima impresie. Prima fotografie devine
+                  coperta.
                 </p>
-              )}
-            </section>
-          )}
-          {mediaStep && (
-            <section className="form-card">
-              <div className="form-section-title">
-                <span>04</span>
-                <h2 data-guide-design>{t.design}</h2>
-              </div>
-              <p className="form-intro">
-                Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
-                spune povestea ta.
-              </p>
-              <div className="template-choices" data-guide-design-input>
-                {templates.map((template) => (
-                  <button
-                    key={template.id}
-                    className={`template-choice ${property.template === template.id ? "selected" : ""}`}
-                    data-guide-template-choice
-                    aria-pressed={property.template === template.id}
-                    onClick={() => update("template", template.id)}
+                {uploading ? (
+                  <div
+                    className="upload-area uploading"
+                    data-guide-photo-input
+                    aria-busy="true"
                   >
-                    <TemplateMiniature
-                      template={template.id}
-                      image={property.images[0]}
-                    />
-                    <div>
-                      <span>
-                        <strong>{template.name}</strong>
-                        <small>{template.tag}</small>
-                      </span>
-                      <span className="radio-circle">
-                        {property.template === template.id && (
-                          <Check size={14} />
-                        )}
-                      </span>
+                    <div
+                      className="photo-upload-progress"
+                      role="progressbar"
+                      aria-label="Se încarcă fotografiile"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={uploadProgress.percent}
+                    >
+                      <svg viewBox="0 0 88 88" aria-hidden="true">
+                        <circle
+                          className="photo-upload-track"
+                          cx="44"
+                          cy="44"
+                          r="38"
+                        />
+                        <circle
+                          className="photo-upload-value"
+                          cx="44"
+                          cy="44"
+                          r="38"
+                          pathLength="100"
+                          strokeDasharray="100"
+                          strokeDashoffset={100 - uploadProgress.percent}
+                        />
+                      </svg>
+                      <strong>{uploadProgress.percent}%</strong>
                     </div>
+                    <strong>
+                      {intake
+                        ? "Se pregătesc fotografiile…"
+                        : "Se pregătesc și se încarcă fotografiile…"}
+                    </strong>
+                    <p role="status">
+                      {uploadProgress.completed} din {uploadProgress.total}{" "}
+                      fotografii {intake ? "pregătite" : "încărcate"}
+                    </p>
+                    <small>
+                      Optimizăm în format WebP. Păstrează pagina deschisă.
+                    </small>
+                  </div>
+                ) : (
+                  <button
+                    className="upload-area"
+                    data-guide-photo-input
+                    disabled={uploading || busy}
+                    onClick={() => fileInput.current?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      void addFiles(e.dataTransfer.files);
+                    }}
+                  >
+                    <span>
+                      <Upload size={26} />
+                    </span>
+                    <strong>Trage fotografiile aici</strong>
+                    <p>sau apasă pentru a alege fișierele</p>
+                    <small>
+                      JPG / JPEG, PNG, WebP · Maximum 10 MB fiecare ·{" "}
+                      {property.images.length}/{MAX_PROPERTY_PHOTOS} fotografii
+                    </small>
                   </button>
-                ))}
-              </div>
+                )}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  hidden
+                  onChange={(e) => void addFiles(e.target.files)}
+                />
+                <PropertyPhotoGrid
+                  images={property.images}
+                  onMove={movePhoto}
+                  onRemove={(index) =>
+                    update(
+                      "images",
+                      property.images.filter((_, i) => i !== index),
+                    )
+                  }
+                />
+                {property.images.length === 0 && (
+                  <p className="photo-tip">
+                    <Sparkles size={16} />
+                    Începe cu o fotografie panoramică, bine luminată.
+                  </p>
+                )}
+              </section>
+              <section className={intake ? "form-card" : "editor-media-group"}>
+                <div className="form-section-title">
+                  {intake && <span>04</span>}
+                  <MediaHeading data-guide-design>{t.design}</MediaHeading>
+                </div>
+                <p className="form-intro">
+                  Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel
+                  care spune povestea ta.
+                </p>
+                <div className="template-choices" data-guide-design-input>
+                  {templates.map((template) => (
+                    <button
+                      key={template.id}
+                      className={`template-choice ${property.template === template.id ? "selected" : ""}`}
+                      data-guide-template-choice
+                      aria-pressed={property.template === template.id}
+                      onClick={() => update("template", template.id)}
+                    >
+                      <TemplateMiniature
+                        template={template.id}
+                        image={property.images[0]}
+                      />
+                      <div>
+                        <span>
+                          <strong>{template.name}</strong>
+                          <small>{template.tag}</small>
+                        </span>
+                        <span className="radio-circle">
+                          {property.template === template.id && (
+                            <Check size={14} />
+                          )}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              {!intake && stepActions}
             </section>
           )}
-          <div className="editor-step-actions">
-            {step > 0 ? (
-              <button
-                className="button secondary"
-                onClick={() => setStep(step - 1)}
-              >
-                <ArrowLeft size={16} />
-                Înapoi
-              </button>
-            ) : (
-              <span />
-            )}
-            {intake ? (
-              <button
-                type="button"
-                className="button primary"
-                onClick={() => goToStep(1)}
-              >
-                Continuă la cont <ArrowRight size={17} />
-              </button>
-            ) : publicationStep ? (
-              property.status === "published" ? (
-                <Link
-                  className="button primary"
-                  href={
-                    demo ? paths.preview(property.id) : publicPath(property)
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink size={16} /> Vezi site-ul publicat
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className="button primary"
-                  data-guide-publish
-                  disabled={busy || uploading || Boolean(stepRequirement)}
-                  aria-describedby={
-                    stepRequirement ? "editor-step-requirement" : undefined
-                  }
-                  onClick={() => void startPublication()}
-                >
-                  <Globe2 size={16} />
-                  {preparing ? preparingPresentation : "Publică prezentarea"}
-                </button>
-              )
-            ) : step === 0 ? (
-              <button
-                className="button dark"
-                data-guide-editor-next
-                disabled={busy || uploading || Boolean(stepRequirement)}
-                aria-describedby={
-                  stepRequirement ? "editor-step-requirement" : undefined
-                }
-                onClick={() => goToStep(1)}
-              >
-                {t.photography}
-                <ArrowRight size={17} />
-              </button>
-            ) : (
-              <button
-                className="button primary"
-                data-guide-preview
-                disabled={busy || uploading || Boolean(stepRequirement)}
-                aria-describedby={
-                  stepRequirement ? "editor-step-requirement" : undefined
-                }
-                onClick={() => void openPreview()}
-              >
-                <Globe2 size={16} />
-                {preparing
-                  ? preparingPresentation
-                  : agencyProperty
-                    ? "Previzualizează proprietatea"
-                    : "Deschide editorul site-ului"}
-              </button>
-            )}
-            {!intake && stepRequirement && (
-              <small
-                id="editor-step-requirement"
-                className="editor-step-requirement"
-              >
-                {stepRequirement}
-              </small>
-            )}
-          </div>
+          {(intake || !mediaStep) && stepActions}
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">

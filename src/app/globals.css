@@ -1777,8 +1777,23 @@ label small,
 .editor-content {
   min-width: 0;
 }
-.editor-content > .form-card + .form-card {
+.editor-content > .form-card + .form-card,
+.editor-content > .form-card + .intake-media,
+.intake-media > .form-card + .form-card {
   margin-top: 23px;
+}
+.editor-media-group > .form-section-title {
+  margin-bottom: 10px;
+}
+.editor-media-group > .form-section-title > h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.editor-media-group + .editor-media-group {
+  margin-top: 28px;
+}
+.editor-media > .editor-step-actions {
+  flex-wrap: wrap;
 }
 .form-section-title {
   display: flex;

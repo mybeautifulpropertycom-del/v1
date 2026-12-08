@@ -67,17 +67,7 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
     "A new chapter in Austin",
   );
   const propertyId = editorUrl.split("/").pop();
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "Adaugă fotografiile" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Alege prezentarea" }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Deschide editorul site-ului" })
-    .click();
-  await expect(page).toHaveURL(`/previzualizare/${propertyId}`);
+  await page.goto(`/previzualizare/${propertyId}`);
   await expect(page.locator(".website-panorama")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A new chapter in Austin", level: 1 }),
@@ -88,10 +78,26 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   );
   await page.goto(editorUrl);
   await page.getByLabel("Titlul proprietății").fill("An even better chapter");
-  await page.getByRole("button", { name: "Salvează modificările" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Modificările au fost salvate",
-  );
+  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
+  const publishedStep = page.getByRole("region", {
+    name: "Fotografii și prezentare",
+  });
+  await expect(
+    publishedStep.getByRole("heading", { name: "Adaugă fotografiile" }),
+  ).toBeVisible();
+  await publishedStep.getByRole("button", { name: /^The Heritage/ }).click();
+  await publishedStep
+    .getByRole("button", { name: "Publică prezentarea" })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Modificările au fost salvate" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto(`/previzualizare/${propertyId}`);
+  await expect(page.locator(".website-minimal")).toBeVisible();
+  await page.goto(editorUrl);
   await page.getByRole("button", { name: "Șterge site-ul publicat" }).click();
   await expect(page.locator(".published-card")).toHaveCount(0);
   await page.reload();
