@@ -1240,8 +1240,7 @@
     --estate-hero-cream: #f3efd8;
     min-height: clamp(500px, 49.05vw, 900px);
     overflow: clip;
-    border: 2px solid #f7f7ef;
-    border-radius: clamp(13px, 1.24vw, 22px);
+    border-radius: 0 0 clamp(13px, 1.24vw, 22px) clamp(13px, 1.24vw, 22px);
     background: #0c3021;
   }
   .estate-hero-background > img {

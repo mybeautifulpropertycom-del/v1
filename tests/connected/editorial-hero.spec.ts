@@ -138,7 +138,28 @@ for (const source of ["saved", "sample", "published"] as const) {
             );
           expect(priceSize).toBeLessThanOrEqual(27);
         }
-        await expect(hero).toHaveCSS("border-top-width", "2px");
+        await expect(hero).toHaveCSS("border-top-left-radius", "0px");
+        await expect(hero).toHaveCSS("border-top-right-radius", "0px");
+        await expect(hero).toHaveCSS("border-top-width", "0px");
+        expect(
+          await cover.evaluate((element) => {
+            const { left, right, top } = element.getBoundingClientRect();
+            const heroTop = element
+              .closest(".estate-hero")
+              ?.getBoundingClientRect().top;
+            return (
+              left === 0 &&
+              right === document.documentElement.clientWidth &&
+              top === heroTop
+            );
+          }),
+        ).toBe(true);
+        if (source === "published")
+          expect(
+            await hero.evaluate(
+              (element) => element.getBoundingClientRect().top + window.scrollY,
+            ),
+          ).toBe(0);
         await expect(cover).toHaveCSS("object-position", "50% 0%");
         await expect(header).toHaveCSS("background-image", /linear-gradient/);
         await expect(hero.locator(".estate-hero-bottom")).toHaveCSS(
