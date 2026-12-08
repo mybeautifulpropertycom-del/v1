@@ -13,6 +13,12 @@ type ConversionTag = (
   parameters: ConversionParameters,
 ) => void;
 
+const propertyContactClick = {
+  send_to: `${GOOGLE_ADS_ID}/_KiQCJGg08cdEJfBlq9F`,
+  value: 1,
+  currency: "RON",
+};
+
 const propertyContactConversions = {
   inquiry: {
     send_to:
@@ -22,8 +28,18 @@ const propertyContactConversions = {
     currency: "RON",
   },
   viewing: { send_to: process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_VIEWING },
-  phone: { send_to: process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_PHONE },
-  whatsapp: { send_to: process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_WHATSAPP },
+  phone: {
+    ...propertyContactClick,
+    send_to:
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_PHONE?.trim() ||
+      propertyContactClick.send_to,
+  },
+  whatsapp: {
+    ...propertyContactClick,
+    send_to:
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_WHATSAPP?.trim() ||
+      propertyContactClick.send_to,
+  },
 };
 
 export type PropertyContactAction = keyof typeof propertyContactConversions;

@@ -92,7 +92,7 @@ test("rejected form submissions do not count as Google Ads conversions", async (
   expect(conversions).toEqual([]);
 });
 
-test("property link conversions distinguish phone and WhatsApp on desktop and mobile", async ({
+test("phone and WhatsApp clicks report the contact conversion on desktop and mobile", async ({
   page,
 }) => {
   const conversions = await observeConversions(page);
@@ -102,11 +102,25 @@ test("property link conversions distinguish phone and WhatsApp on desktop and mo
   expect(conversions).toEqual([]);
 
   await page.goto("/owner-contact-test-minimal");
-  const phone = process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_PHONE;
-  const whatsapp = process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_WHATSAPP;
+  const contactClick = {
+    send_to: "AW-18620981399/_KiQCJGg08cdEJfBlq9F",
+    value: 1,
+    currency: "RON",
+  };
+  const phone = {
+    ...contactClick,
+    send_to:
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_PHONE || contactClick.send_to,
+  };
+  const whatsapp = {
+    ...contactClick,
+    send_to:
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_WHATSAPP ||
+      contactClick.send_to,
+  };
   await page.locator('#contact a[href^="tel:"]').click();
   await page.locator('#contact a[href^="https://wa.me/"]').click();
-  await expect.poll(() => conversions).toEqual(destinations(phone, whatsapp));
+  await expect.poll(() => conversions).toEqual([phone, whatsapp]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page
@@ -125,7 +139,7 @@ test("property link conversions distinguish phone and WhatsApp on desktop and mo
     .click();
   await expect
     .poll(() => conversions)
-    .toEqual(destinations(phone, whatsapp, phone, whatsapp));
+    .toEqual([phone, whatsapp, phone, whatsapp]);
 });
 
 test("the previous email migration still allows confirmation during deployment", async ({
