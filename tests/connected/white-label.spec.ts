@@ -84,29 +84,51 @@ test("an agency manager can invite agents, view their listings and save a logo",
   await page.route("**/rpc/white_label_team", (route) =>
     route.fulfill({ json: team }),
   );
-  await page.route("**/rpc/white_label_manage", (route) => {
+  await page.route("**/api/agency/invitations", (route) => {
     const body = route.request().postDataJSON();
-    if (body.p_action === "invite") {
-      expect(body.p_email).toBe(invitedEmail);
+    expect(body.requestId).toBeTruthy();
+    if (body.email) {
+      expect(body.email).toBe(invitedEmail);
       team.invitations.push({
         id: agencyId,
         email: invitedEmail,
         expires_at: expires,
       });
-    } else {
-      expect(body.p_action).toBe("brand");
-      expect(body.p_logo_path).toMatch(
-        new RegExp("^" + owner + "/[a-f0-9-]+[.]webp$"),
-      );
-      agency.logo_path = body.p_logo_path;
+      return route.fulfill({
+        json: {
+          saved: true,
+          emailed: false,
+          error: "Invitația este salvată. Poți copia invitația.",
+        },
+      });
     }
+    expect(body.invitationId).toBe(agencyId);
+    return route.fulfill({ json: { saved: true, emailed: true } });
+  });
+  await page.route("**/rpc/white_label_manage", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.p_action).toBe("brand");
+    expect(body.p_logo_path).toMatch(
+      new RegExp("^" + owner + "/[a-f0-9-]+[.]webp$"),
+    );
+    agency.logo_path = body.p_logo_path;
     return route.fulfill({ status: 204 });
   });
   await page.goto("/panou");
   await page.getByRole("link", { name: "Agenția mea" }).click();
   await page.getByLabel("E-mailul agentului").fill(invitedEmail);
-  await page.getByRole("button", { name: "Creează invitația" }).click();
+  await page.getByRole("button", { name: "Trimite invitația" }).click();
   await expect(page.getByText(invitedEmail)).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Invitația este salvată" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copiază invitația" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Trimite pe e-mail" }).click();
+  await expect(
+    page.getByText("Invitația a fost trimisă prin e-mail."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Proprietățile echipei" }).click();
   await expect(
     page.getByRole("link", { name: "Vezi prezentarea" }),

@@ -18,6 +18,7 @@ test("signup opens the workspace and enables publication before email confirmati
   let draft: Property | undefined;
   let confirmations = 0;
   let registrations = 0;
+  let confirmationResends = 0;
   const profile = {
     ...demo.profile,
     id: accountId,
@@ -82,7 +83,13 @@ test("signup opens the workspace and enables publication before email confirmati
       }
       if (url.pathname === "/auth/v1/user") {
         if (request.method() === "PUT") {
-          expect(request.postDataJSON()).toMatchObject({ email, password });
+          if (pending) {
+            expect(request.postDataJSON()).toMatchObject({ email });
+            expect(request.postDataJSON().password).toBeUndefined();
+            confirmationResends++;
+          } else {
+            expect(request.postDataJSON()).toMatchObject({ email, password });
+          }
           expect(url.searchParams.get("redirect_to")).toMatch(
             /\/confirma-email$/,
           );
@@ -166,6 +173,16 @@ test("signup opens the workspace and enables publication before email confirmati
       sessionStorage.getItem("test-google-ads-conversions"),
     ),
   ).toBe(conversions);
+
+  await page.goto("/panou/agentie");
+  await page
+    .getByRole("link", { name: "Cere un link nou de confirmare" })
+    .click();
+  await page.getByRole("button", { name: "Trimite un link nou" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Am solicitat un link nou",
+  );
+  expect(confirmationResends).toBe(1);
 
   await page.goto("/panou/proprietati/noua");
   await page.getByLabel("Titlul proprietății").fill("Ciornă din prima sesiune");

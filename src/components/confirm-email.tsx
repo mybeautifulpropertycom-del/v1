@@ -113,12 +113,18 @@ export function ConfirmEmail() {
       if (error) throw error;
       setSent(
         pendingEmail
-          ? "Ți-am trimis un link nou."
+          ? "Am solicitat un link nou. Verifică e-mailul și folderul Spam."
           : "Dacă există o înregistrare în așteptare pentru această adresă, vei primi un link nou.",
       );
-    } catch {
+    } catch (error) {
+      const status =
+        error && typeof error === "object" && "status" in error
+          ? error.status
+          : null;
       setMessage(
-        "Nu am putut solicita alt link. Așteaptă puțin și încearcă din nou.",
+        status === 429
+          ? "Au fost solicitate prea multe linkuri. Așteaptă puțin și încearcă din nou."
+          : "Linkul nu a putut fi solicitat. Încearcă din nou în câteva momente.",
       );
     } finally {
       submitting.current = false;

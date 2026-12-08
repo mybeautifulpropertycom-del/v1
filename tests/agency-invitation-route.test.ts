@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const manager = "11111111-1111-4111-8111-111111111111";
+const agencyId = "22222222-2222-4222-8222-222222222222";
+const invitationId = "33333333-3333-4333-8333-333333333333";
+const requestId = "44444444-4444-4444-8444-444444444444";
+const email = "agent@example.com";
+const origin = "https://urmatoarea-proprietate.ro";
+
+test("agency email delivery only uses active invitations from the verified manager's team", async (t) => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://agency-test.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key";
+  process.env.NEXT_PUBLIC_SITE_URL = origin;
+  process.env.RESEND_API_KEY = "test-resend-key";
+  const { POST } = await import("../src/app/api/agency/invitations/route");
+
+  let role = "agent";
+  let saved = false;
+  let expire = false;
+  let providerStatus = 200;
+  let messages = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string | Request | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const auth = new Headers(init?.headers).get("authorization");
+      if (url.hostname === "api.resend.com") {
+        assert.equal(auth, "Bearer test-resend-key");
+        assert.equal(
+          new Headers(init?.headers).get("idempotency-key"),
+          `agency-invite-${invitationId}-${requestId}`,
+        );
+        const body = JSON.parse(String(init?.body));
+        assert.deepEqual(body.to, [email]);
+        assert.match(body.html, /Agenția &lt;Verde&gt;/);
+        assert.ok(
+          body.text.includes(`${origin}/autentificare?actiune=agentie`),
+        );
+        messages++;
+        return Response.json(
+          { id: "test-message" },
+          { status: providerStatus },
+        );
+      }
+
+      assert.equal(url.hostname, "agency-test.supabase.co");
+      assert.equal(auth, "Bearer manager-token");
+      if (url.pathname === "/auth/v1/user")
+        return Response.json({ id: manager });
+      if (url.pathname.endsWith("/white_label_access"))
+        return Response.json({
+          agency: { id: agencyId, name: "Agenția <Verde>", role },
+        });
+      if (url.pathname.endsWith("/white_label_manage")) {
+        assert.deepEqual(JSON.parse(String(init?.body)), {
+          p_action: "invite",
+          p_email: email,
+        });
+        saved = true;
+        return new Response(null, { status: 204 });
+      }
+      assert.ok(url.pathname.endsWith("/white_label_team"));
+      return Response.json({
+        invitations: saved
+          ? [
+              {
+                id: invitationId,
+                email,
+                expires_at: expire ? "2025-01-01" : "2030-01-01",
+              },
+            ]
+          : [],
+      });
+    },
+  );
+
+  function send(body: object, token = "manager-token") {
+    return POST(
+      new Request(`${origin}/api/agency/invitations`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: JSON.stringify({ requestId, ...body }),
+      }),
+    );
+  }
+  assert.equal((await send({ email }, "")).status, 401);
+  assert.equal((await send({ email })).status, 403);
+  assert.equal(saved, false);
+  assert.equal(messages, 0);
+
+  role = "manager";
+  const created = await send({ email: "Agent@Example.com " });
+  assert.equal(created.status, 200);
+  assert.deepEqual(await created.json(), { saved: true, emailed: true });
+
+  assert.equal((await send({ invitationId: agencyId })).status, 404);
+  expire = true;
+  assert.equal((await send({ invitationId })).status, 404);
+  assert.equal(messages, 1);
+  expire = false;
+  providerStatus = 503;
+  const failure = await send({ invitationId });
+  assert.match((await failure.json()).error, /Invitația este salvată/);
+  assert.equal(messages, 2);
+
+  delete process.env.RESEND_API_KEY;
+  const unavailable = await send({ invitationId });
+  assert.deepEqual(await unavailable.json(), {
+    saved: true,
+    emailed: false,
+    error:
+      "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți copia invitația din listă.",
+  });
+  assert.equal(messages, 2);
+});

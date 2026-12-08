@@ -29,6 +29,28 @@ export type AgencyGrant = { id: string; name: string; active: boolean };
 export const agencyPath = "/panou/agentie";
 export const agencyInvitationPath = "/autentificare?actiune=agentie";
 
+export async function sendAgencyInvitation(
+  input: { email: string } | { invitationId: string },
+) {
+  const supabase = getSupabase();
+  const session = (await supabase?.auth.getSession())?.data.session;
+  if (!session)
+    throw new Error("Autentifică-te din nou pentru a trimite invitația.");
+  const response = await fetch("/api/agency/invitations", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ ...input, requestId: crypto.randomUUID() }),
+    signal: AbortSignal.timeout(60000),
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(result.error || "Invitația nu a putut fi procesată.");
+  return result as { saved: true; emailed: boolean; error?: string };
+}
+
 export function agencyLogoUrl(logoPath: string | null) {
   const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (

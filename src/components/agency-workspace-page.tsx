@@ -11,10 +11,12 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   agencyInvitationPath,
+  sendAgencyInvitation,
   whiteLabelRequest,
   type Agency,
   type AgencyTeam,
 } from "@/lib/white-label";
+import { confirmationPath } from "@/lib/account-confirmation";
 import { AgencyWordmark } from "./agency-wordmark";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { useWorkspace } from "./workspace-provider";
@@ -156,14 +158,21 @@ export function AgencyWorkspacePage() {
               ? "Deschide e-mailul de confirmare trimis la înregistrare. Invitația va deveni disponibilă după confirmare."
               : "Dacă ai primit o invitație, verifică dacă te-ai conectat cu aceeași adresă pe care a înregistrat-o agenția."}
           </p>
-          <button
-            type="button"
-            className="button secondary"
-            disabled={loading}
-            onClick={refresh}
-          >
-            Verifică invitațiile
-          </button>
+          <div className="agency-quick-links">
+            {pendingRegistration && (
+              <Link className="button primary" href={confirmationPath}>
+                Cere un link nou de confirmare
+              </Link>
+            )}
+            <button
+              type="button"
+              className="button secondary"
+              disabled={loading}
+              onClick={refresh}
+            >
+              Verifică invitațiile
+            </button>
+          </div>
         </div>
       )}
     </section>
@@ -249,16 +258,39 @@ function AgencyManagement({ agency }: { agency: Agency }) {
     }
   }
 
+  async function deliverInvitation(
+    input: { email: string } | { invitationId: string },
+  ) {
+    if (submitting.current) return false;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await sendAgencyInvitation(input);
+      setRevision((value) => value + 1);
+      if (result.emailed) notify("Invitația a fost trimisă prin e-mail.");
+      else
+        setError(
+          result.error ||
+            "Invitația este salvată. Poți copia linkul din listă.",
+        );
+      return result.saved;
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Invitația nu a putut fi procesată.",
+      );
+      return false;
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      await manage(
-        "invite",
-        { p_email: email },
-        "Invitația a fost înregistrată.",
-      )
-    )
-      setEmail("");
+    if (await deliverInvitation({ email })) setEmail("");
   }
 
   async function copyInvitation(address: string) {
@@ -338,8 +370,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
             <div>
               <h2>Invită un agent</h2>
               <p>
-                Înregistrează adresa de autentificare a agentului. Apoi copiază
-                și trimite invitația.
+                Trimite invitația la adresa cu care agentul se va autentifica.
               </p>
             </div>
             <label>
@@ -353,7 +384,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
               />
             </label>
             <button type="submit" className="button primary" disabled={busy}>
-              Creează invitația
+              Trimite invitația
             </button>
           </form>
           {team && (
@@ -413,23 +444,28 @@ function AgencyManagement({ agency }: { agency: Agency }) {
                                 className="text-button"
                                 disabled={busy}
                                 onClick={() =>
-                                  expired
-                                    ? void manage(
-                                        "invite",
-                                        { p_email: invitation.email },
-                                        "Invitația a fost reînnoită.",
-                                      )
-                                    : void copyInvitation(invitation.email)
+                                  void deliverInvitation(
+                                    expired
+                                      ? { email: invitation.email }
+                                      : { invitationId: invitation.id },
+                                  )
                                 }
                               >
-                                {expired ? (
-                                  "Reînnoiește"
-                                ) : (
-                                  <>
-                                    <Clipboard size={15} /> Copiază invitația
-                                  </>
-                                )}
+                                {expired
+                                  ? "Reînnoiește și trimite"
+                                  : "Trimite pe e-mail"}
                               </button>
+                              {!expired && (
+                                <button
+                                  type="button"
+                                  className="text-button"
+                                  onClick={() =>
+                                    void copyInvitation(invitation.email)
+                                  }
+                                >
+                                  <Clipboard size={15} /> Copiază invitația
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="text-button"
