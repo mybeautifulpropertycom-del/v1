@@ -3,10 +3,10 @@ import { test } from "node:test";
 import { createProperty, propertyErrors } from "../src/lib/model";
 import {
   propertyDetailsErrors,
-  propertyStepRequirement,
+  propertyPresentationRequirement,
 } from "../src/lib/property-editor-validation";
 
-test("an incomplete draft remains saveable while forward navigation requires valid property details", () => {
+test("an incomplete draft remains saveable while publication requires valid property details and photographs", () => {
   const draft = createProperty("11111111-1111-4111-8111-111111111111");
   assert.deepEqual(propertyErrors(draft), []);
   assert.equal(propertyDetailsErrors(draft).length, 4);
@@ -15,13 +15,12 @@ test("an incomplete draft remains saveable while forward navigation requires val
   draft.price = 850000;
   draft.area = 302;
   assert.deepEqual(propertyDetailsErrors(draft), []);
-  assert.equal(propertyStepRequirement(draft, 0), "");
   assert.equal(
-    propertyStepRequirement(draft, 1),
+    propertyPresentationRequirement(draft),
     "Adaugă cel puțin o fotografie.",
   );
   draft.images = ["https://example.com/home.jpg"];
-  assert.equal(propertyStepRequirement(draft, 1), "");
+  assert.equal(propertyPresentationRequirement(draft), "");
   for (const invalid of [
     { title: "abc" },
     { location: " " },

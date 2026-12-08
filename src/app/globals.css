@@ -1777,12 +1777,20 @@ label small,
 .editor-content {
   min-width: 0;
 }
-.editor-content > .form-card + .form-card,
-.editor-content > .form-card + .intake-media,
-.intake-media > .form-card + .form-card {
+.intake-form > .form-card + .form-card {
   margin-top: 23px;
 }
-.editor-media-group > .form-section-title {
+.editor-form-section + .editor-form-section {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.editor-form > .editor-step-actions,
+.intake-form > .editor-step-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.form-section-title {
   margin-bottom: 10px;
 }
 .editor-media-group > .form-section-title > h3 {

@@ -39,7 +39,6 @@ export const ro = {
     editTitle: "Fiecare detaliu contează.",
     intro:
       "Adaugă detaliile. Alege stilul. Creează o primă impresie memorabilă.",
-    steps: ["Detaliile proprietății", "Fotografii și prezentare"],
     saved: "Modificările au fost salvate.",
     published: "Site-ul proprietății a fost publicat.",
     demoPublished:

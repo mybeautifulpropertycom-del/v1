@@ -105,7 +105,11 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
         managed!.status = "published";
         publications++;
         return route.fulfill({
-          json: { published: true, videoIncluded: false },
+          json: {
+            published: true,
+            videoIncluded: false,
+            publicPath: "/print-test-address",
+          },
         });
       case "delete":
         expect(body).toEqual({
@@ -139,32 +143,21 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
     .fill("Strada Test 7, București");
   await page.getByLabel("Preț", { exact: true }).fill("250000");
   await page.getByLabel("Suprafață utilă (m²)", { exact: true }).fill("80");
-  await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
   await page
     .locator('input[type="file"]')
     .setInputFiles("public/images/villa.jpg");
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Publică prezentarea" }).click();
-  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
+  await expect(page).toHaveURL("/print-test-address");
   const propertyId = managed!.id;
   expect(upload).toContain(`/${seller.id}/${propertyId}/`);
-  await expect(page).toHaveURL(
-    new RegExp(`/panou/cont/${seller.id}/proprietati/${propertyId}$`),
-  );
-  await page
-    .getByRole("button", { name: "Publică proprietatea · Gratuit" })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Site-ul proprietății a fost publicat și pregătit de distribuire.",
-  );
   expect(publications).toBe(1);
-  await page.getByRole("button", { name: "Înapoi la editare" }).click();
-  await page.getByRole("button", { name: /Detaliile proprietății/ }).click();
+  await page.goto(`${base}/proprietati/${propertyId}`);
   await page.getByLabel("Titlul proprietății").fill("Locuința actualizată");
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText("salvat");
+  await expect(page.locator(".toast")).toContainText("salvat");
   expect(managed?.status).toBe("published");
   await page.goto(base);
   await expect(

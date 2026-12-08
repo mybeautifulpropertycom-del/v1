@@ -334,7 +334,6 @@ test("agency manager can manage the agent's listings and consult their inbox, ca
   await page
     .getByLabel("Titlul proprietății")
     .fill("Proprietatea Anei, actualizată");
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(
     page.getByRole("heading", { name: "Adaugă fotografiile" }),
   ).toBeVisible();

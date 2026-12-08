@@ -23,7 +23,9 @@ test("the dashboard opens its pages without loading the chat widget", async ({
   }
 
   await page.goto(`/panou/proprietati/${id}`);
-  await expect(page.getByRole("button", { name: /Fotografii/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Adaugă fotografiile" }),
+  ).toBeVisible();
   await expect(page.locator("#jivo-dashboard-chat")).toHaveCount(0);
   expect(widgetRequests).toEqual([]);
 });

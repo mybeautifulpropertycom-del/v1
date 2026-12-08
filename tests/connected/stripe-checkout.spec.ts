@@ -4,7 +4,7 @@ import { propertyStorySource } from "../../src/lib/property-story";
 import { stripeElementsFixture } from "./stripe-elements-fixture";
 import { storyFixture } from "../story-fixture";
 
-async function fixture(page: Page) {
+async function fixture(page: Page, publishedPath = "/123-palm-drive") {
   const state = await workspace(page);
   await page.route("**/api/property-story", (route) =>
     route.fulfill({
@@ -63,7 +63,7 @@ async function fixture(page: Page) {
             paid: false,
             package: "photos",
             videoIncluded: false,
-            publicPath: "/123-palm-drive",
+            publicPath: publishedPath,
           },
         });
       }
@@ -368,34 +368,49 @@ test("an unavailable payment configuration leaves the saved draft and shows an e
   );
   expect(state.property.status).toBe("draft");
 });
-test("publishing from the photo and template page keeps checkout in the editor", async ({
+test("one dashboard form publishes directly on mobile and can retry a failed request", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const setup = await fixture(page);
-  await page.goto(`/panou/proprietati/${id}`);
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
-  const mediaStep = page.getByRole("region", {
-    name: "Fotografii și prezentare",
+  const setup = await fixture(page, "/print-test-address");
+  let first = true;
+  await page.route("**/api/billing/checkout", (route) => {
+    if (!first) return route.fallback();
+    first = false;
+    return route.fulfill({
+      status: 503,
+      json: { error: "Publicarea este temporar indisponibilă." },
+    });
   });
-  await expect(
-    mediaStep.getByRole("heading", { name: "Adaugă fotografiile", level: 3 }),
-  ).toBeVisible();
-  await expect(
-    mediaStep.getByRole("heading", { name: "Alege prezentarea", level: 3 }),
-  ).toBeVisible();
-  await mediaStep.getByRole("button", { name: "Publică prezentarea" }).click();
-  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
-  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
-  expect(setup.posts).toBe(0);
-  expect(setup.state.property.status).toBe("draft");
-  await page
-    .getByRole("button", { name: "Publică proprietatea · Gratuit" })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Proprietatea este publicată.",
+  await page.goto(`/panou/proprietati/${id}`);
+  const editor = page.getByRole("region", { name: "Editorul proprietății" });
+  for (const name of [
+    "Detaliile esențiale.",
+    "Facilități și dotări",
+    "Adaugă fotografiile",
+    "Alege prezentarea",
+  ]) {
+    await expect(
+      editor.getByRole("heading", { name, exact: true }),
+    ).toBeVisible();
+  }
+  await expect(page.locator(".editor-steps")).toHaveCount(0);
+  await editor.getByRole("button", { name: /^The Heritage/ }).click();
+  const publish = editor.getByRole("button", { name: "Publică prezentarea" });
+  await publish.click();
+  await expect(page.locator(".editor-error")).toContainText(
+    "Publicarea este temporar indisponibilă.",
   );
+  await expect(page).toHaveURL(`/panou/proprietati/${id}`);
+  expect(setup.state.property.status).toBe("draft");
+  await expect(
+    editor.getByRole("button", { name: /^The Heritage/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await publish.click();
+  await expect(page).toHaveURL("/print-test-address");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(setup.posts).toBe(1);
+  expect(setup.state.property.status).toBe("published");
 });
 
 test("publication modal fits a mobile viewport and Escape returns to the saved editor", async ({

@@ -1,7 +1,7 @@
 import { propertyErrors, type Property } from "./model";
 import { propertyGuideIssues } from "./property-guide";
 
-// A draft can be saved at any point. Advancing through the editor requires
+// A draft can be saved at any point. Publishing a presentation requires
 // the facts that a property presentation needs, even when the guide is closed.
 export function propertyDetailsErrors(
   property: Property,
@@ -17,15 +17,12 @@ export function propertyDetailsErrors(
   return [...new Set([...errors, ...propertyErrors(property, saved)])];
 }
 
-export function propertyStepRequirement(
+export function propertyPresentationRequirement(
   property: Property,
-  step: number,
   saved?: Property,
 ) {
   return (
     propertyDetailsErrors(property, saved)[0] ||
-    (step > 0 && !property.images.length
-      ? "Adaugă cel puțin o fotografie."
-      : "")
+    (!property.images.length ? "Adaugă cel puțin o fotografie." : "")
   );
 }

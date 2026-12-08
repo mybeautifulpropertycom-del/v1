@@ -5,7 +5,13 @@ import { PropertyPhotoGrid } from "./property-photo-grid";
 import { propertyGuideIssues } from "@/lib/property-guide";
 import { PriceInput } from "./price-input";
 import { PropertySharing } from "./property-sharing";
-import { usePropertyPublication } from "./property-publication";
+import {
+  publishFreePresentation,
+  rememberPublicationAttempt,
+  reportPublicationConversion,
+  usePropertyPublication,
+} from "./property-publication";
+import { adminRequest } from "@/lib/admin-client";
 import { PropertyAddressInput } from "./property-address-input";
 import { MAX_PROPERTY_PHOTOS } from "@/lib/photo-limits";
 import { AgentAvatar } from "./agent-avatar";
@@ -69,7 +75,7 @@ import {
 } from "@/lib/white-label";
 import {
   propertyDetailsErrors,
-  propertyStepRequirement,
+  propertyPresentationRequirement,
 } from "@/lib/property-editor-validation";
 
 const totalFloorOptions = Array.from(
@@ -152,7 +158,6 @@ function PropertyEditorForm({
   const existing =
     agencySaved ??
     workspace?.properties.find((p) => p.id === (id ?? createdId));
-  const [startedAsDraft] = useState(existing?.status !== "published");
   const [property, setProperty] = useState<Property>(() => {
     const source = existing ?? {
       ...createProperty(profile?.id ?? ""),
@@ -182,10 +187,12 @@ function PropertyEditorForm({
         }
       : initial;
   });
-  const [step, setStep] = useState(0);
+  const [showAccount, setShowAccount] = useState(false);
   const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const publishingLock = useRef(false);
   const [preparing, setPreparing] = useState(false);
   const saving = useRef(false);
   const [pendingFallback, setPendingFallback] =
@@ -212,17 +219,14 @@ function PropertyEditorForm({
   const fileInput = useRef<HTMLInputElement>(null);
   const t = ro.editor;
   const guideIssues = propertyGuideIssues(property, existing);
-  const stepRequirement = propertyStepRequirement(property, step, existing);
-  const mediaStep = step === (intake ? 0 : 1);
+  const detailsRequirement = propertyDetailsErrors(property, existing)[0];
+  const presentationRequirement = propertyPresentationRequirement(
+    property,
+    existing,
+  );
   const isPublished = property.status === "published";
   const canPublishPresentation = !intake && (!agencyProperty || isPublished);
-  const publicationStep = mediaStep && canPublishPresentation;
-  const publicationEnabled =
-    !intake &&
-    !agencyProperty &&
-    (startedAsDraft || !isPublished || checkoutReturn);
-  const steps = intake ? ["Proprietate", "Cont"] : t.steps;
-  const MediaHeading = intake ? "h2" : "h3";
+  const publicationEnabled = !intake && !agencyProperty && checkoutReturn;
   useEffect(() => {
     if (intake) {
       setReady(true);
@@ -232,12 +236,6 @@ function PropertyEditorForm({
       "checkout",
     );
     setCheckoutReturn(checkout === "return");
-    if (
-      checkout &&
-      !propertyDetailsErrors(property, existing).length &&
-      property.images.length
-    )
-      setStep(1);
   }, []);
   useEffect(() => {
     function beforeUnload(e: BeforeUnloadEvent) {
@@ -248,7 +246,7 @@ function PropertyEditorForm({
   }, [dirty]);
 
   function update<K extends keyof Property>(key: K, value: Property[K]) {
-    if (saving.current) return;
+    if (saving.current || publishingLock.current) return;
     setProperty((p) => ({ ...p, [key]: value }));
     setDirty(true);
     setPublished(false);
@@ -365,13 +363,67 @@ function PropertyEditorForm({
     },
   });
   async function startPublication(fallback = false) {
-    if (stepRequirement || !canPublishPresentation) return;
-    const value = await persist({
-      redirect: false,
-      fallback,
-      forPublication: true,
-    });
-    if (value?.status === "draft") void publication.publish(undefined, value);
+    if (
+      presentationRequirement ||
+      !canPublishPresentation ||
+      publishingLock.current ||
+      saving.current ||
+      uploadLock.current
+    )
+      return;
+
+    publishingLock.current = true;
+    setPublishing(true);
+    let navigating = false;
+    try {
+      const value = await persist({
+        redirect: false,
+        fallback,
+        forPublication: true,
+      });
+      if (!value) return;
+
+      if (demo) {
+        if (value.status !== "published")
+          await saveEditingProperty(value, true);
+        router.replace(paths.preview(value.id));
+      } else if (value.status === "published") {
+        router.replace(publicPath(value));
+      } else {
+        if (!isAdmin) rememberPublicationAttempt(value);
+        const result = isAdmin
+          ? await adminRequest("publish", {
+              propertyId: value.id,
+              ownerId: managedOwnerId,
+              reason:
+                "Publicare de către administrator din editorul proprietății",
+              package: "photos",
+            })
+          : await publishFreePresentation(value.id);
+
+        if (result.publicationError) throw new Error(result.publicationError);
+        if (
+          !result.published ||
+          !result.publicPath?.startsWith("/") ||
+          result.publicPath.startsWith("//")
+        )
+          throw new Error("Publicarea nu s-a încheiat. Încearcă din nou.");
+        if (!isAdmin) void reportPublicationConversion(value.id);
+        router.replace(result.publicPath);
+      }
+      navigating = true;
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Publicarea nu a putut fi finalizată. Încearcă din nou.",
+      );
+    } finally {
+      if (!navigating) {
+        publishingLock.current = false;
+        setPublishing(false);
+      }
+    }
   }
   function openPreview() {
     return persist({
@@ -379,34 +431,19 @@ function PropertyEditorForm({
       onSaved: (value) => router.push(paths.preview(value.id)),
     });
   }
-  function goToStep(next: number) {
-    if (busy || uploading || next === step) return;
-    if (intake) {
-      if (next === 1) {
-        const issue = propertyStepRequirement(property, 1);
-        if (issue) {
-          setError(issue);
-          return;
-        }
-      }
-      setError("");
-      setStep(next);
-      window.scrollTo({ top: 0 });
+  function changeAccountStep(next: boolean) {
+    if (busy || uploading) return;
+    if (next && presentationRequirement) {
+      setError(presentationRequirement);
       return;
     }
-    if (next > step) {
-      const detailsErrors = propertyDetailsErrors(property, existing);
-      if (detailsErrors.length) {
-        setStep(0);
-        setError(detailsErrors.join(" "));
-        return;
-      }
-    }
     setError("");
-    setStep(next);
+    setShowAccount(next);
+    window.scrollTo({ top: 0 });
   }
   async function addFiles(files: FileList | File[] | null) {
-    if (!files?.length || uploadLock.current || busy) return;
+    if (!files?.length || uploadLock.current || publishingLock.current || busy)
+      return;
     if (property.images.length + files.length > MAX_PROPERTY_PHOTOS) {
       setError(
         "Poți adăuga până la 40 de fotografii pentru fiecare proprietate.",
@@ -557,72 +594,11 @@ function PropertyEditorForm({
       ...property.amenities,
     ]),
   ];
-  const stepActions = (
-    <div className="editor-step-actions">
-      {step > 0 ? (
-        <button className="button secondary" onClick={() => setStep(step - 1)}>
-          <ArrowLeft size={16} />
-          Înapoi
-        </button>
-      ) : (
-        <span />
-      )}
-      {intake ? (
-        <button
-          type="button"
-          className="button primary"
-          onClick={() => goToStep(1)}
-        >
-          Continuă la cont <ArrowRight size={17} />
-        </button>
-      ) : publicationStep ? (
-        <button
-          type="button"
-          className="button primary"
-          data-guide-publish={isPublished ? undefined : true}
-          disabled={busy || uploading || Boolean(stepRequirement)}
-          aria-describedby={
-            stepRequirement ? "editor-step-requirement" : undefined
-          }
-          onClick={() => void startPublication()}
-        >
-          <Globe2 size={16} />
-          {preparing ? preparingPresentation : "Publică prezentarea"}
-        </button>
-      ) : step === 0 ? (
-        <button
-          className="button dark"
-          data-guide-editor-next
-          disabled={busy || uploading || Boolean(stepRequirement)}
-          aria-describedby={
-            stepRequirement ? "editor-step-requirement" : undefined
-          }
-          onClick={() => goToStep(1)}
-        >
-          {t.photography}
-          <ArrowRight size={17} />
-        </button>
-      ) : (
-        <button
-          className="button primary"
-          data-guide-preview
-          disabled={busy || uploading || Boolean(stepRequirement)}
-          aria-describedby={
-            stepRequirement ? "editor-step-requirement" : undefined
-          }
-          onClick={() => void openPreview()}
-        >
-          <Globe2 size={16} />
-          {preparing ? preparingPresentation : "Previzualizează proprietatea"}
-        </button>
-      )}
-      {!intake && stepRequirement && (
-        <small id="editor-step-requirement" className="editor-step-requirement">
-          {stepRequirement}
-        </small>
-      )}
-    </div>
-  );
+  const actionDisabled =
+    busy || publishing || uploading || Boolean(presentationRequirement);
+  const requirementId = presentationRequirement
+    ? "editor-publication-requirement"
+    : undefined;
   return (
     <>
       {!intake && (
@@ -649,11 +625,7 @@ function PropertyEditorForm({
         </div>
         {!intake && (
           <div className="editor-header-actions">
-            {publicationStep &&
-            !isPublished &&
-            !stepRequirement &&
-            !busy &&
-            !uploading ? (
+            {canPublishPresentation && !isPublished && !actionDisabled ? (
               <button
                 type="button"
                 className="button secondary"
@@ -677,7 +649,7 @@ function PropertyEditorForm({
             )}
             <button
               className="button primary"
-              disabled={busy || uploading}
+              disabled={busy || publishing || uploading}
               onClick={() => persist()}
             >
               <Save size={16} />
@@ -690,37 +662,29 @@ function PropertyEditorForm({
           </div>
         )}
       </div>
-      <div
-        className="editor-steps"
-        data-guide-editor
-        data-guide-editor-step={step}
-        data-guide-inline-publication={
-          (publicationStep && !isPublished) || undefined
-        }
-        data-guide-property-id={intake ? undefined : property.id}
-        data-guide-requirement={stepRequirement}
-        data-guide-photo-count={property.images.length}
-      >
-        {steps.map((label, index) => (
-          <button
-            key={label}
-            disabled={busy || uploading}
-            onClick={intake ? undefined : () => goToStep(index)}
-            aria-current={step === index ? "step" : undefined}
-            aria-disabled={intake ? true : undefined}
-            tabIndex={intake ? -1 : undefined}
-            className={step === index ? "active" : ""}
-          >
-            <span>{index + 1}</span>
-            {label}
-            {index < steps.length - 1 && (
-              <ChevronLeft className="step-chevron" size={16} />
-            )}
-          </button>
-        ))}
-      </div>
+      {intake && (
+        <div className="editor-steps">
+          {["Proprietate", "Cont"].map((label, index) => (
+            <button
+              key={label}
+              aria-disabled="true"
+              aria-current={Number(showAccount) === index ? "step" : undefined}
+              tabIndex={-1}
+              className={Number(showAccount) === index ? "active" : ""}
+            >
+              <span>{index + 1}</span>
+              {label}
+              {index === 0 && (
+                <ChevronLeft className="step-chevron" size={16} />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
       {publication.dialog}
-      {intake && step === 1 && intake.account(property, () => goToStep(0))}
+      {intake &&
+        showAccount &&
+        intake.account(property, () => changeAccountStep(false))}
       {error && (
         <div
           className="form-error editor-error"
@@ -756,502 +720,538 @@ function PropertyEditorForm({
           Site-ul este publicat. Salvarea aplică modificările pe site-ul public.
         </div>
       )}
-      <div className="editor-layout" hidden={Boolean(intake) && step === 1}>
+      <div className="editor-layout" hidden={showAccount}>
         <fieldset
           className="editor-content"
-          disabled={!ready || busy || uploading}
+          disabled={!ready || busy || publishing || uploading}
         >
-          {step === 0 && (
-            <>
-              <section className="form-card">
-                <div className="form-section-title">
-                  <span>01</span>
-                  <h2 data-guide-details-title>{t.details}</h2>
-                </div>
-                <div className="field-grid">
-                  <label className="full-width">
-                    Titlul proprietății
-                    <input
-                      data-guide-details
-                      data-property-guide-field="title"
-                      data-guide-issue={guideIssues.title || undefined}
-                      value={property.title}
-                      maxLength={160}
-                      placeholder="O locuință cu o perspectivă deosebită."
-                      onChange={(e) => update("title", e.target.value)}
-                    />
-                  </label>
-                  <PropertyAddressInput
-                    guideField="location"
-                    guideIssue={guideIssues.location}
-                    value={property.location}
-                    placeId={property.google_place_id}
-                    disabled={busy}
-                    onChange={(location, placeId, city, county) => {
-                      if (saving.current) return;
-                      setProperty((p) => ({
-                        ...p,
-                        location,
-                        ...(city || p.city !== undefined
-                          ? { city: city ?? null }
-                          : {}),
-                        ...(county || p.county !== undefined
-                          ? { county: county ?? null }
-                          : {}),
-                        // Keep old installations usable until Maps is activated.
-                        ...(placeId || p.google_place_id !== undefined
-                          ? { google_place_id: placeId }
-                          : {}),
-                      }));
-                      setDirty(true);
-                      setPublished(false);
-                    }}
+          <div
+            className={intake ? "intake-form" : "form-card editor-form"}
+            role={intake ? undefined : "region"}
+            aria-label={intake ? undefined : "Editorul proprietății"}
+            data-guide-editor={intake ? undefined : true}
+            data-guide-property-id={intake ? undefined : property.id}
+            data-guide-details-requirement={detailsRequirement}
+            data-guide-requirement={presentationRequirement}
+            data-guide-photo-count={property.images.length}
+          >
+            <section className={intake ? "form-card" : "editor-form-section"}>
+              <div className="form-section-title">
+                {intake && <span>01</span>}
+                <h2 data-guide-details-title>{t.details}</h2>
+              </div>
+              <div className="field-grid">
+                <label className="full-width">
+                  Titlul proprietății
+                  <input
+                    data-guide-details
+                    data-property-guide-field="title"
+                    data-guide-issue={guideIssues.title || undefined}
+                    value={property.title}
+                    maxLength={160}
+                    placeholder="O locuință cu o perspectivă deosebită."
+                    onChange={(e) => update("title", e.target.value)}
                   />
-                  <label>
-                    Tipul proprietății
-                    <PropertySelect
-                      data-property-guide-field="type"
-                      data-guide-issue={guideIssues.type || undefined}
-                      value={
-                        property.type === "Town House" ? "House" : property.type
-                      }
-                      onChange={(e) =>
-                        update("type", e.target.value as Property["type"])
-                      }
-                    >
-                      {propertyTypeOptions.map((v) => (
-                        <option key={v} value={v}>
-                          {v === "House" ? "Casă / Vilă" : propertyTypeLabel(v)}
-                        </option>
-                      ))}
-                      {property.type === "Land" && (
-                        <option value="Land">Teren</option>
-                      )}
-                    </PropertySelect>
-                  </label>
-                  <label>
-                    Tipul ofertei
-                    <PropertySelect
-                      data-property-guide-field="transaction"
-                      data-guide-issue={guideIssues.transaction || undefined}
-                      value={property.transaction}
-                      onChange={(e) =>
-                        update(
-                          "transaction",
-                          e.target.value as Property["transaction"],
-                        )
-                      }
-                    >
-                      <option value="sale">De vânzare</option>
-                      <option value="rent">De închiriat</option>
-                    </PropertySelect>
-                  </label>
-                  <label>
-                    Preț{property.transaction === "rent" ? " / lună" : ""}
-                    <PriceInput
-                      guideField="price"
-                      guideIssue={guideIssues.price}
-                      value={property.price}
-                      currency={property.currency}
-                      transaction={property.transaction}
-                      onChange={(value) => update("price", value)}
-                    />
-                  </label>
-                  <label>
-                    Monedă
-                    <PropertySelect
-                      data-property-guide-field="currency"
-                      data-guide-issue={guideIssues.currency || undefined}
-                      value={property.currency}
-                      onChange={(e) =>
-                        update(
-                          "currency",
-                          e.target.value as Property["currency"],
-                        )
-                      }
-                    >
-                      <option value="EUR">EUR — Euro</option>
-                      <option value="RON">RON — Leu românesc</option>
-                      {property.currency === "USD" && (
-                        <option value="USD">
-                          USD — Dolar american (existent)
-                        </option>
-                      )}
-                    </PropertySelect>
-                  </label>
-                  <label className="property-area-field">
-                    {property.type === "Land"
-                      ? "Suprafață (m²)"
-                      : "Suprafață utilă (m²)"}
+                </label>
+                <PropertyAddressInput
+                  guideField="location"
+                  guideIssue={guideIssues.location}
+                  value={property.location}
+                  placeId={property.google_place_id}
+                  disabled={busy}
+                  onChange={(location, placeId, city, county) => {
+                    if (saving.current || publishingLock.current) return;
+                    setProperty((p) => ({
+                      ...p,
+                      location,
+                      ...(city || p.city !== undefined
+                        ? { city: city ?? null }
+                        : {}),
+                      ...(county || p.county !== undefined
+                        ? { county: county ?? null }
+                        : {}),
+                      // Keep old installations usable until Maps is activated.
+                      ...(placeId || p.google_place_id !== undefined
+                        ? { google_place_id: placeId }
+                        : {}),
+                    }));
+                    setDirty(true);
+                    setPublished(false);
+                  }}
+                />
+                <label>
+                  Tipul proprietății
+                  <PropertySelect
+                    data-property-guide-field="type"
+                    data-guide-issue={guideIssues.type || undefined}
+                    value={
+                      property.type === "Town House" ? "House" : property.type
+                    }
+                    onChange={(e) =>
+                      update("type", e.target.value as Property["type"])
+                    }
+                  >
+                    {propertyTypeOptions.map((v) => (
+                      <option key={v} value={v}>
+                        {v === "House" ? "Casă / Vilă" : propertyTypeLabel(v)}
+                      </option>
+                    ))}
+                    {property.type === "Land" && (
+                      <option value="Land">Teren</option>
+                    )}
+                  </PropertySelect>
+                </label>
+                <label>
+                  Tipul ofertei
+                  <PropertySelect
+                    data-property-guide-field="transaction"
+                    data-guide-issue={guideIssues.transaction || undefined}
+                    value={property.transaction}
+                    onChange={(e) =>
+                      update(
+                        "transaction",
+                        e.target.value as Property["transaction"],
+                      )
+                    }
+                  >
+                    <option value="sale">De vânzare</option>
+                    <option value="rent">De închiriat</option>
+                  </PropertySelect>
+                </label>
+                <label>
+                  Preț{property.transaction === "rent" ? " / lună" : ""}
+                  <PriceInput
+                    guideField="price"
+                    guideIssue={guideIssues.price}
+                    value={property.price}
+                    currency={property.currency}
+                    transaction={property.transaction}
+                    onChange={(value) => update("price", value)}
+                  />
+                </label>
+                <label>
+                  Monedă
+                  <PropertySelect
+                    data-property-guide-field="currency"
+                    data-guide-issue={guideIssues.currency || undefined}
+                    value={property.currency}
+                    onChange={(e) =>
+                      update("currency", e.target.value as Property["currency"])
+                    }
+                  >
+                    <option value="EUR">EUR — Euro</option>
+                    <option value="RON">RON — Leu românesc</option>
+                    {property.currency === "USD" && (
+                      <option value="USD">
+                        USD — Dolar american (existent)
+                      </option>
+                    )}
+                  </PropertySelect>
+                </label>
+                <label className="property-area-field">
+                  {property.type === "Land"
+                    ? "Suprafață (m²)"
+                    : "Suprafață utilă (m²)"}
+                  <input
+                    data-property-guide-field="area"
+                    data-guide-issue={guideIssues.area || undefined}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={property.area || ""}
+                    placeholder="120"
+                    onChange={(e) => update("area", Number(e.target.value))}
+                  />
+                </label>
+                {hasLandArea(property.type) && (
+                  <label className="property-land-field">
+                    Suprafață teren (m²)
                     <input
-                      data-property-guide-field="area"
-                      data-guide-issue={guideIssues.area || undefined}
                       type="number"
-                      min="0"
+                      inputMode="decimal"
+                      min="0.01"
+                      max="999999999"
                       step="0.01"
-                      value={property.area || ""}
-                      placeholder="120"
-                      onChange={(e) => update("area", Number(e.target.value))}
-                    />
-                  </label>
-                  {hasLandArea(property.type) && (
-                    <label className="property-land-field">
-                      Suprafață teren (m²)
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min="0.01"
-                        max="999999999"
-                        step="0.01"
-                        value={property.land_area ?? ""}
-                        placeholder="500"
-                        onChange={(e) =>
-                          update(
-                            "land_area",
-                            e.target.value === ""
-                              ? null
-                              : e.target.valueAsNumber,
-                          )
-                        }
-                      />
-                    </label>
-                  )}
-                  {hasUnitFloor(property.type) && (
-                    <fieldset className="property-floor-field">
-                      <legend>Etaj</legend>
-                      <div className="property-floor-inputs">
-                        <PropertySelect
-                          aria-label="Etaj"
-                          value={property.floor ?? ""}
-                          onChange={(e) =>
-                            update(
-                              "floor",
-                              e.target.value === ""
-                                ? null
-                                : Number(e.target.value),
-                            )
-                          }
-                        >
-                          <option value="">—</option>
-                          {floorOptions.map((floor) => (
-                            <option key={floor} value={floor}>
-                              {propertyFloorLabel(floor)}
-                            </option>
-                          ))}
-                          {property.floor != null &&
-                            property.floor > MAX_BUILDING_FLOORS && (
-                              <option value={property.floor}>
-                                {propertyFloorLabel(property.floor)}
-                              </option>
-                            )}
-                        </PropertySelect>
-                        <span aria-hidden="true">din</span>
-                        <PropertySelect
-                          aria-label="Număr total de etaje"
-                          value={property.total_floors ?? ""}
-                          onChange={(e) =>
-                            update(
-                              "total_floors",
-                              e.target.value === ""
-                                ? null
-                                : Number(e.target.value),
-                            )
-                          }
-                        >
-                          <option value="">—</option>
-                          {totalFloorOptions.map((total) => (
-                            <option key={total} value={total}>
-                              {total}
-                            </option>
-                          ))}
-                          {property.total_floors != null &&
-                            property.total_floors > MAX_BUILDING_FLOORS && (
-                              <option value={property.total_floors}>
-                                {property.total_floors}
-                              </option>
-                            )}
-                        </PropertySelect>
-                      </div>
-                    </fieldset>
-                  )}
-                  <label className="property-construction-year">
-                    Anul de construcție
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min="1000"
-                      max="9999"
-                      step="1"
-                      placeholder="2010"
-                      value={property.construction_year ?? ""}
+                      value={property.land_area ?? ""}
+                      placeholder="500"
                       onChange={(e) =>
                         update(
-                          "construction_year",
+                          "land_area",
                           e.target.value === "" ? null : e.target.valueAsNumber,
                         )
                       }
                     />
                   </label>
-                  <div className="field-grid property-room-fields">
-                    <label>
-                      Dormitoare
+                )}
+                {hasUnitFloor(property.type) && (
+                  <fieldset className="property-floor-field">
+                    <legend>Etaj</legend>
+                    <div className="property-floor-inputs">
                       <PropertySelect
-                        data-property-guide-field="bedrooms"
-                        data-guide-issue={guideIssues.bedrooms || undefined}
-                        value={property.bedrooms}
+                        aria-label="Etaj"
+                        value={property.floor ?? ""}
                         onChange={(e) =>
-                          update("bedrooms", Number(e.target.value))
+                          update(
+                            "floor",
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                          )
                         }
                       >
-                        {bedroomOptions.map((value) => (
-                          <option key={value} value={value}>
-                            {value}
+                        <option value="">—</option>
+                        {floorOptions.map((floor) => (
+                          <option key={floor} value={floor}>
+                            {propertyFloorLabel(floor)}
                           </option>
                         ))}
-                        {(property.bedrooms < 1 ||
-                          property.bedrooms > MAX_PROPERTY_BEDROOMS) && (
-                          <option value={property.bedrooms}>
-                            {property.bedrooms}
-                          </option>
-                        )}
-                      </PropertySelect>
-                    </label>
-                    <label>
-                      Băi
-                      <PropertySelect
-                        data-property-guide-field="bathrooms"
-                        data-guide-issue={guideIssues.bathrooms || undefined}
-                        value={property.bathrooms}
-                        onChange={(e) =>
-                          update("bathrooms", Number(e.target.value))
-                        }
-                      >
-                        {bathroomOptions.map((value) => (
-                          <option key={value} value={value}>
-                            {value}
-                          </option>
-                        ))}
-                        {(!Number.isInteger(property.bathrooms) ||
-                          property.bathrooms < 1 ||
-                          property.bathrooms > MAX_PROPERTY_BATHROOMS) && (
-                          <option hidden value={property.bathrooms}>
-                            {property.bathrooms.toLocaleString("ro-RO")}
-                          </option>
-                        )}
-                      </PropertySelect>
-                    </label>
-                  </div>
-                </div>
-              </section>
-              <section className="form-card">
-                <div className="form-section-title">
-                  <span>02</span>
-                  <h2>{t.amenities}</h2>
-                </div>
-                <div
-                  className="guide-facilities"
-                  data-property-guide-field="amenities"
-                  data-guide-issue={guideIssues.amenities || undefined}
-                  data-guide-empty={property.amenities.length === 0}
-                >
-                  <div className="amenity-options">
-                    {amenities.map((v) => (
-                      <button
-                        key={v}
-                        className={
-                          property.amenities.includes(v) ? "selected" : ""
-                        }
-                        aria-pressed={property.amenities.includes(v)}
-                        onClick={() => toggleAmenity(v)}
-                      >
-                        {property.amenities.includes(v) && <Check size={13} />}
-                        {v}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="custom-amenity">
-                    <input
-                      aria-label="Dotare personalizată"
-                      maxLength={60}
-                      placeholder="Adaugă o dotare…"
-                      value={customAmenity}
-                      onChange={(e) => setCustomAmenity(e.target.value)}
-                    />
-                    <button
-                      className="button secondary"
-                      disabled={
-                        !customAmenity.trim() || property.amenities.length >= 30
-                      }
-                      onClick={() => {
-                        if (!property.amenities.includes(customAmenity.trim()))
-                          update("amenities", [
-                            ...property.amenities,
-                            customAmenity.trim(),
-                          ]);
-                        setCustomAmenity("");
-                      }}
-                    >
-                      Adaugă
-                    </button>
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
-          {mediaStep && (
-            <section
-              className={intake ? "intake-media" : "form-card editor-media"}
-              aria-labelledby={intake ? undefined : "editor-media-title"}
-            >
-              {!intake && (
-                <div className="form-section-title">
-                  <h2 id="editor-media-title">{t.steps[1]}</h2>
-                </div>
-              )}
-              <section className={intake ? "form-card" : "editor-media-group"}>
-                <div className="form-section-title">
-                  {intake && <span>03</span>}
-                  <MediaHeading data-guide-photos>{t.photography}</MediaHeading>
-                </div>
-                <p className="form-intro">
-                  Fotografiile bune fac prima impresie. Prima fotografie devine
-                  coperta.
-                </p>
-                {uploading ? (
-                  <div
-                    className="upload-area uploading"
-                    data-guide-photo-input
-                    aria-busy="true"
-                  >
-                    <div
-                      className="photo-upload-progress"
-                      role="progressbar"
-                      aria-label="Se încarcă fotografiile"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={uploadProgress.percent}
-                    >
-                      <svg viewBox="0 0 88 88" aria-hidden="true">
-                        <circle
-                          className="photo-upload-track"
-                          cx="44"
-                          cy="44"
-                          r="38"
-                        />
-                        <circle
-                          className="photo-upload-value"
-                          cx="44"
-                          cy="44"
-                          r="38"
-                          pathLength="100"
-                          strokeDasharray="100"
-                          strokeDashoffset={100 - uploadProgress.percent}
-                        />
-                      </svg>
-                      <strong>{uploadProgress.percent}%</strong>
-                    </div>
-                    <strong>
-                      {intake
-                        ? "Se pregătesc fotografiile…"
-                        : "Se pregătesc și se încarcă fotografiile…"}
-                    </strong>
-                    <p role="status">
-                      {uploadProgress.completed} din {uploadProgress.total}{" "}
-                      fotografii {intake ? "pregătite" : "încărcate"}
-                    </p>
-                    <small>
-                      Optimizăm în format WebP. Păstrează pagina deschisă.
-                    </small>
-                  </div>
-                ) : (
-                  <button
-                    className="upload-area"
-                    data-guide-photo-input
-                    disabled={uploading || busy}
-                    onClick={() => fileInput.current?.click()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      void addFiles(e.dataTransfer.files);
-                    }}
-                  >
-                    <span>
-                      <Upload size={26} />
-                    </span>
-                    <strong>Trage fotografiile aici</strong>
-                    <p>sau apasă pentru a alege fișierele</p>
-                    <small>
-                      JPG / JPEG, PNG, WebP · Maximum 10 MB fiecare ·{" "}
-                      {property.images.length}/{MAX_PROPERTY_PHOTOS} fotografii
-                    </small>
-                  </button>
-                )}
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  hidden
-                  onChange={(e) => void addFiles(e.target.files)}
-                />
-                <PropertyPhotoGrid
-                  images={property.images}
-                  onMove={movePhoto}
-                  onRemove={(index) =>
-                    update(
-                      "images",
-                      property.images.filter((_, i) => i !== index),
-                    )
-                  }
-                />
-                {property.images.length === 0 && (
-                  <p className="photo-tip">
-                    <Sparkles size={16} />
-                    Începe cu o fotografie panoramică, bine luminată.
-                  </p>
-                )}
-              </section>
-              <section className={intake ? "form-card" : "editor-media-group"}>
-                <div className="form-section-title">
-                  {intake && <span>04</span>}
-                  <MediaHeading data-guide-design>{t.design}</MediaHeading>
-                </div>
-                <p className="form-intro">
-                  Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel
-                  care spune povestea ta.
-                </p>
-                <div className="template-choices" data-guide-design-input>
-                  {templates.map((template) => (
-                    <button
-                      key={template.id}
-                      className={`template-choice ${property.template === template.id ? "selected" : ""}`}
-                      data-guide-template-choice
-                      aria-pressed={property.template === template.id}
-                      onClick={() => update("template", template.id)}
-                    >
-                      <TemplateMiniature
-                        template={template.id}
-                        image={property.images[0]}
-                      />
-                      <div>
-                        <span>
-                          <strong>{template.name}</strong>
-                          <small>{template.tag}</small>
-                        </span>
-                        <span className="radio-circle">
-                          {property.template === template.id && (
-                            <Check size={14} />
+                        {property.floor != null &&
+                          property.floor > MAX_BUILDING_FLOORS && (
+                            <option value={property.floor}>
+                              {propertyFloorLabel(property.floor)}
+                            </option>
                           )}
-                        </span>
-                      </div>
+                      </PropertySelect>
+                      <span aria-hidden="true">din</span>
+                      <PropertySelect
+                        aria-label="Număr total de etaje"
+                        value={property.total_floors ?? ""}
+                        onChange={(e) =>
+                          update(
+                            "total_floors",
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                          )
+                        }
+                      >
+                        <option value="">—</option>
+                        {totalFloorOptions.map((total) => (
+                          <option key={total} value={total}>
+                            {total}
+                          </option>
+                        ))}
+                        {property.total_floors != null &&
+                          property.total_floors > MAX_BUILDING_FLOORS && (
+                            <option value={property.total_floors}>
+                              {property.total_floors}
+                            </option>
+                          )}
+                      </PropertySelect>
+                    </div>
+                  </fieldset>
+                )}
+                <label className="property-construction-year">
+                  Anul de construcție
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1000"
+                    max="9999"
+                    step="1"
+                    placeholder="2010"
+                    value={property.construction_year ?? ""}
+                    onChange={(e) =>
+                      update(
+                        "construction_year",
+                        e.target.value === "" ? null : e.target.valueAsNumber,
+                      )
+                    }
+                  />
+                </label>
+                <div className="field-grid property-room-fields">
+                  <label>
+                    Dormitoare
+                    <PropertySelect
+                      data-property-guide-field="bedrooms"
+                      data-guide-issue={guideIssues.bedrooms || undefined}
+                      value={property.bedrooms}
+                      onChange={(e) =>
+                        update("bedrooms", Number(e.target.value))
+                      }
+                    >
+                      {bedroomOptions.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                      {(property.bedrooms < 1 ||
+                        property.bedrooms > MAX_PROPERTY_BEDROOMS) && (
+                        <option value={property.bedrooms}>
+                          {property.bedrooms}
+                        </option>
+                      )}
+                    </PropertySelect>
+                  </label>
+                  <label>
+                    Băi
+                    <PropertySelect
+                      data-property-guide-field="bathrooms"
+                      data-guide-issue={guideIssues.bathrooms || undefined}
+                      value={property.bathrooms}
+                      onChange={(e) =>
+                        update("bathrooms", Number(e.target.value))
+                      }
+                    >
+                      {bathroomOptions.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                      {(!Number.isInteger(property.bathrooms) ||
+                        property.bathrooms < 1 ||
+                        property.bathrooms > MAX_PROPERTY_BATHROOMS) && (
+                        <option hidden value={property.bathrooms}>
+                          {property.bathrooms.toLocaleString("ro-RO")}
+                        </option>
+                      )}
+                    </PropertySelect>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section className={intake ? "form-card" : "editor-form-section"}>
+              <div className="form-section-title">
+                {intake && <span>02</span>}
+                <h2>{t.amenities}</h2>
+              </div>
+              <div
+                className="guide-facilities"
+                data-property-guide-field="amenities"
+                data-guide-issue={guideIssues.amenities || undefined}
+                data-guide-empty={property.amenities.length === 0}
+              >
+                <div className="amenity-options">
+                  {amenities.map((v) => (
+                    <button
+                      key={v}
+                      className={
+                        property.amenities.includes(v) ? "selected" : ""
+                      }
+                      aria-pressed={property.amenities.includes(v)}
+                      onClick={() => toggleAmenity(v)}
+                    >
+                      {property.amenities.includes(v) && <Check size={13} />}
+                      {v}
                     </button>
                   ))}
                 </div>
-              </section>
-              {!intake && stepActions}
+                <div className="custom-amenity">
+                  <input
+                    aria-label="Dotare personalizată"
+                    maxLength={60}
+                    placeholder="Adaugă o dotare…"
+                    value={customAmenity}
+                    onChange={(e) => setCustomAmenity(e.target.value)}
+                  />
+                  <button
+                    className="button secondary"
+                    disabled={
+                      !customAmenity.trim() || property.amenities.length >= 30
+                    }
+                    onClick={() => {
+                      if (!property.amenities.includes(customAmenity.trim()))
+                        update("amenities", [
+                          ...property.amenities,
+                          customAmenity.trim(),
+                        ]);
+                      setCustomAmenity("");
+                    }}
+                  >
+                    Adaugă
+                  </button>
+                </div>
+              </div>
             </section>
-          )}
-          {(intake || !mediaStep) && stepActions}
+            <section className={intake ? "form-card" : "editor-form-section"}>
+              <div className="form-section-title">
+                {intake && <span>03</span>}
+                <h2 data-guide-photos>{t.photography}</h2>
+              </div>
+              <p className="form-intro">
+                Fotografiile bune fac prima impresie. Prima fotografie devine
+                coperta.
+              </p>
+              {uploading ? (
+                <div
+                  className="upload-area uploading"
+                  data-guide-photo-input
+                  aria-busy="true"
+                >
+                  <div
+                    className="photo-upload-progress"
+                    role="progressbar"
+                    aria-label="Se încarcă fotografiile"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={uploadProgress.percent}
+                  >
+                    <svg viewBox="0 0 88 88" aria-hidden="true">
+                      <circle
+                        className="photo-upload-track"
+                        cx="44"
+                        cy="44"
+                        r="38"
+                      />
+                      <circle
+                        className="photo-upload-value"
+                        cx="44"
+                        cy="44"
+                        r="38"
+                        pathLength="100"
+                        strokeDasharray="100"
+                        strokeDashoffset={100 - uploadProgress.percent}
+                      />
+                    </svg>
+                    <strong>{uploadProgress.percent}%</strong>
+                  </div>
+                  <strong>
+                    {intake
+                      ? "Se pregătesc fotografiile…"
+                      : "Se pregătesc și se încarcă fotografiile…"}
+                  </strong>
+                  <p role="status">
+                    {uploadProgress.completed} din {uploadProgress.total}{" "}
+                    fotografii {intake ? "pregătite" : "încărcate"}
+                  </p>
+                  <small>
+                    Optimizăm în format WebP. Păstrează pagina deschisă.
+                  </small>
+                </div>
+              ) : (
+                <button
+                  className="upload-area"
+                  data-guide-photo-input
+                  disabled={uploading || busy}
+                  onClick={() => fileInput.current?.click()}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    void addFiles(e.dataTransfer.files);
+                  }}
+                >
+                  <span>
+                    <Upload size={26} />
+                  </span>
+                  <strong>Trage fotografiile aici</strong>
+                  <p>sau apasă pentru a alege fișierele</p>
+                  <small>
+                    JPG / JPEG, PNG, WebP · Maximum 10 MB fiecare ·{" "}
+                    {property.images.length}/{MAX_PROPERTY_PHOTOS} fotografii
+                  </small>
+                </button>
+              )}
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+                onChange={(e) => void addFiles(e.target.files)}
+              />
+              <PropertyPhotoGrid
+                images={property.images}
+                onMove={movePhoto}
+                onRemove={(index) =>
+                  update(
+                    "images",
+                    property.images.filter((_, i) => i !== index),
+                  )
+                }
+              />
+              {property.images.length === 0 && (
+                <p className="photo-tip">
+                  <Sparkles size={16} />
+                  Începe cu o fotografie panoramică, bine luminată.
+                </p>
+              )}
+            </section>
+            <section className={intake ? "form-card" : "editor-form-section"}>
+              <div className="form-section-title">
+                {intake && <span>04</span>}
+                <h2 data-guide-design>{t.design}</h2>
+              </div>
+              <p className="form-intro">
+                Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
+                spune povestea ta.
+              </p>
+              <div className="template-choices" data-guide-design-input>
+                {templates.map((template) => (
+                  <button
+                    key={template.id}
+                    className={`template-choice ${property.template === template.id ? "selected" : ""}`}
+                    data-guide-template-choice
+                    aria-pressed={property.template === template.id}
+                    onClick={() => update("template", template.id)}
+                  >
+                    <TemplateMiniature
+                      template={template.id}
+                      image={property.images[0]}
+                    />
+                    <div>
+                      <span>
+                        <strong>{template.name}</strong>
+                        <small>{template.tag}</small>
+                      </span>
+                      <span className="radio-circle">
+                        {property.template === template.id && (
+                          <Check size={14} />
+                        )}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <div className="editor-step-actions">
+              {intake ? (
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => changeAccountStep(true)}
+                >
+                  Continuă la cont <ArrowRight size={17} />
+                </button>
+              ) : (
+                <>
+                  {presentationRequirement && (
+                    <small
+                      id={requirementId}
+                      className="editor-step-requirement"
+                    >
+                      {presentationRequirement}
+                    </small>
+                  )}
+                  <button
+                    type="button"
+                    className="button primary"
+                    data-guide-publish={
+                      canPublishPresentation && !isPublished ? true : undefined
+                    }
+                    data-guide-preview={
+                      !canPublishPresentation ? true : undefined
+                    }
+                    disabled={actionDisabled}
+                    aria-describedby={requirementId}
+                    onClick={() =>
+                      void (canPublishPresentation
+                        ? startPublication()
+                        : openPreview())
+                    }
+                  >
+                    <Globe2 size={16} />
+                    {preparing
+                      ? preparingPresentation
+                      : publishing
+                        ? "Publicăm prezentarea…"
+                        : canPublishPresentation
+                          ? "Publică prezentarea"
+                          : "Previzualizează proprietatea"}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">

@@ -41,7 +41,6 @@ test("uploads JPEG, PNG and WebP as resized WebP with visible progress and prese
     );
   });
   await page.goto(`/panou/proprietati/${id}`);
-  await page.getByRole("button", { name: /Fotografii/ }).click();
   await page.locator("input[type=file]").setInputFiles([
     { name: "exterior.jpg", mimeType: "image/jpeg", buffer },
     { name: "interior.png", mimeType: "image/png", buffer: png },
@@ -99,7 +98,6 @@ test("uploads an optimized WebP even when the browser canvas only returns PNG", 
     await route.fulfill({ json: { Key: "uploaded" } });
   });
   await page.goto(`/panou/proprietati/${id}`);
-  await page.getByRole("button", { name: /Fotografii/ }).click();
   await page.locator("input[type=file]").setInputFiles({
     name: "office.jpg",
     mimeType: "image/jpeg",
@@ -139,7 +137,6 @@ test("the Editorial details and complete galleries support 40 responsive lazy ph
   await expect(thumbnails).toHaveCount(40);
   await expect(thumbnails.last()).toHaveAttribute("loading", "lazy");
   await page.goto(`/panou/proprietati/${id}`);
-  await page.getByRole("button", { name: /Fotografii/ }).click();
   await expect(page.locator(".upload-area")).toContainText("40/40 fotografii");
   await page
     .locator("input[type=file]")

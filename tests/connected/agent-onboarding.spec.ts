@@ -210,10 +210,9 @@ test("a new agent gets an automatic compact hint once, with only a red point aft
     .getByRole("link", { name: "Adaugă o proprietate" })
     .click();
   await expect(page).toHaveURL(/\/panou\/proprietati\/noua$/);
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "0",
-  );
+  await expect(
+    page.getByRole("region", { name: "Editorul proprietății" }),
+  ).toBeVisible();
 });
 
 test("the point can be collapsed, closed permanently, or retried after a failed save", async ({
@@ -254,14 +253,8 @@ test("contextual hints follow details, photographs and design through the existi
   let tip = await openTip(page);
   await expect(tip).toContainText("Detaliile proprietății");
   await tip.getByRole("button", { name: "Restrânge indiciul" }).click();
-  await page.locator("[data-guide-editor-next]").click();
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "1",
-  );
-  await page.locator("[data-guide-editor] button").first().click();
   await expect(title).toHaveValue("Titlu nesalvat pentru test");
-  await page.locator("[data-guide-editor-next]").click();
+  await page.locator("[data-guide-template-choice]").first().focus();
   await page.locator("[data-guide-design]").scrollIntoViewIfNeeded();
   tip = await openTip(page);
   await expect(tip).toContainText("Stilul prezentării");
@@ -270,20 +263,11 @@ test("contextual hints follow details, photographs and design through the existi
   await page.locator("[data-guide-publish]").scrollIntoViewIfNeeded();
   tip = await openTip(page);
   await expect(tip).toContainText("Publică gratuit prezentarea cu fotografii");
-  await expect(tip).toContainText("249 lei");
   await page.screenshot({ path: testInfo.outputPath("publish-context.png") });
   await tip.getByRole("button", { name: "Am înțeles" }).click();
   await expect(page.locator("[data-guide-publish]")).toBeFocused();
   expect(state.checkoutPosts).toBe(0);
-  await page.locator("[data-guide-publish]").click();
-  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
-  await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
-  await expect(page.locator(".guide-coachmark")).toHaveCount(0);
-  expect(state.checkoutPosts).toBe(0);
-  await page
-    .getByRole("button", { name: "Închide fereastra de publicare" })
-    .click();
-  await expect(page.getByRole("button", { name: /^Ghid:/ })).toBeVisible();
+  expect(state.property.status).toBe("draft");
   expect(state.status).toBe("active");
 });
 
@@ -502,7 +486,7 @@ test("one section card stays beside its heading while red borders walk through e
       await page
         .getByRole("button", { name: "Salvează modificările", exact: true })
         .click();
-      await expect(page.getByRole("status")).toContainText(
+      await expect(page.locator(".toast")).toContainText(
         "Modificările au fost salvate",
       );
       await page.reload();
@@ -537,20 +521,8 @@ test("one section card stays beside its heading while red borders walk through e
   await page.screenshot({
     path: testInfo.outputPath("highlight-only-amenities.png"),
   });
-  await page.locator("[data-guide-details-title]").click();
-  await expect(page.locator("[data-guide-editor-next]")).toHaveAttribute(
-    "data-guide-highlight",
-    "true",
-  );
-  const card = await openTip(page);
-  await expect(
-    card.getByRole("heading", { name: "Detaliile proprietății" }),
-  ).toBeVisible();
-  await card.getByRole("button", { name: "Continuă", exact: true }).click();
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "1",
-  );
+  await page.locator("[data-guide-photo-input]").focus();
+  await page.locator("[data-guide-photos]").scrollIntoViewIfNeeded();
   await expect(page.locator("[data-guide-photo-input]")).toHaveAttribute(
     "data-guide-highlight",
     "true",
@@ -632,17 +604,17 @@ test("a phone can visit and leave optional sections empty without adding markers
   await page.screenshot({
     path: testInfo.outputPath("highlight-only-phone.png"),
   });
-  await page.locator("[data-guide-editor-next]").click();
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "1",
+  await page.locator("[data-guide-photo-input]").focus();
+  await expect(page.locator("[data-guide-design-input]")).toHaveAttribute(
+    "data-guide-highlight",
+    "true",
   );
   expect(state.property.description).toBe("");
   expect(state.property.amenities).toEqual([]);
   expect(state.checkoutPosts).toBe(0);
 });
 
-test("normal step validation applies after the guide has been dismissed, including checkout deep links", async ({
+test("the full form stays visible while publication validation also applies after checkout return", async ({
   page,
 }) => {
   await guideFixture(page, {
@@ -652,18 +624,19 @@ test("normal step validation applies after the guide has been dismissed, includi
   });
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto(`/panou/proprietati/${id}?checkout=cancelled`);
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "0",
-  );
   await expect(page.locator(".guide-coachmark")).toHaveCount(0);
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
-  await expect(page.locator(".editor-error")).toContainText(
+  const editor = page.getByRole("region", { name: "Editorul proprietății" });
+  await expect(
+    editor.getByRole("heading", { name: "Adaugă fotografiile" }),
+  ).toBeVisible();
+  await expect(
+    editor.getByRole("heading", { name: "Alege prezentarea" }),
+  ).toBeVisible();
+  await expect(
+    editor.getByRole("button", { name: "Publică prezentarea" }),
+  ).toBeDisabled();
+  await expect(editor.locator("#editor-publication-requirement")).toContainText(
     "Adaugă un titlu de minimum 5 caractere.",
-  );
-  await expect(page.locator("[data-guide-editor-step]")).toHaveAttribute(
-    "data-guide-editor-step",
-    "0",
   );
 });
 

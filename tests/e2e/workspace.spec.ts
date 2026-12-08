@@ -35,7 +35,6 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   await page
     .getByRole("button", { name: "Grădină privată", exact: true })
     .click();
-  await page.getByRole("button", { name: "Adaugă fotografiile" }).click();
   await expect(
     page.getByRole("heading", { name: "Adaugă fotografiile" }),
   ).toBeVisible();
@@ -51,23 +50,10 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
   await page.getByRole("button", { name: /The Atelier/ }).click();
   await page.getByRole("button", { name: "Publică prezentarea" }).click();
-  await expect(page).toHaveURL(/\/panou\/proprietati\/[a-f0-9-]+$/);
-  await page.getByRole("button", { name: "Publică în demo" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Site-ul proprietății a fost publicat și pregătit de distribuire.",
-  );
-  await page.getByRole("button", { name: "Înapoi la editare" }).click();
-  await page.getByRole("button", { name: /Detaliile proprietății/ }).click();
-  await expect(page.locator(".published-card")).toContainText(
-    "Publicat în demo",
-  );
-  const editorUrl = page.url();
-  await page.reload();
-  await expect(page.getByLabel("Titlul proprietății")).toHaveValue(
-    "A new chapter in Austin",
-  );
-  const propertyId = editorUrl.split("/").pop();
-  await page.goto(`/previzualizare/${propertyId}`);
+  await expect(page).toHaveURL(/\/previzualizare\/[a-f0-9-]+$/);
+  const previewUrl = page.url();
+  const propertyId = previewUrl.split("/").pop();
+  const editorUrl = `/panou/proprietati/${propertyId}`;
   await expect(page.locator(".website-panorama")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A new chapter in Austin", level: 1 }),
@@ -77,10 +63,12 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
     540,
   );
   await page.goto(editorUrl);
+  await expect(page.locator(".published-card")).toContainText(
+    "Publicat în demo",
+  );
   await page.getByLabel("Titlul proprietății").fill("An even better chapter");
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   const publishedStep = page.getByRole("region", {
-    name: "Fotografii și prezentare",
+    name: "Editorul proprietății",
   });
   await expect(
     publishedStep.getByRole("heading", { name: "Adaugă fotografiile" }),
@@ -89,13 +77,8 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   await publishedStep
     .getByRole("button", { name: "Publică prezentarea" })
     .click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Modificările au fost salvate" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(previewUrl);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.goto(`/previzualizare/${propertyId}`);
   await expect(page.locator(".website-minimal")).toBeVisible();
   await page.goto(editorUrl);
   await page.getByRole("button", { name: "Șterge site-ul publicat" }).click();
@@ -119,10 +102,7 @@ for (const touch of [false, true]) {
       page,
     }) => {
       const editorPath = "/panou/proprietati/demo-penthouse";
-      const openPhotos = () =>
-        page.getByRole("button", { name: "Adaugă fotografiile" }).click();
       await page.goto(editorPath);
-      await openPhotos();
       await page
         .locator('input[type="file"]')
         .setInputFiles(
@@ -243,7 +223,6 @@ for (const touch of [false, true]) {
       ).toBeVisible();
 
       await page.reload();
-      await openPhotos();
       expect(await sources()).toEqual(finalOrder);
 
       await page.goto("/previzualizare/demo-penthouse");
@@ -332,10 +311,12 @@ test("each template has working gallery controls and honest preview contact beha
 
 test("incomplete properties cannot publish", async ({ page }) => {
   await page.goto("/panou/proprietati/noua");
-  await page.getByRole("button", { name: /Fotografii și prezentare/ }).click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Adaugă un titlu" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Publică prezentarea" }),
+  ).toBeDisabled();
+  await expect(page.locator("#editor-publication-requirement")).toContainText(
+    "Adaugă un titlu",
+  );
   await page.getByRole("button", { name: "Salvează modificările" }).click();
   await expect(page).toHaveURL(/\/panou\/proprietati\/[a-f0-9-]+$/);
   const id = new URL(page.url()).pathname.split("/").at(-1);
