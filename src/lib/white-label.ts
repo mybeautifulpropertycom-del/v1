@@ -46,12 +46,14 @@ export function isAgencyInvitationId(value: unknown): value is string {
   );
 }
 
-export function confirmedAgencyInvitation(user: User | null) {
+export function savedAgencyInvitationId(user: User | null) {
   const id = user?.user_metadata?.[agencyInvitationMetadataKey];
-  return user?.email_confirmed_at &&
-    !user.is_anonymous &&
-    isAgencyInvitationId(id)
-    ? id
+  return isAgencyInvitationId(id) ? id : null;
+}
+
+export function confirmedAgencyInvitation(user: User | null) {
+  return user?.email_confirmed_at && !user.is_anonymous
+    ? savedAgencyInvitationId(user)
     : null;
 }
 
@@ -100,6 +102,7 @@ export async function whiteLabelRequest<T>(
     | "white_label_admin_account"
     | "white_label_team"
     | "white_label_manage"
+    | "white_label_invitation_preview"
     | "white_label_accept",
   params?: Record<string, unknown>,
   signal?: AbortSignal,

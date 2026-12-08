@@ -9,7 +9,7 @@ import { trackAccountSignup } from "@/lib/google-ads";
 import {
   agencyInvitationMetadataKey,
   agencyPath,
-  whiteLabelRequest,
+  savedAgencyInvitationId,
   type AgencyInvitationPreview,
 } from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
@@ -64,7 +64,13 @@ export function Auth({
           setOtherAccount(true);
           return;
         }
-        router.replace(destination);
+        router.replace(
+          destination === "/panou" &&
+            user.is_anonymous &&
+            savedAgencyInvitationId(user)
+            ? agencyPath
+            : destination,
+        );
       })
       .catch(() => {
         /* Keep the login form available if the session cannot be checked. */
@@ -200,17 +206,6 @@ export function Auth({
           password,
         });
         if (error) throw error;
-        if (invitation) {
-          try {
-            await whiteLabelRequest(
-              "white_label_accept",
-              { p_invitation: invitation.id },
-              AbortSignal.timeout(6000),
-            );
-          } catch {
-            // The agency page can show any invitation that is still available.
-          }
-        }
         router.replace(destination);
       }
     } catch (e) {
@@ -443,9 +438,7 @@ export function Auth({
                         : "Creează contul"
                       : mode === "forgot"
                         ? "Trimite linkul de resetare"
-                        : invitation
-                          ? "Autentifică-te și acceptă invitația"
-                          : "Autentificare"}
+                        : "Autentificare"}
                 <ArrowRight size={16} />
               </button>
               {resetPassword && !recoveryReady && (

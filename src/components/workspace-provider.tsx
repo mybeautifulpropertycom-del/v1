@@ -10,6 +10,7 @@ import {
 } from "react";
 import { BrandSymbol } from "./brand-symbol";
 import { useParams, useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { Check, LoaderCircle, X } from "lucide-react";
 import type { Profile, Property, Workspace } from "@/lib/model";
 import {
@@ -28,7 +29,10 @@ import { useAgentOnboarding } from "./use-agent-onboarding";
 import type { GuideStatus } from "@/lib/agent-onboarding";
 import { adminRequest } from "@/lib/admin-client";
 import { AgencyWorkspaceProvider } from "./agency-workspace-provider";
-import { confirmedAgencyInvitation } from "@/lib/white-label";
+import {
+  confirmedAgencyInvitation,
+  savedAgencyInvitationId,
+} from "@/lib/white-label";
 import Link from "next/link";
 
 type WorkspaceContext = Workspace & {
@@ -119,10 +123,12 @@ export function WorkspaceProvider({
   );
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [pendingRegistration, setPendingRegistration] = useState(false);
-  const [agencyInvitationId, setAgencyInvitationId] = useState<string | null>(
-    null,
-  );
+  const [accountUser, setAccountUser] = useState<User | null>(null);
+  const pendingRegistration = accountUser?.is_anonymous === true;
+  const pendingEmail = pendingRegistration ? accountUser.new_email : undefined;
+  const invitationId = pendingEmail
+    ? savedAgencyInvitationId(accountUser)
+    : confirmedAgencyInvitation(accountUser);
   const {
     guideStatus,
     guideCreationSeen,
@@ -197,8 +203,7 @@ export function WorkspaceProvider({
             "Nu am putut încărca spațiul de lucru. Verifică conexiunea și configurarea Supabase.",
           );
         if (active) {
-          setPendingRegistration(user.is_anonymous === true);
-          setAgencyInvitationId(confirmedAgencyInvitation(user));
+          setAccountUser(user);
           setIsAdmin(!adminResult.error && adminResult.data === true);
           commit({
             profile: profileResult.data as Profile,
@@ -220,8 +225,7 @@ export function WorkspaceProvider({
         session &&
         session.user.id === stateRef.current?.profile.id
       ) {
-        setPendingRegistration(session.user.is_anonymous === true);
-        setAgencyInvitationId(confirmedAgencyInvitation(session.user));
+        setAccountUser(session.user);
       }
     });
     return () => {
@@ -245,8 +249,7 @@ export function WorkspaceProvider({
             user.id === stateRef.current?.profile.id &&
             !user.is_anonymous
           ) {
-            setPendingRegistration(false);
-            setAgencyInvitationId(confirmedAgencyInvitation(user));
+            setAccountUser(user);
           }
         })
         .catch(() => {});
@@ -599,7 +602,8 @@ export function WorkspaceProvider({
           supabaseConfigured && !managedOwnerId ? state.profile.id : undefined
         }
         pendingRegistration={pendingRegistration}
-        invitationId={agencyInvitationId}
+        pendingEmail={pendingEmail}
+        invitationId={invitationId}
         onAgencyAccess={syncAgencyProfileRole}
       >
         {children}

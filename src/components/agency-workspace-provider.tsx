@@ -7,14 +7,25 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { whiteLabelRequest, type AgencyAccess } from "@/lib/white-label";
+import {
+  whiteLabelRequest,
+  type AgencyAccess,
+  type AgencyInvitationPreview,
+} from "@/lib/white-label";
 
 const AgencyWorkspace = createContext<{
   access: AgencyAccess | null;
+  pendingAgencyName: string | null;
   loading: boolean;
   error: string;
   refresh: () => void;
-}>({ access: null, loading: false, error: "", refresh: () => {} });
+}>({
+  access: null,
+  pendingAgencyName: null,
+  loading: false,
+  error: "",
+  refresh: () => {},
+});
 
 export function useAgencyWorkspace() {
   return useContext(AgencyWorkspace);
@@ -24,16 +35,21 @@ export function AgencyWorkspaceProvider({
   accountId,
   pendingRegistration,
   invitationId,
+  pendingEmail,
   onAgencyAccess,
   children,
 }: {
   accountId: string | undefined;
   pendingRegistration: boolean;
   invitationId: string | null;
+  pendingEmail?: string;
   onAgencyAccess: () => void;
   children: ReactNode;
 }) {
   const [access, setAccess] = useState<AgencyAccess | null>(null);
+  const [pendingAgencyName, setPendingAgencyName] = useState<string | null>(
+    null,
+  );
   const [loading, setLoading] = useState(Boolean(accountId));
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -62,6 +78,7 @@ export function AgencyWorkspaceProvider({
         signal,
       );
       if (
+        pendingRegistration ||
         !invitationId ||
         !current?.invitations?.some((invite) => invite.id === invitationId)
       )
@@ -82,11 +99,26 @@ export function AgencyWorkspaceProvider({
         signal,
       );
     }
-    void loadAccess()
-      .then((result) => {
+    const preview =
+      pendingEmail && invitationId
+        ? whiteLabelRequest<AgencyInvitationPreview | null>(
+            "white_label_invitation_preview",
+            { p_invitation: invitationId },
+            signal,
+          ).catch(() => null)
+        : null;
+    void Promise.all([loadAccess(), preview])
+      .then(([result, invitation]) => {
         if (signal.aborted) return;
         if (result?.agency) onAgencyAccess();
         setAccess(result);
+        setPendingAgencyName(
+          invitation &&
+            invitation.email.toLowerCase() ===
+              pendingEmail?.trim().toLowerCase()
+            ? invitation.agency_name
+            : null,
+        );
       })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause.message);
@@ -95,12 +127,21 @@ export function AgencyWorkspaceProvider({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [accountId, pendingRegistration, invitationId, onAgencyAccess, revision]);
+  }, [
+    accountId,
+    pendingRegistration,
+    pendingEmail,
+    invitationId,
+    onAgencyAccess,
+    revision,
+  ]);
 
   return (
     <AgencyWorkspace.Provider
       value={{
         access: accountId ? access : null,
+        pendingAgencyName:
+          accountId && pendingRegistration ? pendingAgencyName : null,
         loading: Boolean(accountId) && loading,
         error: accountId ? error : "",
         refresh: () => setRevision((value) => value + 1),

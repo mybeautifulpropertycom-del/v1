@@ -326,7 +326,7 @@ test("an invited agent accepts the invitation and keeps the existing agent tools
   });
   await page.goto("/autentificare?actiune=agentie");
   await expect(page).toHaveURL(new RegExp("/panou/agentie$"));
-  await page.getByRole("button", { name: "Acceptă invitația" }).click();
+  await page.getByRole("button", { name: "Confirmă invitația" }).click();
   await expect(page.getByRole("heading", { name: agencyName })).toBeVisible();
   await expect(page.getByRole("link", { name: "Echipa mea" })).toBeVisible();
   await expect(
@@ -380,7 +380,7 @@ test("the emailed invitation opens signup with a fixed address and recognizes an
   existing = true;
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Autentifică-te și acceptă invitația" }),
+    page.getByRole("button", { name: "Autentificare", exact: true }),
   ).toBeVisible();
   await expect(emailField).toHaveValue(invitedEmail);
   await expect(page.getByLabel("Nume complet")).toHaveCount(0);
@@ -413,6 +413,7 @@ test("signup from an agency invitation joins the team after confirming in anothe
   let verified = false;
   let registered = false;
   let joined = false;
+  let confirmationRequests = 0;
   const user = () => ({
     id: owner,
     aud: "authenticated",
@@ -441,11 +442,20 @@ test("signup from an agency invitation joins the team after confirming in anothe
           if (request.method() === "PUT") {
             const body = request.postDataJSON();
             expect(body.email).toBe(invitedEmail);
-            expect(body.data).toMatchObject({
-              white_label_invitation_id: agencyId,
-            });
-            metadata = body.data;
-            registered = true;
+            if (registered) {
+              expect(body.data).toBeUndefined();
+              expect(body.password).toBeUndefined();
+              expect(url.searchParams.get("redirect_to")).toMatch(
+                /\/confirma-email$/,
+              );
+              confirmationRequests++;
+            } else {
+              expect(body.data).toMatchObject({
+                white_label_invitation_id: agencyId,
+              });
+              metadata = body.data;
+              registered = true;
+            }
           }
           return route.fulfill({ json: user() });
         case "/auth/v1/verify":
@@ -501,9 +511,25 @@ test("signup from an agency invitation joins the team after confirming in anothe
   await page
     .getByRole("button", { name: "Creează contul și acceptă invitația" })
     .click();
+  await expect(page.getByRole("heading", { name: agencyName })).toBeVisible();
+  await page.getByRole("link", { name: "Profilul meu" }).click();
+  await expect(page.locator(".profile-role-field")).toContainText(
+    `Agent imobiliar · ${agencyName}`,
+  );
+  await expect(page.locator(".profile-role-field select")).toHaveCount(0);
+  await page
+    .locator(".profile-role-field")
+    .getByRole("link", { name: "Confirmă invitația" })
+    .click();
   await expect(
-    page.getByRole("heading", { name: "Confirmă adresa de e-mail" }),
-  ).toBeVisible();
+    page.getByRole("button", { name: "Verifică invitațiile" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Cere un link nou de confirmare" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirmă invitația" }).click();
+  await expect(page.getByRole("status")).toContainText(invitedEmail);
+  expect(confirmationRequests).toBe(1);
   expect(joined).toBe(false);
 
   const emailBrowser = await browser.newContext({
@@ -526,6 +552,14 @@ test("signup from an agency invitation joins the team after confirming in anothe
       confirmation.getByRole("link", { name: "Echipa mea" }),
     ).toBeVisible();
     expect(joined).toBe(true);
+    await confirmation.getByRole("link", { name: "Profilul meu" }).click();
+    await expect(confirmation.locator(".profile-role-field")).toContainText(
+      `Agent imobiliar · ${agencyName}`,
+    );
+    await expect(
+      confirmation.getByRole("button", { name: "Schimbă tipul de profil" }),
+    ).toHaveCount(0);
+    await confirmation.getByRole("link", { name: "Echipa mea" }).click();
     await confirmation
       .getByRole("link", { name: "Mesaje, Calendar și CRM" })
       .click();
@@ -534,6 +568,7 @@ test("signup from an agency invitation joins the team after confirming in anothe
     ).toBeVisible();
     await expect(confirmation.getByRole("tab", { name: "CRM" })).toBeVisible();
     await confirmation.getByRole("link", { name: "Echipa mea" }).click();
+    await expect(confirmation).toHaveURL(/\/panou\/agentie$/);
     await confirmation.reload();
     await expect(
       confirmation.getByRole("heading", { name: agencyName }),

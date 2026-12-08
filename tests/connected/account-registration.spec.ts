@@ -184,10 +184,7 @@ test("signup opens the workspace and enables publication before email confirmati
     ),
   ).toBe(conversions);
 
-  await page.goto("/panou/agentie");
-  await page
-    .getByRole("link", { name: "Cere un link nou de confirmare" })
-    .click();
+  await page.goto("/confirma-email");
   await page.getByRole("button", { name: "Trimite un link nou" }).click();
   await expect(page.getByRole("status")).toContainText(
     "Am solicitat un link nou",

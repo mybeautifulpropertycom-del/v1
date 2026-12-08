@@ -49,15 +49,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { agentId } = useParams<{ agentId?: string }>();
   const { profile, demo, isAdmin, signOut, unreadCount, managedOwnerId } =
     useWorkspace();
-  const { access: agencyAccess } = useAgencyWorkspace();
+  const { access: agencyAccess, pendingAgencyName } = useAgencyWorkspace();
   const agency = agencyAccess?.agency;
   const canChooseAccount = isAdmin || agency?.role === "manager";
   const agencyLabel = agency
     ? agency.role === "manager"
       ? "Agenția mea"
       : "Echipa mea"
-    : agencyAccess?.invitations?.length
-      ? "Invitații agenție"
+    : pendingAgencyName || agencyAccess?.invitations?.length
+      ? "Confirmă invitația"
       : null;
   const paths = propertyWorkspacePaths(managedOwnerId);
   const tabs = nav.map((item) => {
@@ -95,6 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               : agency?.role === "manager"
                 ? "Administrator de agenție"
                 : agency?.name ||
+                  pendingAgencyName ||
                   (profile.profile_role === "owner"
                     ? "Cont de proprietar"
                     : "Cont de agent")}

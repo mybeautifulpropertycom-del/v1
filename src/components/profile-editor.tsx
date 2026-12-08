@@ -21,6 +21,7 @@ import {
 } from "@/lib/model";
 import { requestProfileBio } from "@/lib/profile-bio-client";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
+import { agencyPath } from "@/lib/white-label";
 import {
   isProfileBioRole,
   profileBioRoles,
@@ -34,8 +35,13 @@ export function ProfileEditor() {
   const [fileName, setFileName] = useState("");
   const { profile, saveProfile, uploadAvatar, notify, demo, managedOwnerId } =
     useWorkspace();
-  const { access: agencyAccess } = useAgencyWorkspace();
+  const {
+    access: agencyAccess,
+    pendingAgencyName,
+    loading: agencyLoading,
+  } = useAgencyWorkspace();
   const agency = agencyAccess?.agency;
+  const agencyName = agency?.name || pendingAgencyName;
   const { home, edit } = propertyWorkspacePaths(managedOwnerId);
   const [form, setForm] = useState<Profile>(() => ({
     ...profile,
@@ -49,7 +55,8 @@ export function ProfileEditor() {
   const [redirecting, setRedirecting] = useState(false);
   const [editingRole, setEditingRole] = useState(false);
   const focusRoleNext = useRef(false);
-  const role = form.profile_role;
+  const role = agencyName ? "agent" : form.profile_role;
+  const displayAgencyName = agencyName || form.agency;
   const [remaining, setRemaining] = useState<number | null>(null);
   const [generatingBio, setGeneratingBio] = useState(false);
   const [bioError, setBioError] = useState("");
@@ -96,7 +103,8 @@ export function ProfileEditor() {
     e.preventDefault();
     if (uploading || busy || generatingBio || redirecting) return;
     setError("");
-    const errors = profileErrors(form);
+    const updatedProfile = { ...form, profile_role: role };
+    const errors = profileErrors(updatedProfile);
     if (errors.length) {
       setError(errors.join(" "));
       return;
@@ -105,7 +113,7 @@ export function ProfileEditor() {
     try {
       const firstCompletion =
         !profile.profile_completed_at && profileErrors(profile).length > 0;
-      await saveProfile(form);
+      await saveProfile(updatedProfile);
       notify(t.saved);
       setSaved(true);
       if (firstCompletion) setRedirecting(true);
@@ -133,7 +141,7 @@ export function ProfileEditor() {
       const result = await requestProfileBio(
         {
           role,
-          agency: role === "agent" ? agency?.name || form.agency : "",
+          agency: role === "agent" ? displayAgencyName : "",
           previousBio: form.bio.slice(0, 1000),
         },
         undefined,
@@ -264,13 +272,22 @@ export function ProfileEditor() {
               />
             </label>
             <div className="profile-role-field">
-              {agency ? (
-                <p
-                  className="profile-role-value"
-                  data-profile-guide-field="agency"
-                >
-                  {profileBioRoles.agent} · {agency.name}
-                </p>
+              {agencyName ? (
+                <>
+                  <p
+                    className="profile-role-value"
+                    data-profile-guide-field="agency"
+                  >
+                    {profileBioRoles.agent} · {agencyName}
+                  </p>
+                  {!agency && (
+                    <Link href={agencyPath} className="text-button">
+                      Confirmă invitația
+                    </Link>
+                  )}
+                </>
+              ) : agencyLoading && !agencyAccess ? (
+                <p role="status">Se verifică profilul…</p>
               ) : editingRole || !role ? (
                 <label>
                   Tipul de profil
@@ -472,8 +489,8 @@ export function ProfileEditor() {
               <AgentAvatar profile={form} />
             </div>
             <h2>{form.name || "Numele tău aici"}</h2>
-            {role === "agent" && form.agency.trim() && (
-              <span>{form.agency}</span>
+            {role === "agent" && displayAgencyName.trim() && (
+              <span>{displayAgencyName}</span>
             )}
             <p>{form.bio || "Prezentarea ta va apărea aici."}</p>
             <div className="preview-contact">
