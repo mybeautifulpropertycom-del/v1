@@ -12,6 +12,7 @@ import "@/styles/property-print.css";
 import "@/styles/neighbourhood.css";
 import "@/styles/workspace-typography.css";
 import "@/styles/agent-guide.css";
+import "@/styles/white-label.css";
 import { htmlLanguage } from "@/i18n/config";
 import { GOOGLE_ADS_ID } from "@/lib/google-ads";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";

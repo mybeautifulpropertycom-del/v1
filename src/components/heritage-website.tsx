@@ -6,6 +6,7 @@ import { PropertyNeighbourhood } from "./property-neighbourhood";
 import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
 import { AgentAvatar } from "./agent-avatar";
+import { AgencyWordmark } from "./agency-wordmark";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
@@ -114,6 +115,7 @@ function HeritagePhotoGallery({
 export function HeritageWebsite({
   property,
   profile,
+  brand,
   preview = false,
   sample = false,
   onEdit,
@@ -207,7 +209,11 @@ export function HeritageWebsite({
       )}
       <header className="heritage-nav heritage-pad">
         <a className="heritage-wordmark" href="#home">
-          <span>{profile.agency || profile.name}</span>
+          {brand ? (
+            <AgencyWordmark brand={brand} />
+          ) : (
+            <span>{profile.agency || profile.name}</span>
+          )}
         </a>
         <nav aria-label="Navigarea proprietății">
           <PropertySectionLinks property={property} sample={sample} />
@@ -547,7 +553,9 @@ export function HeritageWebsite({
               </span>
               <div>
                 <strong>{profile.name || "Agentul tău"}</strong>
-                {profile.agency && <span>{profile.agency}</span>}
+                {(brand?.name || profile.agency) && (
+                  <span>{brand?.name || profile.agency}</span>
+                )}
               </div>
             </div>
             {profile.bio && <p>{profile.bio}</p>}
@@ -612,13 +620,13 @@ export function HeritageWebsite({
       </main>
       <footer className="heritage-footer heritage-pad property-footer">
         <a href="#home" className="footer-identity">
-          <FooterIdentityLogo />
+          <FooterIdentityLogo brand={brand} />
           <span className="footer-agent-details">
-            <span>{profile.agency || profile.name}</span>
+            <span>{brand?.name || profile.agency || profile.name}</span>
             <span className="footer-mobile-address">{property.location}</span>
           </span>
         </a>
-        <FooterBrand />
+        {!brand && <FooterBrand />}
       </footer>
       <PropertyMobileContact
         phone={profile.phone}

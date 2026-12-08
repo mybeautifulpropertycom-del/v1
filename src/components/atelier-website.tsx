@@ -7,6 +7,7 @@ import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
 import { AtelierMobileGallery } from "./atelier-mobile-gallery";
 import { AgentAvatar } from "./agent-avatar";
+import { AgencyWordmark } from "./agency-wordmark";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
@@ -40,6 +41,7 @@ import { ViewingDialog } from "./viewing-dialog";
 export function AtelierWebsite({
   property,
   profile,
+  brand,
   preview = false,
   sample = false,
   onEdit,
@@ -180,14 +182,20 @@ export function AtelierWebsite({
       )}
       <header className="atelier-nav" id="home">
         <a className="atelier-brand" href="#home">
-          <span className="atelier-brand-mark">
-            {initials || "A"}
-            <ArrowUpRight size={17} />
-          </span>
-          <span>
-            {profile.agency || profile.name || "Agentul tău"}
-            <small>O PERSPECTIVĂ MAI PERSONALĂ</small>
-          </span>
+          {brand ? (
+            <AgencyWordmark brand={brand} />
+          ) : (
+            <>
+              <span className="atelier-brand-mark">
+                {initials || "A"}
+                <ArrowUpRight size={17} />
+              </span>
+              <span>
+                {profile.agency || profile.name || "Agentul tău"}
+                <small>O PERSPECTIVĂ MAI PERSONALĂ</small>
+              </span>
+            </>
+          )}
         </a>
         <nav aria-label="Navigarea proprietății">
           <PropertySectionLinks property={property} sample={sample} />
@@ -529,7 +537,7 @@ export function AtelierWebsite({
               </span>
               <div>
                 <strong>{profile.name}</strong>
-                <span>{profile.agency}</span>
+                <span>{brand?.name || profile.agency}</span>
               </div>
             </div>
             {profile.bio && <p>{profile.bio}</p>}
@@ -687,14 +695,14 @@ export function AtelierWebsite({
       </main>
       <footer className="atelier-footer atelier-pad property-footer">
         <a href="#home" className="footer-identity">
-          <FooterIdentityLogo />
+          <FooterIdentityLogo brand={brand} />
           <span className="footer-agent-details">
-            <span>{profile.agency || profile.name}</span>
+            <span>{brand?.name || profile.agency || profile.name}</span>
             <span className="footer-mobile-address">{property.location}</span>
           </span>
           <ArrowUpRight size={16} />
         </a>
-        <FooterBrand />
+        {!brand && <FooterBrand />}
       </footer>
       <PropertyMobileContact
         phone={profile.phone}

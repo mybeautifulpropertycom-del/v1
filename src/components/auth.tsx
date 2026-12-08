@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
 import { trackAccountSignup } from "@/lib/google-ads";
+import { agencyPath } from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
 import {
   confirmationPath,
@@ -18,11 +19,13 @@ export function Auth({
   initialMode = "login",
   redirectAuthenticated = false,
   publishListing = false,
+  agencyInvitation = false,
 }: {
   resetPassword?: boolean;
   initialMode?: "login" | "signup";
   redirectAuthenticated?: boolean;
   publishListing?: boolean;
+  agencyInvitation?: boolean;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
   const [name, setName] = useState("");
@@ -36,7 +39,11 @@ export function Auth({
   const submitting = useRef(false);
   const router = useRouter();
   const supabase = getSupabase();
-  const destination = publishListing ? "/panou/proprietati/noua" : "/panou";
+  const destination = agencyInvitation
+    ? agencyPath
+    : publishListing
+      ? "/panou/proprietati/noua"
+      : "/panou";
   useEffect(() => {
     if (!redirectAuthenticated || resetPassword || !supabase) return;
     let active = true;
@@ -244,7 +251,9 @@ export function Auth({
                   ? "Creează un cont și publică gratuit anunțuri cu fotografii."
                   : mode === "forgot"
                     ? "Introdu adresa de e-mail și îți trimitem un link de resetare a parolei."
-                    : "Autentifică-te în contul tău."}
+                    : agencyInvitation
+                      ? "Folosește adresa de e-mail indicată de agenție."
+                      : "Autentifică-te în contul tău."}
           </p>
           {!supabase ? (
             <div className="auth-demo-note">

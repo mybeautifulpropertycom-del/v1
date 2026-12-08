@@ -3,6 +3,9 @@ import { PLATFORM_CONTACT_EMAIL } from "@/lib/platform-brand";
 import { Brand } from "./brand";
 import { AgentAvatar } from "./agent-avatar";
 import { AgentGuide } from "./agent-guide";
+import { AgencyWordmark } from "./agency-wordmark";
+import { useAgencyWorkspace } from "./agency-workspace-provider";
+import { agencyPath } from "@/lib/white-label";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,6 +24,7 @@ import {
   Plus,
   ShieldCheck,
   UserRound,
+  UsersRound,
   Megaphone,
   X,
 } from "lucide-react";
@@ -44,6 +48,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { profile, demo, isAdmin, signOut, unreadCount, managedOwnerId } =
     useWorkspace();
+  const { access: agencyAccess } = useAgencyWorkspace();
+  const agency = agencyAccess?.agency;
+  const agencyLabel = agency
+    ? agency.role === "manager"
+      ? "Agenția mea"
+      : "Echipa mea"
+    : agencyAccess?.invitations?.length
+      ? "Invitații agenție"
+      : null;
   const paths = propertyWorkspacePaths(managedOwnerId);
   const tabs = nav.map((item) => {
     const href = paths.home + item.href.slice("/panou".length);
@@ -79,7 +92,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 : "Administrator"
               : profile.profile_role === "owner"
                 ? "Cont de proprietar"
-                : "Cont de agent"}
+                : agency?.role === "manager"
+                  ? "Administrator de agenție"
+                  : agency?.name || "Cont de agent"}
         </small>
       </span>
       <ChevronDown size={14} aria-hidden="true" />
@@ -100,7 +115,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           className="brand-link"
           onClick={() => setMenu(false)}
         >
-          <Brand />
+          {agency ? <AgencyWordmark brand={agency} /> : <Brand />}
         </Link>
         {isAdmin ? (
           <button
@@ -117,6 +132,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <span className="nav-caption">SPAȚIUL TĂU DE LUCRU</span>
         <nav aria-label="Navigare principală">
+          {agencyLabel && (
+            <Link
+              href={agencyPath}
+              className={`nav-link ${path === agencyPath ? "active" : ""}`}
+              onClick={() => setMenu(false)}
+            >
+              <UsersRound size={19} />
+              <span>{agencyLabel}</span>
+            </Link>
+          )}
           {isAdmin && !managedOwnerId && (
             <Link
               href="/panou/administrare"
@@ -214,8 +239,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <strong>
                 {path.startsWith("/panou/administrare")
                   ? "Administrare"
-                  : tabs.find((n) => n.href === path)?.label ||
-                    "Editorul proprietății"}
+                  : path === agencyPath
+                    ? agencyLabel || "Agenție"
+                    : tabs.find((n) => n.href === path)?.label ||
+                      "Editorul proprietății"}
               </strong>
             </span>
           </div>

@@ -26,6 +26,7 @@ export default async function Page({ params, searchParams }: Props) {
     <PublicPropertyPage
       property={data.property}
       profile={data.profile}
+      brand={data.brand}
       film={data.film ?? undefined}
       videoIncluded={data.videoIncluded}
     />

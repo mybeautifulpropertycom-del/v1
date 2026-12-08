@@ -1,0 +1,270 @@
+.agency-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.agency-wordmark svg {
+  flex: 0 0 auto;
+}
+
+.agency-wordmark span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agency-wordmark img {
+  display: block;
+  width: auto;
+  max-width: min(156px, 42vw);
+  height: 42px;
+  object-fit: contain;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.sidebar .agency-wordmark img {
+  height: 48px;
+  max-width: 184px;
+}
+
+.property-footer .agency-footer-logo {
+  display: block;
+  width: auto;
+  max-width: 64px;
+  object-fit: contain;
+}
+
+.property-footer > .footer-identity:has(.agency-footer-logo) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agency-page {
+  display: grid;
+  gap: 24px;
+}
+
+.agency-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.agency-page-heading h1 {
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+
+.agency-page-heading p,
+.agency-panel p,
+.agency-brand-form p,
+.agency-grant-dialog p {
+  margin: 0;
+}
+
+.agency-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid #dfe4da;
+  border-radius: 13px;
+  background: #f0f3ed;
+}
+
+.agency-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #355044;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.agency-tabs button[aria-pressed="true"] {
+  background: #193d2d;
+  color: #fff;
+}
+
+.agency-panel,
+.agency-people,
+.agency-brand-form,
+.agency-grant-form {
+  display: grid;
+  gap: 18px;
+}
+
+.agency-people {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.agency-invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.agency-page .form-card h2 {
+  margin: 0 0 7px;
+}
+
+.agency-quick-links,
+.agency-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.agency-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agency-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px 0;
+  border-bottom: 1px solid #e6e9e2;
+}
+
+.agency-list li:last-child {
+  border-bottom: 0;
+}
+
+.agency-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agency-list small {
+  display: block;
+  margin-top: 3px;
+  color: #526457;
+}
+
+.agency-row-actions button,
+.agency-properties a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.agency-people section > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.agency-brand-form {
+  max-width: 660px;
+}
+
+.agency-logo-preview {
+  display: grid;
+  place-items: center;
+  min-height: 108px;
+  padding: 15px;
+  border: 1px dashed #cbd6c9;
+  border-radius: 12px;
+  background: #f6f8f4;
+}
+
+.agency-logo-preview img,
+.agency-logo-preview .agency-wordmark img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 74px;
+  object-fit: contain;
+}
+
+.agency-empty p {
+  margin: 0 0 16px;
+}
+
+.agency-grant-dialog {
+  width: min(450px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  border: 1px solid #dfe4da;
+  border-radius: 18px;
+  color: #1d3127;
+  background: #fcfdfb;
+  padding: 22px;
+  box-shadow: 0 18px 70px #182e2440;
+}
+
+.agency-grant-dialog::backdrop {
+  background: #13261db0;
+}
+
+.agency-grant-dialog .form-card-heading .icon-button {
+  margin-left: auto;
+}
+
+.agency-grant-form .button {
+  justify-self: start;
+}
+
+@media (max-width: 1000px) {
+  .agency-invite-form {
+    grid-template-columns: 1fr auto;
+  }
+
+  .agency-invite-form > div {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .agency-page {
+    gap: 16px;
+  }
+
+  .agency-people,
+  .agency-invite-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agency-tabs {
+    width: 100%;
+  }
+
+  .agency-tabs button {
+    flex: 1 1 auto;
+  }
+
+  .agency-page-heading {
+    display: grid;
+    gap: 10px;
+  }
+
+  .property-footer .agency-footer-logo {
+    max-width: 54px;
+  }
+}

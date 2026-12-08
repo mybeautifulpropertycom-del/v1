@@ -10,13 +10,17 @@ import {
 import { propertyStory } from "@/lib/property-story";
 import { siteUrl } from "@/lib/seo";
 import { PropertyPrintControls } from "./property-print-controls";
+import { AgencyWordmark } from "./agency-wordmark";
+import type { AgencyBrand } from "@/lib/white-label";
 
 export function PropertyPrint({
   property,
   profile,
+  brand,
 }: {
   property: PublicProperty;
   profile: PublicProfile;
+  brand?: AgencyBrand | null;
 }) {
   const copy = propertyStory(property);
   const url = siteUrl(publicPath(property));
@@ -69,6 +73,7 @@ export function PropertyPrint({
       <PropertyPrintControls publicUrl={url} />
       <article>
         <header className="property-print-heading">
+          {brand && <AgencyWordmark brand={brand} />}
           <p>
             {propertyTypeLabel(property.type)}{" "}
             {property.transaction === "rent" ? "de închiriat" : "de vânzare"}
@@ -155,7 +160,9 @@ export function PropertyPrint({
               <strong>{profile.name}</strong>
             </p>
           )}
-          {profile.agency && <p>{profile.agency}</p>}
+          {(brand?.name || profile.agency) && (
+            <p>{brand?.name || profile.agency}</p>
+          )}
           {profile.email && (
             <p>
               <a href={`mailto:${profile.email}`}>{profile.email}</a>

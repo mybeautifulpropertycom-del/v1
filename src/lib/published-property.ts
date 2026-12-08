@@ -4,6 +4,7 @@ import { serverSupabase } from "./supabase";
 import { publicPath, type PublicProfile, type PublicProperty } from "./model";
 import { propertyMetadata } from "./seo";
 import { propertyShareSource, shareImageVersion } from "./property-share-image";
+import type { AgencyBrand } from "./white-label";
 
 export const UNAVAILABLE_PAGE_TITLE = "Această pagină nu este disponibilă.";
 export const SOLD_PROPERTY_TITLE = "Această proprietate a fost vândută.";
@@ -33,6 +34,7 @@ export const getPublished = cache(
   ): Promise<{
     property: PublicProperty;
     profile: PublicProfile;
+    brand?: AgencyBrand | null;
     film?: { src: string; poster?: string } | null;
     videoIncluded?: boolean;
   } | null> => {

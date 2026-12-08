@@ -17,5 +17,11 @@ export default async function Page({
   searchParams: Promise<{ actiune?: string | string[] }>;
 }) {
   const { actiune } = await searchParams;
-  return <Auth redirectAuthenticated publishListing={actiune === "publica"} />;
+  return (
+    <Auth
+      redirectAuthenticated
+      publishListing={actiune === "publica"}
+      agencyInvitation={actiune === "agentie"}
+    />
+  );
 }

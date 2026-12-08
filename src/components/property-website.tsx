@@ -1,5 +1,6 @@
 "use client";
 import type { PublicProfile, PublicProperty } from "@/lib/model";
+import type { AgencyBrand } from "@/lib/white-label";
 import type { EditableField } from "./website-editable-text";
 import { EditorialWebsite, type PropertyFilm } from "./editorial-website";
 import { HeritageWebsite } from "./heritage-website";
@@ -8,6 +9,7 @@ export type { EditableField } from "./website-editable-text";
 export type PropertyWebsiteProps = {
   property: PublicProperty;
   profile: PublicProfile;
+  brand?: AgencyBrand | null;
   preview?: boolean;
   previewBackLink?: { href: string; label: string };
   sample?: boolean;

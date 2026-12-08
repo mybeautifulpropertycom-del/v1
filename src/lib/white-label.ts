@@ -1,0 +1,73 @@
+import { getSupabase } from "./supabase";
+
+export type AgencyBrand = { name: string; logo_path: string | null };
+export type Agency = AgencyBrand & {
+  id: string;
+  role: "manager" | "agent";
+};
+export type AgencyInvitation = {
+  id: string;
+  agency_name: string;
+  expires_at: string;
+};
+export type AgencyAccess = {
+  agency: Agency | null;
+  invitations: AgencyInvitation[];
+};
+export type AgencyTeam = {
+  members: { id: string; name: string; email: string | null }[];
+  invitations: { id: string; email: string; expires_at: string }[];
+  properties: {
+    id: string;
+    title: string;
+    agent_name: string;
+    status: "draft" | "published";
+    public_path: string | null;
+  }[];
+};
+export type AgencyGrant = { id: string; name: string; active: boolean };
+export const agencyPath = "/panou/agentie";
+export const agencyInvitationPath = "/autentificare?actiune=agentie";
+
+export function agencyLogoUrl(logoPath: string | null) {
+  const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (
+    !origin ||
+    !logoPath ||
+    !/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.webp$/.test(logoPath)
+  )
+    return null;
+  return `${origin.replace(/\/$/, "")}/storage/v1/object/public/agent-avatars/${logoPath}`;
+}
+
+export async function whiteLabelRequest<T>(
+  method:
+    | "white_label_access"
+    | "white_label_admin_account"
+    | "white_label_team"
+    | "white_label_manage"
+    | "white_label_accept",
+  params?: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Conectează-te pentru a accesa agenția.");
+  const request = supabase.rpc(method, params);
+  const { data, error } = await (signal
+    ? request.abortSignal(signal)
+    : request);
+  if (error) {
+    const messages: Record<string, string> = {
+      PGRST202:
+        "Funcția White Label va fi disponibilă după actualizarea Supabase.",
+      "42501": "Contul tău nu are acces la această acțiune.",
+      P0404: "Contul sau invitația nu mai este disponibilă.",
+      "22023": "Verifică numele, adresa de e-mail sau fișierul ales.",
+      "23505": "Acest cont face deja parte dintr-o agenție.",
+    };
+    throw new Error(
+      messages[error.code] || "Acțiunea nu a putut fi finalizată.",
+    );
+  }
+  return data as T;
+}

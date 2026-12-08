@@ -14,7 +14,19 @@ export function FooterBrand() {
   );
 }
 
-export function FooterIdentityLogo() {
+export function FooterIdentityLogo({ brand }: { brand?: AgencyBrand | null }) {
+  const logo = brand && agencyLogoUrl(brand.logo_path);
+  if (brand) {
+    return logo ? (
+      <img
+        src={logo}
+        alt=""
+        width={24}
+        height={24}
+        className="footer-identity-logo agency-footer-logo"
+      />
+    ) : null;
+  }
   return (
     <img
       src="/icon.svg"
@@ -25,3 +37,4 @@ export function FooterIdentityLogo() {
     />
   );
 }
+import { agencyLogoUrl, type AgencyBrand } from "@/lib/white-label";

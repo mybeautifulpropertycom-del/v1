@@ -23,5 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const data = await getPublished((await params).slug);
   if (!data || data.property.status !== "published") notFound();
-  return <PropertyPrint property={data.property} profile={data.profile} />;
+  return (
+    <PropertyPrint
+      property={data.property}
+      profile={data.profile}
+      brand={data.brand}
+    />
+  );
 }

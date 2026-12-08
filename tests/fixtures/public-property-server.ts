@@ -277,7 +277,7 @@ globalThis.fetch = async (input, init) => {
     });
   }
   const photoOnly =
-    /^(photos|owner-contact)-test-(editorial|minimal|panorama)$/.exec(
+    /^(photos|owner-contact|white-label)-test-(editorial|minimal|panorama)$/.exec(
       body.property_slug || "",
     );
   const mapTemplate =
@@ -292,6 +292,13 @@ globalThis.fetch = async (input, init) => {
     );
     return Response.json({
       videoIncluded: !photoOnly,
+      ...(photoOnly?.[1] === "white-label" && {
+        brand: {
+          name: "Agenția Verde",
+          logo_path:
+            "11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp",
+        },
+      }),
       ...(photoOnly
         ? { film: { src: "/videos/template-property-tour.mp4" } }
         : {}),

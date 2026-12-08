@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
+import { useAgencyWorkspace } from "./agency-workspace-provider";
 import {
   MAX_PROFILE_BIO_LENGTH,
   profileErrors,
@@ -33,6 +34,8 @@ export function ProfileEditor() {
   const [fileName, setFileName] = useState("");
   const { profile, saveProfile, uploadAvatar, notify, demo, managedOwnerId } =
     useWorkspace();
+  const { access: agencyAccess } = useAgencyWorkspace();
+  const agency = agencyAccess?.agency;
   const { home, edit } = propertyWorkspacePaths(managedOwnerId);
   const [form, setForm] = useState<Profile>(() => ({
     ...profile,
@@ -130,7 +133,7 @@ export function ProfileEditor() {
       const result = await requestProfileBio(
         {
           role,
-          agency: role === "agent" ? form.agency : "",
+          agency: role === "agent" ? agency?.name || form.agency : "",
           previousBio: form.bio.slice(0, 1000),
         },
         undefined,
@@ -261,7 +264,14 @@ export function ProfileEditor() {
               />
             </label>
             <div className="profile-role-field">
-              {editingRole || !role ? (
+              {agency ? (
+                <p
+                  className="profile-role-value"
+                  data-profile-guide-field="agency"
+                >
+                  {profileBioRoles.agent} · {agency.name}
+                </p>
+              ) : editingRole || !role ? (
                 <label>
                   Tipul de profil
                   <select

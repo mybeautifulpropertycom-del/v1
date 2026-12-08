@@ -7,6 +7,7 @@ import { Pencil, Save, Globe2, ExternalLink } from "lucide-react";
 import { usePropertyPublication } from "./property-publication";
 import { publicPath } from "@/lib/model";
 import { useWorkspace } from "./workspace-provider";
+import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { PropertyWebsite, type EditableField } from "./property-website";
 import {
   applyFallbackPropertyStory,
@@ -26,6 +27,7 @@ export function PropertyPreview({ id }: { id: string }) {
     refreshProperty,
     notify,
   } = useWorkspace();
+  const { access: agencyAccess } = useAgencyWorkspace();
   const paths = propertyWorkspacePaths(managedOwnerId);
   const savedProperty = properties.find((p) => p.id === id);
   const [property, setProperty] = useState(savedProperty);
@@ -351,6 +353,7 @@ export function PropertyPreview({ id }: { id: string }) {
         <PropertyWebsite
           property={property}
           profile={profile}
+          brand={agencyAccess?.agency}
           preview
           videoPanel={publication.videoPanel}
           film={publication.film}

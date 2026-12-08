@@ -27,6 +27,7 @@ import { useUnreadInquiries } from "./use-unread-inquiries";
 import { useAgentOnboarding } from "./use-agent-onboarding";
 import type { GuideStatus } from "@/lib/agent-onboarding";
 import { adminRequest } from "@/lib/admin-client";
+import { AgencyWorkspaceProvider } from "./agency-workspace-provider";
 import Link from "next/link";
 
 type WorkspaceContext = Workspace & {
@@ -575,7 +576,15 @@ export function WorkspaceProvider({
         signOut,
       }}
     >
-      {children}
+      <AgencyWorkspaceProvider
+        key={state.profile.id}
+        accountId={
+          supabaseConfigured && !managedOwnerId ? state.profile.id : undefined
+        }
+        pendingRegistration={pendingRegistration}
+      >
+        {children}
+      </AgencyWorkspaceProvider>
       {toast && (
         <div className="toast" role="status">
           <Check size={18} />

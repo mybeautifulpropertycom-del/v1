@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useWorkspace } from "./workspace-provider";
 import { adminRequest } from "@/lib/admin-client";
 import { DeleteAction } from "./delete-action";
+import { WhiteLabelGrant } from "./white-label-grant";
 
 type Account = {
   id: string;
@@ -32,6 +33,7 @@ export function AdminDashboard() {
   const [page, setPage] = useState(0);
   const [owner, setOwner] = useState<{ id: string; name: string } | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [agencyAccount, setAgencyAccount] = useState<Account | null>(null);
   const [properties, setProperties] = useState<Listing[]>([]);
   const [total, setTotal] = useState(0),
     [loading, setLoading] = useState(true),
@@ -101,6 +103,17 @@ export function AdminDashboard() {
           Comenzi de promovare Google Ads
         </Link>
       </p>
+      {agencyAccount && (
+        <WhiteLabelGrant
+          account={{
+            id: agencyAccount.id,
+            email: agencyAccount.login_email,
+            agency: agencyAccount.agency,
+            name: agencyAccount.name,
+          }}
+          onClose={() => setAgencyAccount(null)}
+        />
+      )}
       <div className="admin-controls">
         <div className="admin-tabs" aria-label="Secțiuni de administrare">
           <button
@@ -218,13 +231,23 @@ export function AdminDashboard() {
                                   Vezi proprietățile →
                                 </button>
                                 {account.id !== profile.id && (
-                                  <DeleteAction
-                                    label={`Șterge contul ${account.login_email}`}
-                                    confirmation={`Ștergi definitiv contul ${account.login_email}, toate proprietățile, mesajele, fotografiile și filmele? Acțiunea nu poate fi anulată. Plățile existente nu sunt rambursate automat.`}
-                                    onDelete={() =>
-                                      remove("account", account.id)
-                                    }
-                                  />
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="text-button"
+                                      aria-label={`White Label pentru ${account.login_email || account.name}`}
+                                      onClick={() => setAgencyAccount(account)}
+                                    >
+                                      White Label
+                                    </button>
+                                    <DeleteAction
+                                      label={`Șterge contul ${account.login_email}`}
+                                      confirmation={`Ștergi definitiv contul ${account.login_email}, toate proprietățile, mesajele, fotografiile și filmele? Acțiunea nu poate fi anulată. Plățile existente nu sunt rambursate automat.`}
+                                      onDelete={() =>
+                                        remove("account", account.id)
+                                      }
+                                    />
+                                  </>
                                 )}
                               </>
                             )}
