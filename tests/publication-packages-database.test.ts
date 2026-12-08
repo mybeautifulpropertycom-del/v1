@@ -34,7 +34,8 @@ test("package tariffs, administrator grants and paid fulfilment cannot create vi
           name.endsWith(".sql") &&
           name !== upgradeName &&
           name !== freeUpgradeName &&
-          name !== publicRoleUpgradeName,
+          name !== publicRoleUpgradeName &&
+          !name.includes("white_label_agencies"),
       ))
       await db.exec(await readFile(new URL(name, directory), "utf8"));
     await db.query(

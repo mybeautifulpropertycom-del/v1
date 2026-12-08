@@ -36,6 +36,7 @@ test("address upgrade preserves URLs, allocates unique routes, protects drafts a
           !f.includes("public_property_profile_role") &&
           !f.includes("free_photo_publication") &&
           !f.includes("unavailable_property_links") &&
+          !f.includes("white_label_agencies") &&
           !f.includes("property_discovery"),
       )) {
       await db.exec(await readFile(new URL(file, directory), "utf8"));
