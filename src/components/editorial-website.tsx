@@ -201,6 +201,8 @@ export function EditorialWebsite({
   const isPreview = preview || sample;
   const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
   const copy = propertyStory(property);
+  const priceLabel =
+    property.transaction === "rent" ? "Chirie lunară" : "Preț de vânzare";
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const extraDetail = propertyExtraDetail(property);
 
@@ -386,11 +388,18 @@ export function EditorialWebsite({
               <div className="estate-hero-price">
                 <dd>{formatPrice(property)}</dd>
                 <dt>
-                  {sample
-                    ? "Date exemplificative"
-                    : property.transaction === "rent"
-                      ? "Chirie lunară"
-                      : "Preț de vânzare"}
+                  {sample ? (
+                    <>
+                      <span className="estate-price-example">
+                        Date exemplificative
+                      </span>
+                      <span className="estate-price-transaction">
+                        {priceLabel}
+                      </span>
+                    </>
+                  ) : (
+                    priceLabel
+                  )}
                 </dt>
               </div>
               <div>

@@ -308,6 +308,9 @@
   font-size: 11px;
   color: #d3decc;
 }
+.estate-price-transaction {
+  display: none;
+}
 .estate-hero-area dt {
   position: absolute;
   width: 1px;
@@ -1381,14 +1384,18 @@
     font: 700 clamp(23px, 2.75vw, 46px)/1.1 var(--estate-hero-serif);
     letter-spacing: -0.025em;
   }
-  .estate-hero .estate-hero-price dt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .estate-hero .estate-facts .estate-hero-price dt {
+    margin-top: 2px;
+    font-size: clamp(10px, 0.96vw, 15px);
+    font-weight: 650;
+    line-height: 1.2;
+    color: #e4ebdf;
+  }
+  .estate-price-example {
+    display: none;
+  }
+  .estate-price-transaction {
+    display: inline;
   }
   .estate-hero .estate-photo-count {
     min-width: clamp(128px, 14vw, 240px);

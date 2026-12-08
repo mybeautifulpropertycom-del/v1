@@ -105,8 +105,18 @@ for (const source of ["saved", "sample", "published"] as const) {
         "src",
         "/images/template-property/01-exterior.webp",
       );
+    const priceCaption = hero.locator(".estate-hero-price dt");
     for (const width of [1440, 1080, 900, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
+      await expect(priceCaption).toBeVisible();
+      await expect(priceCaption).toHaveText(
+        source === "published"
+          ? "Chirie lunară"
+          : source === "sample" && width < 900
+            ? "Date exemplificative"
+            : "Preț de vânzare",
+        { useInnerText: true },
+      );
       if (width >= 900) {
         await expect(hero).toHaveCSS("border-top-width", "2px");
         await expect(cover).toHaveCSS("object-position", "50% 0%");
