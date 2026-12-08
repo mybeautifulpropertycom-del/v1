@@ -412,7 +412,6 @@ test("Minimal has no separator when the map immediately follows Details", async 
 
 for (const [template, precedingSection, lastItem, videoPadding] of [
   ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
-  ["editorial", ".estate-details", ".estate-details-layout", "64px"],
 ]) {
   test(`${template}: balances the spacing above the map when the film section is absent`, async ({
     page,
@@ -593,7 +592,7 @@ test("the property header hides links whose sections are absent", async ({
   await expect(header.getByRole("link", { name: "Contact" })).toBeVisible();
 });
 
-test("Editorial places the photo gallery immediately before contact for sales and rentals", async ({
+test("Editorial keeps contact with the details and the full gallery after the map", async ({
   page,
 }) => {
   await mockGoogleMaps(page);
@@ -602,17 +601,25 @@ test("Editorial places the photo gallery immediately before contact for sales an
     ["rent", "#neighbourhood"],
   ]) {
     await page.goto(`/${offer}-price-test-editorial-apartment`);
+    await expect(page.locator("#home + #details #contact")).toBeVisible();
+    await expect(
+      page.locator(".estate-scroll-gallery + #neighbourhood"),
+    ).toBeVisible();
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(
-        page.locator(`${precedingSections} + #gallery + #contact`),
+        page.locator(`${precedingSections} + #gallery`),
       ).toBeVisible();
+      await expect(page.locator("#neighbourhood")).toHaveCSS(
+        "padding-top",
+        width === 1440 ? "51.84px" : "32px",
+      );
     }
 
     await expect(
-      await page.locator(".estate-nav nav a").evaluateAll((links) =>
-        links.map((link) => link.getAttribute("href")),
-      ),
+      await page
+        .locator(".estate-nav nav a")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     ).toEqual([
       "#details",
       "#neighbourhood",

@@ -61,12 +61,11 @@
 :is(.estate-website, .atelier-website) {
   --details-map-gap: clamp(32px, 3.6vw, 56px);
 }
-:is(.estate-details, .atelier-details):has(+ .property-neighbourhood) {
+.atelier-details:has(+ .property-neighbourhood) {
   padding-bottom: var(--details-map-gap);
 }
-:is(.estate-website, .atelier-website)
-  :is(.estate-details, .atelier-details)
-  + .property-neighbourhood {
+.atelier-website .atelier-details + .property-neighbourhood,
+.estate-website :is(.estate-story, .estate-scroll-gallery) + .property-neighbourhood {
   padding-top: var(--details-map-gap);
 }
 

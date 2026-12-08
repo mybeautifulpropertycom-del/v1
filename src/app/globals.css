@@ -5011,15 +5011,12 @@ fieldset.editor-content {
   color: var(--heritage-ink);
 }
 .atelier-website .presentation-section-heading { font-size:calc(clamp(27px,3.44vw,52px) - 4px); }
-.estate-contact .estate-agent > .presentation-agent-kicker { display:block; margin-bottom:18px; }
-.estate-contact .estate-inquiry,
 .heritage-contact .heritage-inquiry,
 .atelier-contact .landing-inquiry {
   box-shadow:
     0 0 6px #292e2908,
     0 0 18px #292e2914;
 }
-.estate-inquiry h3.presentation-inquiry-heading { font-size:calc(clamp(28px,2.6vw,38px) - 4px); }
 .atelier-contact .landing-inquiry h3.presentation-inquiry-heading { font-size:28px; }
 .atelier-contact .landing-inquiry h3 em { color:#7b826e; }
 .presentation-inquiry-heading em { white-space:nowrap; }
@@ -5029,7 +5026,6 @@ fieldset.editor-content {
 .heritage-invitation-copy { margin-bottom:20px; }
 @media (max-width:680px) {
  .estate-website .presentation-section-heading { font-size:calc(clamp(28px,7.2vw,34px) - 2px); }
- .estate-inquiry h3.presentation-inquiry-heading { font-size:29px; }
 }
 @media (max-width:640px) {
  .atelier-website .presentation-section-heading { font-size:calc(clamp(27px,3.44vw,52px) - 2px); }

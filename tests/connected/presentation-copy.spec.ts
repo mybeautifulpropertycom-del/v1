@@ -82,39 +82,40 @@ async function checkPresentation(
     );
   }
   const contact = page.locator("#contact");
-  await expect(contact.locator(".presentation-agent-heading")).toHaveText(
-    "Comunică eficient cu vânzătorul",
-  );
   if (prefix === "estate") {
+    await expect(contact.locator("#estate-agent-name")).not.toBeEmpty();
+    await expect(contact.locator("form h3")).toHaveText("Trimite un mesaj");
     const reference =
       page.viewportSize()!.width === 390 ? "28.08px" : "41.472px";
-    await expect(contact.locator(".presentation-agent-heading")).toHaveCSS(
-      "font-size",
-      reference,
-    );
     if (await page.locator(".estate-film h2").count())
       await expect(page.locator(".estate-film h2")).toHaveCSS(
         "font-size",
         reference,
       );
+  } else {
+    await expect(contact.locator(".presentation-agent-heading")).toHaveText(
+      "Comunică eficient cu vânzătorul",
+    );
+    const kicker = contact.locator(".presentation-agent-kicker");
+    await expect(kicker).toHaveText(
+      "Obține răspuns rapid la toate întrebările.",
+    );
+    expect(
+      await kicker.evaluate((el) =>
+        Boolean(el.nextElementSibling?.matches(".presentation-agent-heading")),
+      ),
+    ).toBe(true);
+    await expect(contact.locator(".presentation-agent-heading em")).toHaveCount(
+      0,
+    );
+    await expect(contact.locator("form h3")).toHaveText(
+      presentationCopy.inquiry.title,
+    );
+    await expect(contact.locator("form h3 em")).toHaveCount(0);
+    await expect(contact.locator("form > p").first()).toHaveText(
+      presentationCopy.inquiry.subtitle,
+    );
   }
-  const kicker = contact.locator(".presentation-agent-kicker");
-  await expect(kicker).toHaveText("Obține răspuns rapid la toate întrebările.");
-  expect(
-    await kicker.evaluate((el) =>
-      Boolean(el.nextElementSibling?.matches(".presentation-agent-heading")),
-    ),
-  ).toBe(true);
-  await expect(contact.locator(".presentation-agent-heading em")).toHaveCount(
-    0,
-  );
-  await expect(contact.locator("form h3")).toHaveText(
-    presentationCopy.inquiry.title,
-  );
-  await expect(contact.locator("form h3 em")).toHaveCount(0);
-  await expect(contact.locator("form > p").first()).toHaveText(
-    presentationCopy.inquiry.subtitle,
-  );
   const invitation = page.locator(`.${prefix}-invitation`);
   await expect(invitation.locator("h2")).toContainText(
     "Te așteptăm să înțelegi",

@@ -15,11 +15,13 @@ export function PropertyMobileContact({
   location,
   profileRole,
   startSection = "details",
+  keepVisibleAfterContact = false,
 }: {
   phone: string;
   location: string;
   profileRole: PublicProfile["profile_role"];
   startSection?: "details" | "details-gallery";
+  keepVisibleAfterContact?: boolean;
 }) {
   const trackContact = usePropertyContactConversion();
   const number = whatsappPhoneNumber(phone);
@@ -46,12 +48,14 @@ export function PropertyMobileContact({
       }
       const bottom = window.innerHeight;
       const footerRect = footer.getBoundingClientRect();
-      const beforeContact =
+      const contactRect = contact.getBoundingClientRect();
+      const browsing =
         start.getBoundingClientRect().top < bottom &&
-        contact.getBoundingClientRect().top >= bottom;
+        (contactRect.top >= bottom ||
+          (keepVisibleAfterContact && contactRect.bottom <= 0));
       // A tall phone may still show the end of the contact form above the footer.
       const atFooter = footerRect.top < bottom && footerRect.bottom > 0;
-      setPosition(atFooter ? "footer" : beforeContact ? "content" : "hidden");
+      setPosition(atFooter ? "footer" : browsing ? "content" : "hidden");
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -68,7 +72,7 @@ export function PropertyMobileContact({
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [number, startSection]);
+  }, [keepVisibleAfterContact, number, startSection]);
 
   if (!number) return null;
 

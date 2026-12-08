@@ -119,7 +119,7 @@ test("the introduction leads to six scroll scenes and the complete gallery still
 }) => {
   await page.goto("/modele/editorial");
   await expect(
-    page.locator("#story + .estate-scroll-gallery + #details"),
+    page.locator("#home + #details + #story + .estate-scroll-gallery"),
   ).toBeVisible();
   const stage = page.locator(".estate-scroll-stage");
   await expect(stage.locator(".estate-scene img")).toHaveCount(6);
@@ -156,9 +156,7 @@ test("the introduction leads to six scroll scenes and the complete gallery still
   await expect(page.locator(".property-photo-count")).toHaveText("3 / 40");
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
-  await expect(
-    page.locator("#film ~ #mortgage + #gallery + #contact"),
-  ).toBeVisible();
+  await expect(page.locator("#film ~ #mortgage + #gallery")).toBeVisible();
 });
 
 test("a delayed scroll photo leaves the current photo visible until the replacement loads", async ({
@@ -196,43 +194,40 @@ test("a delayed scroll photo leaves the current photo visible until the replacem
   await expect(active).toHaveAttribute("alt", /fotografia 6$/);
 });
 
-test("Editorial details place the interactive gallery to the left on desktop and first on phones", async ({
+test("Editorial details use a photo grid and sticky contact card on desktop", async ({
   page,
 }) => {
   await page.goto("/modele/editorial");
-  const section = page.locator("#details");
-  const layout = section.locator(".estate-details-layout");
+  const section = page.locator("#home + #details");
   const gallery = section.locator(".estate-details-gallery");
-  const details = section.locator(".estate-details-copy");
-  const specifications = details.locator(".estate-specifications > div");
-  await expect(details.locator(".estate-details-price dd")).toHaveText(
-    "850.000 EUR",
+  const content = section.locator(".estate-overview-content");
+  const contact = section.locator("#contact");
+  const specifications = content.locator(".estate-specifications > div");
+  await expect(content.getByRole("heading").allTextContents()).resolves.toEqual(
+    [
+      "Descrierea proprietății",
+      "Galerie foto",
+      "Detaliile proprietății",
+      "Facilități și dotări",
+    ],
   );
-  await expect(details.locator(".estate-details-address")).toContainText(
-    "București",
-  );
-  await expect(details.locator(".estate-details-address")).toHaveCSS(
-    "font-size",
-    "13px",
-  );
-  await expect(details.locator(".estate-amenities li").first()).toHaveCSS(
-    "font-size",
-    "12px",
-  );
+  await expect(
+    content.getByRole("link", { name: "Vezi toate fotografiile" }),
+  ).toHaveAttribute("href", "#gallery");
   await expect(specifications).toHaveCount(6);
-  const amenitiesHeading = details.getByRole("heading", {
-    name: "Facilități și dotări",
+  await expect(
+    gallery.locator(".property-details-thumbnails button:visible"),
+  ).toHaveCount(4);
+  await expect(contact).toHaveCSS("position", "sticky");
+  await page.evaluate(() => {
+    const details = document.querySelector("#details .estate-details-layout")!;
+    window.scrollBy(0, details.getBoundingClientRect().top + 35);
   });
-  await expect(amenitiesHeading).toBeVisible();
-  const accent = details.locator("h2 em");
-  await expect(accent).toHaveCSS("font-style", "normal");
-  await expect(accent).toHaveCSS("color", "rgb(106, 128, 104)");
-  for (const heading of [details.locator("h2"), amenitiesHeading]) {
-    expect(
-      await heading.evaluate((el) => getComputedStyle(el, "::after").content),
-    ).toBe("none");
-  }
-  for (const width of [1440, 768, 390, 320]) {
+  await expect
+    .poll(async () => Math.round((await contact.boundingBox())!.y))
+    .toBe(20);
+
+  for (const width of [1440, 1001, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const rows = await specifications.evaluateAll((features) => {
       const byTop = new Map<number, number>();
@@ -242,31 +237,21 @@ test("Editorial details place the interactive gallery to the left on desktop and
       }
       return [...byTop.values()];
     });
-    expect(rows).toEqual(width >= 768 ? [3, 3] : [2, 2, 2]);
-    await expect(layout).toHaveCSS("border-left-width", "0px");
-    await expect(layout).toHaveCSS("box-shadow", "none");
-    const storyBounds = await page.locator("#story").evaluate((el) => {
-      const bounds = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return {
-        left: bounds.left + parseFloat(style.paddingLeft),
-        right: bounds.right - parseFloat(style.paddingRight),
-      };
-    });
-    const photoBounds = (await gallery.boundingBox())!;
-    const textBounds = (await details.boundingBox())!;
-    expect(photoBounds.x).toBeCloseTo(storyBounds.left, 1);
-    expect(textBounds.x + textBounds.width).toBeCloseTo(storyBounds.right, 1);
-    if (width >= 768) {
-      expect(textBounds.x).toBeGreaterThanOrEqual(
-        photoBounds.x + photoBounds.width,
+    const desktop = width >= 1001;
+    expect(rows).toEqual(desktop ? [6] : [2, 2, 2]);
+    await expect(contact).toHaveCSS("position", desktop ? "sticky" : "static");
+    const contentBounds = (await content.boundingBox())!;
+    const contactBounds = (await contact.boundingBox())!;
+    if (desktop) {
+      expect(contactBounds.x).toBeGreaterThan(
+        contentBounds.x + contentBounds.width,
       );
     } else {
-      expect(textBounds.y).toBeGreaterThanOrEqual(
-        photoBounds.y + photoBounds.height,
+      expect(contactBounds.y).toBeGreaterThan(
+        contentBounds.y + contentBounds.height,
       );
     }
-    expect(photoBounds.x + photoBounds.width).toBeLessThanOrEqual(width);
+    expect(contactBounds.x + contactBounds.width).toBeLessThanOrEqual(width);
   }
   const count = gallery.locator(".property-details-photo-count");
   await expect(count).toHaveText("1 / 40");
@@ -313,11 +298,11 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
       `${height}px`,
     );
   }
+  await expect(
+    page.getByRole("complementary", { name: "Contact rapid" }),
+  ).toBeVisible();
   await page
-    .locator("#details .estate-details-gallery")
-    .scrollIntoViewIfNeeded();
-  await page
-    .locator(".estate-nav")
+    .locator("#contact")
     .getByRole("button", { name: "Programează o vizionare", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
