@@ -141,7 +141,17 @@ test("signup opens the workspace and enables publication before email confirmati
   ).toBeNull();
   await page.getByLabel("Nume complet").fill(registrationName);
   await page.getByLabel("Adresă de e-mail").fill(email);
-  await page.getByLabel("Parolă", { exact: true }).fill(password);
+  const passwordInput = page.getByLabel("Parolă", { exact: true });
+  await passwordInput.pressSequentially("Test123");
+  await page
+    .getByRole("button", { name: "Creează contul", exact: true })
+    .click();
+  await expect(passwordInput).toHaveJSProperty(
+    "validationMessage",
+    "Vă rugăm adăugați o parolă mai puternică formată din 8 sau mai multe caractere.",
+  );
+  expect(registrations).toBe(0);
+  await passwordInput.fill(password);
   await page
     .getByRole("button", { name: "Creează contul", exact: true })
     .click();

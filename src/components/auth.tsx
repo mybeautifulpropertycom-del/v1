@@ -404,7 +404,18 @@ export function Auth({
                     }
                     value={password}
                     maxLength={128}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      e.currentTarget.setCustomValidity("");
+                      setPassword(e.currentTarget.value);
+                    }}
+                    onInvalid={(e) => {
+                      const input = e.currentTarget;
+                      input.setCustomValidity(
+                        input.validity.tooShort
+                          ? "Vă rugăm adăugați o parolă mai puternică formată din 8 sau mai multe caractere."
+                          : "",
+                      );
+                    }}
                     placeholder="Cel puțin 8 caractere"
                   />
                 </label>
