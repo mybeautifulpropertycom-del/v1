@@ -19,15 +19,17 @@ const propertyContactClick = {
   currency: "RON",
 };
 
+const propertyInquiryConversion = {
+  send_to:
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_INQUIRY?.trim() ||
+    `${GOOGLE_ADS_ID}/kLjmCPm80scdEJfBlq9F`,
+  value: 1,
+  currency: "RON",
+};
+
 const propertyContactConversions = {
-  inquiry: {
-    send_to:
-      process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_INQUIRY?.trim() ||
-      `${GOOGLE_ADS_ID}/kLjmCPm80scdEJfBlq9F`,
-    value: 1,
-    currency: "RON",
-  },
-  viewing: { send_to: process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_VIEWING },
+  inquiry: propertyInquiryConversion,
+  viewing: propertyInquiryConversion,
   phone: {
     ...propertyContactClick,
     send_to:

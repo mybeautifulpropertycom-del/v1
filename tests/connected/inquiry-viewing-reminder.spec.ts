@@ -28,9 +28,13 @@ async function observeConversions(page: Page) {
   return conversions;
 }
 
-function destinations(...values: (string | undefined)[]) {
-  return values.filter(Boolean).map((send_to) => ({ send_to }));
-}
+const formConversion = {
+  send_to:
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_INQUIRY?.trim() ||
+    "AW-18620981399/kLjmCPm80scdEJfBlq9F",
+  value: 1,
+  currency: "RON",
+};
 
 for (const theme of ["editorial", "minimal", "panorama"]) {
   test(`the ${theme} contact form sends a message without an email checkbox`, async ({
@@ -58,17 +62,7 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
       "wantsFollowup",
     );
     await expect(form.getByRole("status")).toContainText("Mesajul a ajuns");
-    await expect
-      .poll(() => conversions)
-      .toEqual([
-        {
-          send_to:
-            process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_INQUIRY ||
-            "AW-18620981399/kLjmCPm80scdEJfBlq9F",
-          value: 1,
-          currency: "RON",
-        },
-      ]);
+    await expect.poll(() => conversions).toEqual([formConversion]);
   });
 }
 
@@ -208,6 +202,7 @@ test("a mobile viewing request includes the selected date without an email check
   const date = dialog.locator("button[data-date]:enabled").first();
   const preferredDate = await date.getAttribute("data-date");
   await date.click();
+  expect(conversions).toEqual([]);
   const submitted = page.waitForResponse((response) =>
     response.url().endsWith("/api/inquiries"),
   );
@@ -221,7 +216,5 @@ test("a mobile viewing request includes the selected date without an email check
   });
   expect(response.request().postDataJSON()).not.toHaveProperty("wantsFollowup");
   await expect(dialog.getByRole("status")).toContainText("Cererea a ajuns");
-  await expect
-    .poll(() => conversions)
-    .toEqual(destinations(process.env.NEXT_PUBLIC_GOOGLE_ADS_PROPERTY_VIEWING));
+  await expect.poll(() => conversions).toEqual([formConversion]);
 });
