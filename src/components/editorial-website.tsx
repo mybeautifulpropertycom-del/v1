@@ -37,6 +37,7 @@ import { EditableText } from "./website-editable-text";
 import { ViewingDialog } from "./viewing-dialog";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { PropertyDetailsGallery } from "./property-details-gallery";
+import { EditorialHeroPhotos } from "./editorial-hero-photos";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
@@ -119,6 +120,17 @@ export function EditorialWebsite({
     profile.profile_role === "owner"
       ? "Proprietar"
       : brand?.name || profile.agency;
+  const heroPhotos = [
+    ...new Set(
+      sample
+        ? [
+            property.images[0],
+            "/images/template-property/08-exterior.webp",
+            "/images/template-property/34-living.webp",
+          ]
+        : property.images,
+    ),
+  ].filter(Boolean).slice(0, 3);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -356,20 +368,11 @@ export function EditorialWebsite({
       )}
       <main>
         <section className="estate-hero" id="home">
-          <div className="estate-hero-background">
-            {property.images[0] ? (
-              <PropertyImage
-                src={property.images[0]}
-                alt={`${property.title} — vedere principală`}
-                fetchPriority="high"
-                sizes="100vw"
-              />
-            ) : (
-              <div className="estate-photo-empty">
-                Fotografia de copertă va apărea aici.
-              </div>
-            )}
-          </div>
+          <EditorialHeroPhotos
+            key={JSON.stringify(heroPhotos)}
+            photos={heroPhotos}
+            title={property.title}
+          />
           <header
             className="estate-nav"
             ref={navigation}

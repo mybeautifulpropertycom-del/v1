@@ -4,6 +4,103 @@ import { formatPrice } from "../../src/lib/model";
 import { propertyStorySource } from "../../src/lib/property-story";
 import { storyFixture } from "../story-fixture";
 
+test("Editorial fades between three photos without requesting the extra hero images during page load", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const cover = "/images/template-property/01-exterior.webp";
+  const garden = "/images/template-property/08-exterior.webp";
+  const living = "/images/template-property/34-living.webp";
+  const heroRequests: string[] = [];
+  let releaseCover!: () => void;
+  let releaseGarden!: () => void;
+  const coverResponse = new Promise<void>((resolve) => {
+    releaseCover = resolve;
+  });
+  const gardenResponse = new Promise<void>((resolve) => {
+    releaseGarden = resolve;
+  });
+  await page.route("**/_next/image?**", async (route) => {
+    const url = new URL(route.request().url());
+    const photo = url.searchParams.get("url");
+    if (photo && Number(url.searchParams.get("w")) >= 1440) {
+      heroRequests.push(photo);
+      if (photo === cover) await coverResponse;
+      if (photo === garden) await gardenResponse;
+    }
+    await route.fulfill({
+      path: "public/images/villa.jpg",
+      contentType: "image/jpeg",
+    });
+  });
+  const photos = page.locator(".estate-hero-background > img");
+  const current = page.locator(
+    ".estate-hero-background > [data-current-hero-photo]",
+  );
+  const pause = page.getByRole("button", {
+    name: "Pune pe pauză prezentarea fotografiilor",
+  });
+  try {
+    await page.goto("/modele/editorial", { waitUntil: "domcontentloaded" });
+    await expect(pause).toBeVisible();
+    await page.clock.fastForward(15_000);
+    await expect(photos).toHaveCount(1);
+    await expect(current).toHaveAttribute("src", cover);
+    await expect(current).toHaveAttribute("fetchpriority", "high");
+    expect(heroRequests).toEqual([cover]);
+
+    releaseCover();
+    await page.waitForLoadState("load");
+    await page.clock.runFor(250);
+    await page.clock.fastForward(8_000);
+    await expect(photos).toHaveCount(2);
+    await expect(photos.nth(1)).toHaveAttribute("fetchpriority", "low");
+    await expect(current).toHaveAttribute("src", cover);
+    releaseGarden();
+    await expect(current).toHaveAttribute("src", garden);
+    await expect(current).toHaveCSS("transition-property", "opacity");
+    await expect(current).toHaveCSS("transition-duration", "1.8s");
+    await expect(current).toHaveCSS("opacity", "1");
+
+    await pause.click();
+    await page.clock.fastForward(20_000);
+    await expect(photos).toHaveCount(2);
+    await expect(current).toHaveAttribute("src", garden);
+    await page
+      .getByRole("button", { name: "Reia prezentarea fotografiilor" })
+      .click();
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", living);
+    await expect(photos).toHaveCount(3);
+    expect(heroRequests).toEqual([cover, garden, living]);
+
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", cover);
+    await expect(photos).toHaveCount(3);
+  } finally {
+    releaseCover();
+    releaseGarden();
+  }
+});
+
+test("Editorial keeps just the cover in the hero for reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.route("**/_next/image?**", (route) =>
+    route.fulfill({
+      path: "public/images/villa.jpg",
+      contentType: "image/jpeg",
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/modele/editorial");
+  await page.clock.fastForward(25_000);
+  await expect(page.locator(".estate-hero-background > img")).toHaveCount(1);
+  await expect(page.locator(".estate-hero-slideshow-toggle")).toHaveCount(0);
+});
+
 for (const url of ["/modele/editorial", "/p/rent-price-test-editorial-house"]) {
   test(`Editorial viewing action remains accessible on phones at ${url}`, async ({
     page,
@@ -99,7 +196,9 @@ for (const source of ["saved", "sample", "published"] as const) {
       expectedPrice,
     );
     await expect(hero.locator(".estate-facts svg")).toHaveCount(0);
-    const cover = hero.locator(".estate-hero-background > img");
+    const cover = hero.locator(
+      ".estate-hero-background > img[fetchpriority='high']",
+    );
     if (source === "sample")
       await expect(cover).toHaveAttribute(
         "src",
