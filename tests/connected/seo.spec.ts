@@ -326,11 +326,11 @@ test("anonymous visitors see the property quiz at an indexable homepage", async 
   await page.getByRole("link", { name: "Publică anunțul" }).click();
   await expect(page).toHaveURL(/\/inregistrare$/);
   await expect(
-    page.getByRole("heading", { name: "Pune proprietatea în valoare" }),
+    page.getByRole("heading", { name: "Publică anunțul imobiliar" }),
   ).toBeVisible();
   await expect(
     page.getByText(
-      "Creează un cont și publică gratuit anunțuri cu fotografii.",
+      "Creează un cont și publică anunțuri imobiliare cu fotografii sau video.",
       {
         exact: true,
       },
@@ -340,7 +340,7 @@ test("anonymous visitors see the property quiz at an indexable homepage", async 
     page.getByText("PENTRU AGENȚI IMOBILIARI ȘI PROPRIETARI", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("O PREZENTARE FRUMOASĂ PENTRU FIECARE PROPRIETATE", {
+    page.getByText("O PREZENTARE MAI PERSONALĂ PENTRU FIECARE PROPRIETATE", {
       exact: true,
     }),
   ).toBeVisible();

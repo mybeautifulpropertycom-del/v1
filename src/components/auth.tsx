@@ -64,6 +64,7 @@ export function Auth({
   const submitting = useRef(false);
   const router = useRouter();
   const supabase = getSupabase();
+  const showRegistrationChoice = registration === "choice";
   const agencySignup = Boolean(
     registration && mode === "signup" && signupType === "agency",
   );
@@ -414,7 +415,9 @@ export function Auth({
                     ? "Creează contul agenției"
                     : agencyInvitation
                       ? "Creează-ți contul de agent"
-                      : "Pune proprietatea în valoare"
+                      : showRegistrationChoice
+                        ? "Publică anunțul imobiliar"
+                        : "Pune proprietatea în valoare"
                   : mode === "forgot"
                     ? "Recuperează accesul la cont."
                     : "Bine ai venit."}
@@ -435,7 +438,9 @@ export function Auth({
                       ? "Completează datele agenției pentru a accesa panoul White Label."
                       : agencyInvitation
                         ? "Introdu numele tău și alege o parolă pentru contul de agent."
-                        : "Creează un cont și publică gratuit anunțuri cu fotografii."
+                        : showRegistrationChoice
+                          ? "Creează un cont și publică anunțuri imobiliare cu fotografii sau video."
+                          : "Creează un cont și publică gratuit anunțuri cu fotografii."
                     : mode === "forgot"
                       ? "Introdu adresa de e-mail și îți trimitem un link de resetare a parolei."
                       : agencyInvitation
@@ -471,7 +476,7 @@ export function Auth({
             </div>
           ) : (
             <form onSubmit={submit}>
-              {registration === "choice" && mode === "signup" && (
+              {showRegistrationChoice && mode === "signup" && (
                 <fieldset className="auth-registration-type" disabled={busy}>
                   <legend>Tipul contului</legend>
                   {(
@@ -687,7 +692,9 @@ export function Auth({
           )}
         </div>
         <span className="login-panel-footer">
-          O PREZENTARE FRUMOASĂ PENTRU FIECARE PROPRIETATE
+          {showRegistrationChoice
+            ? "O PREZENTARE MAI PERSONALĂ PENTRU FIECARE PROPRIETATE"
+            : "O PREZENTARE FRUMOASĂ PENTRU FIECARE PROPRIETATE"}
         </span>
       </main>
     </div>
