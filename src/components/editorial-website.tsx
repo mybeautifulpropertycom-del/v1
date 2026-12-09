@@ -9,6 +9,7 @@ import { AgentAvatar } from "./agent-avatar";
 import { AgencyWordmark } from "./agency-wordmark";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
+import { PropertyWhatsAppLink } from "./property-whatsapp-link";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
 import Link from "next/link";
@@ -316,6 +317,11 @@ export function EditorialWebsite({
         "estate-overview-viewing",
         CalendarDays,
       )}
+      <PropertyWhatsAppLink
+        phone={profile.phone}
+        location={property.location}
+        className="estate-overview-whatsapp"
+      />
     </>
   );
 

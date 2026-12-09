@@ -832,7 +832,8 @@ body:has(.estate-mobile-contact-dialog[open]) {
 .estate-inquiry-field textarea {
   resize: vertical;
 }
-.estate-contact :is(.estate-inquiry-submit, .estate-overview-viewing) {
+.estate-contact
+  :is(.estate-inquiry-submit, .estate-overview-viewing, .estate-overview-whatsapp) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -856,6 +857,15 @@ body:has(.estate-mobile-contact-dialog[open]) {
 }
 .estate-overview-viewing:hover {
   background: #eaf0e5;
+}
+.estate-contact .estate-overview-whatsapp {
+  margin-top: 8px;
+  border-color: #cddccf;
+  color: #20563f;
+  background: #edf5ee;
+}
+.estate-contact .estate-overview-whatsapp:hover {
+  background: #e0eee2;
 }
 .estate-inquiry > small {
   color: #536258;

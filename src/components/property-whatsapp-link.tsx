@@ -16,10 +16,12 @@ export function PropertyWhatsAppLink({
   phone,
   location,
   compact = false,
+  className,
 }: {
   phone: string;
   location: string;
   compact?: boolean;
+  className?: string;
 }) {
   const trackContact = usePropertyContactConversion();
   const number = whatsappPhoneNumber(phone);
@@ -45,7 +47,11 @@ export function PropertyWhatsAppLink({
       href={`https://wa.me/${number}?text=${text}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={compact ? "property-mobile-whatsapp" : undefined}
+      className={
+        [compact && "property-mobile-whatsapp", className]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
       aria-label={compact ? "Trimite mesaj pe WhatsApp" : undefined}
       onClick={() => trackContact("whatsapp")}
     >

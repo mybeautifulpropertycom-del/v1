@@ -92,8 +92,11 @@ async function checkPresentation(
     await expect(
       contact.getByRole("button", { name: "Trimite cererea" }),
     ).toBeVisible();
-    await expect(contact.getByRole("link", { name: /WhatsApp/ })).toHaveCount(
-      0,
+    const whatsapp = contact.locator(".estate-overview-viewing + a");
+    await expect(whatsapp).toHaveAccessibleName("Trimite mesaj pe WhatsApp");
+    await expect(whatsapp).toHaveAttribute(
+      "href",
+      /^https:\/\/wa\.me\/\d+\?text=/,
     );
     await expect(contact.locator(".estate-agent summary")).toHaveCount(0);
     const reference =

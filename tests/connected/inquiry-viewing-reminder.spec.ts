@@ -138,6 +138,16 @@ test("phone and WhatsApp clicks report the contact conversion on desktop and mob
   await expect
     .poll(() => conversions)
     .toEqual([phone, whatsapp, phone, whatsapp]);
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/owner-contact-test-editorial");
+  await page
+    .locator("#contact")
+    .getByRole("link", { name: "Trimite mesaj pe WhatsApp" })
+    .click();
+  await expect
+    .poll(() => conversions)
+    .toEqual([phone, whatsapp, phone, whatsapp, whatsapp]);
 });
 
 test("the previous email migration still allows confirmation during deployment", async ({
