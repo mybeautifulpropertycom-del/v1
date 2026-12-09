@@ -23,7 +23,6 @@ import {
   Film,
   Mail,
   MapPin,
-  Menu,
   MessageSquare,
   Phone,
   Send,
@@ -76,26 +75,6 @@ export function EditorialWebsite({
     };
   }, [mobileContactOpen]);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const navigation = useRef<HTMLElement>(null);
-  const menuToggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const desktop = matchMedia("(min-width: 900px)");
-    const closeOnDesktop = () => {
-      if (desktop.matches) setMenuOpen(false);
-    };
-    const closeOutside = (event: PointerEvent) => {
-      if (!navigation.current?.contains(event.target as Node))
-        setMenuOpen(false);
-    };
-    desktop.addEventListener("change", closeOnDesktop);
-    document.addEventListener("pointerdown", closeOutside);
-    return () => {
-      desktop.removeEventListener("change", closeOnDesktop);
-      document.removeEventListener("pointerdown", closeOutside);
-    };
-  }, [menuOpen]);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -120,6 +99,8 @@ export function EditorialWebsite({
     profile.profile_role === "owner"
       ? "Proprietar"
       : brand?.name || profile.agency;
+  const phone = safePhone(profile.phone || "");
+  const phoneHref = /\d/.test(phone) ? `tel:${phone}` : undefined;
   const heroPhotos = useMemo(
     () =>
       [
@@ -187,10 +168,7 @@ export function EditorialWebsite({
       type="button"
       className={className}
       aria-label={label}
-      onClick={() => {
-        setMenuOpen(false);
-        setViewing(true);
-      }}
+      onClick={() => setViewing(true)}
       aria-haspopup="dialog"
     >
       {className === "estate-nav-cta" ? (
@@ -220,11 +198,8 @@ export function EditorialWebsite({
             </h3>
             {contactSubtitle && <span>{contactSubtitle}</span>}
             <div className="estate-agent-links">
-              {profile.phone && (
-                <a
-                  href={`tel:${safePhone(profile.phone)}`}
-                  onClick={() => trackContact("phone")}
-                >
+              {phoneHref && (
+                <a href={phoneHref} onClick={() => trackContact("phone")}>
                   <Phone size={15} aria-hidden="true" />
                   {profile.phone}
                 </a>
@@ -257,14 +232,14 @@ export function EditorialWebsite({
           />
         </label>
         <label className="estate-inquiry-field">
-          <span>Telefon (opțional)</span>
+          <span>Telefon</span>
           <Phone size={16} aria-hidden="true" />
           <input
             type="tel"
             name="phone"
             autoComplete="tel"
             maxLength={30}
-            placeholder="Număr de telefon (opțional)"
+            placeholder="Număr de telefon"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
           />
@@ -379,16 +354,7 @@ export function EditorialWebsite({
             title={property.title}
             shuffle={!sample}
           />
-          <header
-            className="estate-nav"
-            ref={navigation}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && menuOpen) {
-                setMenuOpen(false);
-                menuToggle.current?.focus();
-              }
-            }}
-          >
+          <header className="estate-nav">
             <a href="#home" className="estate-wordmark">
               {brand ? (
                 <AgencyWordmark brand={brand} />
@@ -396,28 +362,23 @@ export function EditorialWebsite({
                 profile.agency || profile.name
               )}
             </a>
-            <nav
-              id="estate-property-navigation"
-              className={menuOpen ? "is-open" : undefined}
-              aria-label="Navigarea proprietății"
-            >
-              <PropertySectionLinks
-                property={property}
-                sample={sample}
-                onNavigate={() => setMenuOpen(false)}
-              />
+            <nav aria-label="Navigarea proprietății">
+              <PropertySectionLinks property={property} sample={sample} />
             </nav>
-            <button
-              ref={menuToggle}
-              type="button"
-              className="estate-menu-toggle"
-              aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
-              aria-expanded={menuOpen}
-              aria-controls="estate-property-navigation"
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? <X size={21} /> : <Menu size={21} />}
-            </button>
+            {phoneHref && (
+              <a
+                className="estate-nav-call"
+                href={phoneHref}
+                aria-label={
+                  profile.profile_role === "owner"
+                    ? "Apelează proprietarul"
+                    : "Apelează agentul"
+                }
+                onClick={() => trackContact("phone")}
+              >
+                <Phone size={20} aria-hidden="true" />
+              </a>
+            )}
             {viewingButton("Programează o vizionare", "estate-nav-cta")}
           </header>
           <div className="estate-hero-content">
@@ -662,9 +623,7 @@ export function EditorialWebsite({
             <section className="estate-gallery" id="gallery">
               <div className="estate-section-heading">
                 <h2 className="presentation-section-heading">
-                  {presentationCopy.gallery.title}
-                  <br />
-                  <em>{presentationCopy.gallery.accent}</em>
+                  {presentationCopy.gallery.accent}
                 </h2>
               </div>
               <div className="estate-gallery-grid">

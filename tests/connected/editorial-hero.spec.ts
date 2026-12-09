@@ -208,20 +208,26 @@ for (const source of ["saved", "sample", "published"] as const) {
   test(`Editorial hero works with ${source} listings on desktop and phones`, async ({
     page,
   }) => {
-    const state = await workspace(page, {
-      template: "editorial",
-      title: "Vila cu grădină",
-      location: "București",
-      price: 485000,
-      bedrooms: 4,
-      bathrooms: 3,
-      area: 240,
-      images: [
-        "/images/villa.jpg",
-        "/images/interior.jpg",
-        "/images/kitchen.jpg",
-      ],
-    });
+    const state = await workspace(
+      page,
+      {
+        template: "editorial",
+        title: "Vila cu grădină",
+        location: "București",
+        price: 485000,
+        bedrooms: 4,
+        bathrooms: 3,
+        area: 240,
+        images: [
+          "/images/villa.jpg",
+          "/images/interior.jpg",
+          "/images/kitchen.jpg",
+        ],
+      },
+      [],
+      false,
+      source === "saved" ? "owner" : "agent",
+    );
     await page.route("**/api/property-story", (route) => route.abort());
     await page.route("**/_next/image?**", (route) =>
       route.fulfill({
@@ -241,6 +247,11 @@ for (const source of ["saved", "sample", "published"] as const) {
     const menu = header.getByRole("navigation", {
       name: "Navigarea proprietății",
     });
+    const call = header.locator(".estate-nav-call");
+    const contactPhone = await page
+      .locator("#contact .estate-agent-links a[href^='tel:']")
+      .getAttribute("href");
+    expect(contactPhone).toMatch(/^tel:\+?\d+$/);
     const photos = hero.getByRole("button", {
       name: "Vezi fotografiile",
       exact: true,
@@ -369,22 +380,32 @@ for (const source of ["saved", "sample", "published"] as const) {
           );
         }),
       ).toBe(true);
-      const toggle = header.locator(".estate-menu-toggle");
       if (width < 900) {
         await expect(menu).toBeHidden();
-        await toggle.click();
-        await expect(menu).toBeVisible();
-        await expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await page.keyboard.press("Escape");
-        await expect(menu).toBeHidden();
-        await expect(toggle).toBeFocused();
-        await toggle.click();
-        await menu.getByRole("link", { name: "Detalii", exact: true }).click();
-        await expect(menu).toBeHidden();
-        await expect(page).toHaveURL(/#details$/);
+        await expect(call).toBeVisible();
+        await expect(call).toHaveAttribute("href", contactPhone!);
+        await expect(call).toHaveAccessibleName(
+          source === "saved" ? "Apelează proprietarul" : "Apelează agentul",
+        );
+        await expect(
+          header.getByRole("button", { name: "Deschide meniul" }),
+        ).toHaveCount(0);
+        if (width <= 680) {
+          const heroTitleSize = await hero
+            .locator("h1")
+            .evaluate((heading) =>
+              parseFloat(getComputedStyle(heading).fontSize),
+            );
+          const descriptionTitleSize = await page
+            .locator("#estate-details-title")
+            .evaluate((heading) =>
+              parseFloat(getComputedStyle(heading).fontSize),
+            );
+          expect(descriptionTitleSize).toBeCloseTo(heroTitleSize - 2, 1);
+        }
       } else {
         await expect(menu).toBeVisible();
-        await expect(toggle).toBeHidden();
+        await expect(call).toBeHidden();
       }
       await photos.click();
       const gallery = page.getByRole("dialog", {
@@ -456,7 +477,7 @@ for (const source of ["saved", "sample", "published"] as const) {
   });
 }
 
-test("Editorial hero handles long text, an empty gallery and menu dismissal without overflow", async ({
+test("Editorial hero handles long text and an empty gallery without overflow", async ({
   page,
 }) => {
   await workspace(page, {
@@ -487,13 +508,5 @@ test("Editorial hero handles long text, an empty gallery and menu dismissal with
     const bounds = await hero.locator(".estate-hero-content").boundingBox();
     const facts = await hero.locator(".estate-facts").boundingBox();
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(facts!.y);
-    if (width < 900) {
-      await hero
-        .getByRole("button", { name: "Deschide meniul", exact: true })
-        .click();
-      await expect(hero.getByRole("navigation")).toBeVisible();
-      await hero.locator("h1").click();
-      await expect(hero.getByRole("navigation")).toBeHidden();
-    }
   }
 });

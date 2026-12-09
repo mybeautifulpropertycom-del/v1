@@ -39,13 +39,13 @@ async function checkPresentation(
   if (prefix === "atelier") {
     await expect(gallery).toHaveCount(0);
     await expect(page.locator("#details #gallery")).toBeVisible();
-  } else if (prefix === "heritage") {
-    await expect(gallery).toHaveText("Fotografii care reflectă realitatea");
   } else {
-    await expect(gallery).toContainText("Descoperă proprietatea.");
-    await expect(gallery.locator("em")).toHaveText(
-      "Fotografii care reflectă realitatea",
-    );
+    await expect(gallery).toHaveText("Fotografii care reflectă realitatea");
+    if (prefix === "estate") {
+      await expect(gallery).toHaveCSS("color", "rgb(23, 51, 45)");
+      await expect(gallery).toHaveCSS("font-style", "normal");
+      await expect(gallery.locator("em")).toHaveCount(0);
+    }
   }
   await expect(page.locator(".mortgage-intro h2")).toHaveText(
     "Estimează bugetul cu ușurință",
@@ -89,6 +89,9 @@ async function checkPresentation(
     await expect(contact.locator("form h3")).toHaveText(
       "Programează vizionarea",
     );
+    const phone = contact.getByLabel("Telefon", { exact: true });
+    await expect(phone).toHaveAttribute("placeholder", "Număr de telefon");
+    await expect(phone).toHaveJSProperty("required", false);
     await expect(
       contact.getByRole("button", { name: "Trimite cererea" }),
     ).toBeVisible();

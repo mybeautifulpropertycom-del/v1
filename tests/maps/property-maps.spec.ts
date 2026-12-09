@@ -467,19 +467,27 @@ for (const [template, precedingSection, lastItem, videoPadding] of [
 }
 
 for (const [template, headerSelector, desktopWidth, mobileToggle] of [
-  ["editorial", ".estate-nav", 900, ".estate-menu-toggle"],
+  ["editorial", ".estate-nav", 900, null],
   ["minimal", ".heritage-nav", 768, ".heritage-mobile-menu summary"],
   ["panorama", ".atelier-nav", 901, ".atelier-menu-button"],
 ] as const) {
-  test(`${template}: the header reaches every available section on desktop and phone`, async ({
+  test(`${template}: the header provides section navigation and fits on desktop and phone`, async ({
     page,
   }) => {
     await mockGoogleMaps(page);
     const sections = [
       ["Detalii", "#details"],
-      ["Galerie Foto", "#gallery"],
-      ["Cunoaște Zonă", "#neighbourhood"],
-      ["Calculator de Credit", "#mortgage"],
+      [template === "editorial" ? "Galerie foto" : "Galerie Foto", "#gallery"],
+      [
+        template === "editorial" ? "Cunoaște zona" : "Cunoaște Zonă",
+        "#neighbourhood",
+      ],
+      [
+        template === "editorial"
+          ? "Calculator de credit"
+          : "Calculator de Credit",
+        "#mortgage",
+      ],
       ["Contact", "#contact"],
     ] as const;
 
@@ -490,11 +498,19 @@ for (const [template, headerSelector, desktopWidth, mobileToggle] of [
       name: "Programează o vizionare",
     });
     for (const [label, anchor] of sections) {
-      await expect(header.getByRole("link", { name: label })).toHaveAttribute(
-        "href",
-        anchor,
-      );
+      await expect(
+        header.getByRole("link", { name: label, exact: true }),
+      ).toHaveAttribute("href", anchor);
       await expect(page.locator(anchor)).toBeVisible();
+    }
+    if (template === "editorial") {
+      await expect(header.locator("nav a").allTextContents()).resolves.toEqual([
+        "Detalii",
+        "Cunoaște zona",
+        "Calculator de credit",
+        "Galerie foto",
+        "Contact",
+      ]);
     }
     await expect(schedule).toBeVisible();
     expect(
@@ -514,21 +530,28 @@ for (const [template, headerSelector, desktopWidth, mobileToggle] of [
         (element) => element.scrollWidth <= element.clientWidth,
       ),
     ).toBe(true);
-    for (const [label, anchor] of sections) {
-      const link = header.getByRole("link", { name: label });
-      await header.locator(mobileToggle).click();
-      await expect(link).toBeVisible();
-      await link.click();
-      await expect.poll(() => new URL(page.url()).hash).toBe(anchor);
-      await expect(link).toBeHidden();
-    }
-    if (template === "panorama") {
-      await header.locator(mobileToggle).click();
-      await expect(
-        header.locator(".atelier-menu").getByRole("button", {
-          name: "Programează o vizionare",
-        }),
-      ).toBeVisible();
+    if (mobileToggle) {
+      for (const [label, anchor] of sections) {
+        const link = header.getByRole("link", { name: label });
+        await header.locator(mobileToggle).click();
+        await expect(link).toBeVisible();
+        await link.click();
+        await expect.poll(() => new URL(page.url()).hash).toBe(anchor);
+        await expect(link).toBeHidden();
+      }
+      if (template === "panorama") {
+        await header.locator(mobileToggle).click();
+        await expect(
+          header.locator(".atelier-menu").getByRole("button", {
+            name: "Programează o vizionare",
+          }),
+        ).toBeVisible();
+      }
+    } else {
+      await expect(header.getByRole("navigation")).toBeHidden();
+      const call = header.getByRole("link", { name: "Apelează agentul" });
+      await expect(call).toBeVisible();
+      await expect(call).toHaveAttribute("href", "tel:0759773692");
     }
     await schedule.click();
     await expect(
@@ -593,11 +616,11 @@ test("the property header hides links whose sections are absent", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/rent-price-test-editorial-house");
   const header = page.locator(".estate-nav");
-  await expect(header.getByRole("link", { name: "Cunoaște Zonă" })).toHaveCount(
+  await expect(header.getByRole("link", { name: "Cunoaște zona" })).toHaveCount(
     0,
   );
   await expect(
-    header.getByRole("link", { name: "Calculator de Credit" }),
+    header.getByRole("link", { name: "Calculator de credit" }),
   ).toHaveCount(0);
   await expect(header.getByRole("link", { name: "Contact" })).toBeVisible();
 });

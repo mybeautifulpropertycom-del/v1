@@ -14,18 +14,32 @@ export function PropertySectionLinks({
   onNavigate?: () => void;
   showArrow?: boolean;
 }) {
-  const gallery = { id: "gallery", label: "Galerie Foto" };
+  const editorial = property.template === "editorial";
+  const gallery = {
+    id: "gallery",
+    label: editorial ? "Galerie foto" : "Galerie Foto",
+  };
   const locationAndFinancing = [
     ...(hasPropertyNeighbourhood(property, sample)
-      ? [{ id: "neighbourhood", label: "Cunoaște Zonă" }]
+      ? [
+          {
+            id: "neighbourhood",
+            label: editorial ? "Cunoaște zona" : "Cunoaște Zonă",
+          },
+        ]
       : []),
     ...(hasPropertyMortgage(property)
-      ? [{ id: "mortgage", label: "Calculator de Credit" }]
+      ? [
+          {
+            id: "mortgage",
+            label: editorial ? "Calculator de credit" : "Calculator de Credit",
+          },
+        ]
       : []),
   ];
   const links = [
     { id: "details", label: "Detalii" },
-    ...(property.template === "editorial"
+    ...(editorial
       ? [...locationAndFinancing, gallery]
       : [gallery, ...locationAndFinancing]),
     { id: "contact", label: "Contact" },

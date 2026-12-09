@@ -179,7 +179,7 @@
   background: #e7ebd7;
 }
 .estate-nav-short-label,
-.estate-menu-toggle {
+.estate-nav-call {
   display: none;
 }
 .estate-hero-content {
@@ -1480,32 +1480,14 @@ body:has(.estate-mobile-contact-dialog[open]) {
   }
   .estate-nav nav {
     display: none;
-    position: absolute;
-    inset: calc(100% + 8px) 0 auto;
-    margin: 0;
-    padding: 12px 20px;
-    background: #17382bf7;
-    border: 1px solid #ffffff40;
-    border-radius: 5px;
-    box-shadow: 0 16px 36px #0003;
-    font-size: 15px;
   }
-  .estate-nav nav.is-open {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-  .estate-menu-toggle {
+  .estate-nav-call {
     display: inline-grid;
     place-items: center;
     flex-shrink: 0;
-    width: 38px;
-    height: 40px;
-    padding: 0;
-    background: transparent;
-    color: #f7f7ef;
-    border-radius: 3px;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
   }
   .estate-nav-label {
     display: none;
@@ -1536,6 +1518,7 @@ body:has(.estate-mobile-contact-dialog[open]) {
 @media (max-width: 680px) {
   .estate-website {
     --estate-flow-heading-size: clamp(28px, 7.2vw, 34px);
+    --estate-mobile-hero-heading-size: clamp(27px, calc(8.6vw - 5px), 35px);
   }
   .estate-pad {
     padding-inline: 6%;
@@ -1546,6 +1529,9 @@ body:has(.estate-mobile-contact-dialog[open]) {
   .estate-website h2 {
     font-size: clamp(28px, 7.2vw, 34px);
     letter-spacing: -0.03em;
+  }
+  .estate-overview-content h2 {
+    font-size: calc(var(--estate-mobile-hero-heading-size) - 2px);
   }
   .estate-eyebrow {
     font-size: 8px;
@@ -1580,7 +1566,7 @@ body:has(.estate-mobile-contact-dialog[open]) {
     padding: clamp(200px, calc(60svh - 100px), 400px) 6% 0;
   }
   .estate-hero h1 {
-    font-size: clamp(27px, calc(8.6vw - 5px), 35px);
+    font-size: var(--estate-mobile-hero-heading-size);
     max-width: 100%;
   }
   .estate-hero-content > .estate-location {
