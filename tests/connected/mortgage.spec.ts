@@ -112,8 +112,17 @@ for (const template of ["editorial", "minimal", "panorama"]) {
         .boundingBox())!;
       expect(estimate.y).toBeGreaterThan(settings.y + settings.height);
       expect(chart.y + chart.height).toBeLessThan(estimate.y + estimate.height);
-      expect(schedule.y).toBeGreaterThan(estimate.y + estimate.height);
+      expect(schedule.y).toBeGreaterThanOrEqual(estimate.y + estimate.height);
       expect(schedule.width).toBeCloseTo(estimate.width);
+      await expect(calculator).toHaveCSS("padding-left", "20px");
+      await expect(calculator.locator(".mortgage-schedule")).toHaveCSS(
+        "border-top-width",
+        "0px",
+      );
+      await expect(calculator.locator(".mortgage-schedule")).toHaveCSS(
+        "padding-top",
+        "20px",
+      );
     }
     await summary.click();
     await expect(notes.last()).toBeVisible();

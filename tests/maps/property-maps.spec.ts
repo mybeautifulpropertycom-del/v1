@@ -631,13 +631,16 @@ test("Editorial places the map after the optional film and keeps contact to its 
       page.locator(`${afterMap} + .estate-scroll-gallery + #gallery`),
     ).toBeVisible();
     await page.setViewportSize({ width: 390, height: 900 });
-    const category = await map
-      .locator(".neighbourhood-categories")
-      .boundingBox();
+    const categories = map.locator(
+      ".neighbourhood-panel .neighbourhood-categories",
+    );
+    await expect(categories).toBeVisible();
+    const category = await categories.boundingBox();
     const mobileMap = await map.locator(".neighbourhood-map").boundingBox();
     const panel = await map.locator(".neighbourhood-panel").boundingBox();
-    expect(category!.y + category!.height).toBeLessThan(mobileMap!.y);
     expect(mobileMap!.y + mobileMap!.height).toBeLessThan(panel!.y);
+    expect(panel!.y).toBeLessThan(category!.y);
+    await expect(map).toHaveCSS("padding-top", "32px");
 
     await expect(
       await page

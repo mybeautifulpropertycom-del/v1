@@ -1,7 +1,14 @@
 "use client";
 import { MapPin } from "lucide-react";
 import { presentationCopy } from "@/lib/presentation-copy";
-import { useEffect, useLayoutEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { PublicProperty } from "@/lib/model";
 import { loadGoogleMaps, withMapsTimeout } from "@/lib/google-maps";
 import {
@@ -96,6 +103,18 @@ export function PropertyNeighbourhood({
       manualAddress={manualAddress}
     />
   );
+}
+
+const wideNeighbourhood = "(min-width: 768px)";
+
+function subscribeToNeighbourhoodWidth(onChange: () => void) {
+  const media = window.matchMedia(wideNeighbourhood);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isWideNeighbourhood() {
+  return window.matchMedia(wideNeighbourhood).matches;
 }
 
 function Neighbourhood({
@@ -472,7 +491,12 @@ function Neighbourhood({
     }
   }
 
-  const stacked = property.template === "editorial";
+  const wide = useSyncExternalStore(
+    subscribeToNeighbourhoodWidth,
+    isWideNeighbourhood,
+    () => true,
+  );
+  const stacked = property.template === "editorial" && wide;
   const filters = (
     <>
       <div

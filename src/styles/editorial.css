@@ -461,7 +461,7 @@
 .estate-main-content {
   gap: clamp(32px, 3.6vw, 56px);
 }
-.estate-main-content :is(.estate-story, .property-mortgage) {
+.estate-main-content .estate-story {
   padding: 0;
   background: transparent;
 }
@@ -477,75 +477,100 @@
 .estate-main-content {
   container: estate-main / inline-size;
 }
-.estate-main-content .mortgage-layout {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  align-items: stretch;
+@media (min-width: 768px) {
+  .estate-main-content .property-mortgage {
+    padding: 0;
+    background: transparent;
+  }
+  .estate-main-content .mortgage-layout {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: stretch;
+  }
+  .estate-main-content .mortgage-controls {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .estate-main-content .mortgage-result {
+    height: 100%;
+  }
+  .estate-main-content .mortgage-schedule-wide {
+    min-width: 0;
+    margin-top: 16px;
+    padding: clamp(14px, 2.4cqw, 20px);
+    border: 1px solid var(--mortgage-line);
+    border-radius: 12px;
+    background: #ffffff50;
+    box-shadow: 0 4px 20px #182c2004;
+  }
+  @container estate-main (width <= 560px) {
+    .estate-main-content .mortgage-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container estate-main (width > 560px) {
+    .estate-main-content .mortgage-price {
+      padding-bottom: 12px;
+    }
+    .estate-main-content .mortgage-control {
+      margin-top: 16px;
+    }
+    .estate-main-content .mortgage-control-title {
+      margin-bottom: 6px;
+    }
+    .estate-main-content .mortgage-plan-button {
+      margin-top: 18px;
+    }
+  }
+  @container estate-main (560px < width <= 760px) {
+    .estate-main-content :is(.mortgage-controls, .mortgage-result) {
+      padding: 18px;
+    }
+    .estate-main-content .mortgage-result-top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .estate-main-content .mortgage-monthly strong {
+      font-size: clamp(42px, 8cqw, 58px);
+    }
+    .estate-main-content .mortgage-borrowed {
+      padding: 0;
+      border: 0;
+    }
+    .estate-main-content .mortgage-structure {
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .estate-main-content .mortgage-donut {
+      width: 104px;
+      height: 104px;
+    }
+    .estate-main-content .mortgage-breakdown dl > div {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    .estate-main-content .mortgage-breakdown dd {
+      margin-left: auto;
+    }
+  }
 }
-.estate-main-content .mortgage-controls {
-  position: static;
-  max-height: none;
-  overflow: visible;
-}
-.estate-main-content .mortgage-result {
-  height: 100%;
-}
-.estate-main-content .mortgage-schedule-wide {
-  min-width: 0;
-  margin-top: 16px;
-  padding: clamp(14px, 2.4cqw, 20px);
-  border: 1px solid var(--mortgage-line);
-  border-radius: 12px;
-  background: #ffffff50;
-  box-shadow: 0 4px 20px #182c2004;
-}
-@container estate-main (width <= 560px) {
+@media (max-width: 767px) {
+  .estate-content {
+    --estate-mobile-gutter: 6vw;
+    padding-inline: var(--estate-mobile-gutter);
+  }
+  .estate-main-content > :is(.property-neighbourhood, .property-mortgage) {
+    margin-inline: calc(-1 * var(--estate-mobile-gutter));
+  }
+  .estate-main-content > .property-neighbourhood {
+    padding-top: 32px;
+  }
+  .estate-main-content .property-mortgage {
+    padding: 40px 20px;
+  }
   .estate-main-content .mortgage-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container estate-main (width > 560px) {
-  .estate-main-content .mortgage-price {
-    padding-bottom: 12px;
-  }
-  .estate-main-content .mortgage-control {
-    margin-top: 16px;
-  }
-  .estate-main-content .mortgage-control-title {
-    margin-bottom: 6px;
-  }
-  .estate-main-content .mortgage-plan-button {
-    margin-top: 18px;
-  }
-}
-@container estate-main (560px < width <= 760px) {
-  .estate-main-content :is(.mortgage-controls, .mortgage-result) {
-    padding: 18px;
-  }
-  .estate-main-content .mortgage-result-top {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .estate-main-content .mortgage-monthly strong {
-    font-size: clamp(42px, 8cqw, 58px);
-  }
-  .estate-main-content .mortgage-borrowed {
-    padding: 0;
-    border: 0;
-  }
-  .estate-main-content .mortgage-structure {
-    grid-template-columns: 104px minmax(0, 1fr);
-    gap: 12px;
-  }
-  .estate-main-content .mortgage-donut {
-    width: 104px;
-    height: 104px;
-  }
-  .estate-main-content .mortgage-breakdown dl > div {
-    flex-wrap: wrap;
-    gap: 4px 8px;
-  }
-  .estate-main-content .mortgage-breakdown dd {
-    margin-left: auto;
+    gap: 16px;
   }
 }
 .estate-details h2,

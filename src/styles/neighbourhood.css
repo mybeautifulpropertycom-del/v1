@@ -449,78 +449,75 @@
   font: 500 11px/1.5 var(--sans);
 }
 
-.estate-main-content .neighbourhood-stacked {
-  padding: 0;
-  background: transparent;
-  border: 0;
-}
-.neighbourhood-stacked .neighbourhood-heading {
-  margin-bottom: 20px;
-}
-.neighbourhood-stacked .neighbourhood-filters {
-  margin-bottom: 20px;
-}
-.neighbourhood-stacked .neighbourhood-layout {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-.neighbourhood-stacked .neighbourhood-map-wrap {
-  position: relative;
-  top: auto;
-}
-.neighbourhood-stacked .neighbourhood-map {
-  height: clamp(300px, 26vw, 430px);
-}
-.neighbourhood-stacked .neighbourhood-panel h3 {
-  margin-bottom: 12px;
-}
-.neighbourhood-stacked .neighbourhood-results {
-  min-height: 0;
-}
-.neighbourhood-stacked .neighbourhood-cards:has(.neighbourhood-card) {
-  gap: 0;
-  border: 1px solid #84957630;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px #55421f0f;
-}
-.neighbourhood-stacked .neighbourhood-card {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.neighbourhood-stacked .neighbourhood-card + .neighbourhood-card {
-  border-top: 1px solid #84957630;
-}
-.neighbourhood-stacked .neighbourhood-card:first-child {
-  border-radius: 11px 11px 0 0;
-}
-.neighbourhood-stacked .neighbourhood-card:last-child {
-  border-radius: 0 0 11px 11px;
-}
-.neighbourhood-stacked .neighbourhood-card:only-child {
-  border-radius: 11px;
-}
-.neighbourhood-stacked .neighbourhood-card-copy {
-  padding: 9px 14px;
-}
-.neighbourhood-stacked .neighbourhood-card-copy > button {
-  font-weight: 700;
-}
-.neighbourhood-stacked .neighbourhood-card-copy > button::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  margin-left: auto;
-  border: solid currentColor;
-  border-width: 1px 1px 0 0;
-  transform: rotate(45deg);
-}
-.neighbourhood-stacked .neighbourhood-card-copy p {
-  margin-top: 0;
-}
-@media (max-width: 767px) {
+@media (min-width: 768px) {
+  .estate-main-content .neighbourhood-stacked {
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .neighbourhood-stacked .neighbourhood-heading {
+    margin-bottom: 20px;
+  }
+  .neighbourhood-stacked .neighbourhood-filters {
+    margin-bottom: 20px;
+  }
+  .neighbourhood-stacked .neighbourhood-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .neighbourhood-stacked .neighbourhood-map-wrap {
+    position: relative;
+    top: auto;
+  }
   .neighbourhood-stacked .neighbourhood-map {
-    height: 360px;
+    height: clamp(300px, 26vw, 430px);
+  }
+  .neighbourhood-stacked .neighbourhood-panel h3 {
+    margin-bottom: 12px;
+  }
+  .neighbourhood-stacked .neighbourhood-results {
+    min-height: 0;
+  }
+  .neighbourhood-stacked .neighbourhood-cards:has(.neighbourhood-card) {
+    gap: 0;
+    border: 1px solid #84957630;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px #55421f0f;
+  }
+  .neighbourhood-stacked .neighbourhood-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .neighbourhood-stacked .neighbourhood-card + .neighbourhood-card {
+    border-top: 1px solid #84957630;
+  }
+  .neighbourhood-stacked .neighbourhood-card:first-child {
+    border-radius: 11px 11px 0 0;
+  }
+  .neighbourhood-stacked .neighbourhood-card:last-child {
+    border-radius: 0 0 11px 11px;
+  }
+  .neighbourhood-stacked .neighbourhood-card:only-child {
+    border-radius: 11px;
+  }
+  .neighbourhood-stacked .neighbourhood-card-copy {
+    padding: 9px 14px;
+  }
+  .neighbourhood-stacked .neighbourhood-card-copy > button {
+    font-weight: 700;
+  }
+  .neighbourhood-stacked .neighbourhood-card-copy > button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    margin-left: auto;
+    border: solid currentColor;
+    border-width: 1px 1px 0 0;
+    transform: rotate(45deg);
+  }
+  .neighbourhood-stacked .neighbourhood-card-copy p {
+    margin-top: 0;
   }
 }
