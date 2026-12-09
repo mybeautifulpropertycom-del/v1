@@ -12,7 +12,7 @@ import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -39,120 +39,6 @@ import { PropertyDetailsGallery } from "./property-details-gallery";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
-
-const SCROLL_GALLERY_CAPTIONS = [
-  ["Imaginează-ți", "cum ar fi să locuiești aici."],
-  ["Fă loc", "următorului tău capitol."],
-  ["Vino acasă", "în spațiul tău."],
-  ["Mai rămâi puțin.", "Privește mai atent."],
-  ["O nouă adresă.", "Un nou început."],
-  ["Imaginează-ți", "viața de zi cu zi aici."],
-] as const;
-
-function ScrollGallery({ images, title }: { images: string[]; title: string }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const sticky = useRef<HTMLDivElement>(null);
-  const requested = useRef(0);
-  const [active, setActive] = useState(0);
-  const photographs = images
-    .filter(Boolean)
-    .slice(0, SCROLL_GALLERY_CAPTIONS.length);
-  const steps = photographs.length - 1;
-  const current = Math.min(active, steps);
-
-  useEffect(() => {
-    const root = stage.current;
-    const viewport = sticky.current;
-    if (steps < 1 || !root || !viewport) return;
-    const position = getComputedStyle(viewport).position;
-    if (position !== "sticky" && position !== "-webkit-sticky") return;
-    const photos = viewport.querySelectorAll("img");
-    let frame = 0;
-    const visualViewport = window.visualViewport;
-    const update = () => {
-      frame = 0;
-      const bounds = root.getBoundingClientRect();
-      const distance = bounds.height - viewport.getBoundingClientRect().height;
-      if (distance <= 0) return;
-      const progress = -bounds.top / distance;
-      const next = Math.max(0, Math.min(steps, Math.round(progress * steps)));
-      requested.current = next;
-      // Keep the current photograph visible if the next one is still loading.
-      const photo = photos[next];
-      if (photo?.complete && photo.naturalWidth > 0) setActive(next);
-    };
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    visualViewport?.addEventListener("resize", schedule);
-    update();
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      visualViewport?.removeEventListener("resize", schedule);
-    };
-  }, [images, steps]);
-
-  if (!photographs.length) return null;
-  return (
-    <section
-      className="estate-scroll-gallery"
-      aria-label="Descoperă proprietatea în fotografii"
-    >
-      <div
-        className="estate-scroll-stage"
-        ref={stage}
-        data-pinned={steps > 0 ? "true" : undefined}
-        style={{ "--estate-scroll-steps": steps } as CSSProperties}
-      >
-        <div className="estate-scroll-sticky" ref={sticky}>
-          <div
-            className="estate-scenes"
-            role="group"
-            aria-label="Fotografiile proprietății"
-          >
-            {photographs.map((image, index) => {
-              const caption = SCROLL_GALLERY_CAPTIONS[index];
-              return (
-                <div
-                  key={`${image}-${index}`}
-                  className={`estate-scene ${current === index ? "is-active" : ""}`}
-                  aria-hidden={current !== index || undefined}
-                >
-                  <PropertyImage
-                    src={image}
-                    alt={`${title} — fotografia ${index + 1}`}
-                    loading="lazy"
-                    sizes="100vw"
-                    onLoad={() => {
-                      if (requested.current === index) setActive(index);
-                    }}
-                  />
-                  <div className="estate-scene-copy">
-                    <span className="estate-eyebrow">O altă perspectivă</span>
-                    <h3>
-                      {caption[0]}
-                      <br />
-                      <em>{caption[1]}</em>
-                    </h3>
-                    <p>
-                      O locuință înseamnă mai mult decât prima impresie.
-                      <br />
-                      Imaginează-te aici.
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function EditorialWebsite({
   property,
@@ -753,39 +639,6 @@ export function EditorialWebsite({
             )}
             <PropertyNeighbourhood property={property} sample={sample} />
             <PropertyMortgage property={property} fullWidthSchedule />
-            <section className="estate-story" id="story">
-              <div>
-                <h2 className="presentation-section-heading">
-                  {presentationCopy.introduction.title}
-                  <br />
-                  <em>{presentationCopy.introduction.accent}</em>
-                </h2>
-              </div>
-              <div className="estate-story-copy">
-                <h3>
-                  <EditableText
-                    field="copy.storyTitle"
-                    value={copy.storyTitle}
-                    onEdit={onEdit}
-                  />{" "}
-                  <span>
-                    <EditableText
-                      field="copy.storyAccent"
-                      value={copy.storyAccent}
-                      onEdit={onEdit}
-                    />
-                  </span>
-                </h3>
-                <p>
-                  <EditableText
-                    field="copy.introBody"
-                    value={copy.introBody}
-                    onEdit={onEdit}
-                  />
-                </p>
-              </div>
-            </section>
-            <ScrollGallery images={property.images} title={property.title} />
             <section className="estate-gallery" id="gallery">
               <div className="estate-section-heading">
                 <div>
@@ -822,37 +675,6 @@ export function EditorialWebsite({
                 </p>
               )}
             </section>
-            <section className="estate-invitation">
-              {property.images[0] && (
-                <PropertyImage
-                  className="estate-invitation-image"
-                  src={property.images[0]}
-                  alt=""
-                  loading="lazy"
-                />
-              )}
-              <div className="estate-invitation-content">
-                <span className="estate-eyebrow">
-                  {presentationCopy.invitation.eyebrow}
-                </span>
-                <h2 className="presentation-invitation-heading">
-                  {presentationCopy.invitation.title}
-                  <br />
-                  <em>{presentationCopy.invitation.accent}</em>
-                </h2>
-                <p className="estate-invitation-copy">
-                  {propertyInvitation(property.location)}
-                </p>
-                {viewingButton("Programează o vizionare privată")}
-                <span className="estate-invitation-note">
-                  <CalendarDays size={15} />
-                  {presentationCopy.invitation.note}
-                </span>
-                <p className="estate-invitation-price">
-                  {formatPrice(property)}
-                </p>
-              </div>
-            </section>
           </div>
           <aside className="estate-contact" id="contact" aria-label="Contact">
             {mobileContactOpen ? (
@@ -880,6 +702,35 @@ export function EditorialWebsite({
             )}
           </aside>
         </div>
+        <section className="estate-invitation estate-pad">
+          {property.images[0] && (
+            <PropertyImage
+              className="estate-invitation-image"
+              src={property.images[0]}
+              alt=""
+              loading="lazy"
+            />
+          )}
+          <div className="estate-invitation-content">
+            <span className="estate-eyebrow">
+              {presentationCopy.invitation.eyebrow}
+            </span>
+            <h2 className="presentation-invitation-heading">
+              {presentationCopy.invitation.title}
+              <br />
+              <em>{presentationCopy.invitation.accent}</em>
+            </h2>
+            <p className="estate-invitation-copy">
+              {propertyInvitation(property.location)}
+            </p>
+            {viewingButton("Programează o vizionare privată")}
+            <span className="estate-invitation-note">
+              <CalendarDays size={15} />
+              {presentationCopy.invitation.note}
+            </span>
+            <p className="estate-invitation-price">{formatPrice(property)}</p>
+          </div>
+        </section>
       </main>
       <footer
         className="estate-footer estate-pad property-footer"

@@ -624,12 +624,8 @@ test("Editorial places the map after the optional film and keeps contact to its 
     expect(bounds.x + bounds.width).toBeLessThan(card.x);
     expect(card.y).toBeCloseTo(20);
     const afterMap =
-      offer === "sale"
-        ? "#neighbourhood + #mortgage + #story"
-        : "#neighbourhood + #story";
-    await expect(
-      page.locator(`${afterMap} + .estate-scroll-gallery + #gallery`),
-    ).toBeVisible();
+      offer === "sale" ? "#neighbourhood + #mortgage" : "#neighbourhood";
+    await expect(page.locator(`${afterMap} + #gallery`)).toBeVisible();
     await page.setViewportSize({ width: 390, height: 900 });
     const categories = map.locator(
       ".neighbourhood-panel .neighbourhood-categories",

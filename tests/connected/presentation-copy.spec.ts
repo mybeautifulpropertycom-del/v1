@@ -9,7 +9,7 @@ import {
 import { TEMPLATE_LOCATION } from "../../src/lib/template-location";
 
 const designs = [
-  ["editorial", "estate", ".estate-story > div:first-child h2"],
+  ["editorial", "estate", null],
   ["minimal", "heritage", ".heritage-story-copy h2"],
   ["panorama", "atelier", ".atelier-story-copy h2"],
 ] as const;
@@ -17,10 +17,12 @@ const designs = [
 async function checkPresentation(
   page: Page,
   prefix: string,
-  introduction: string,
+  introduction: string | null,
   address: string,
 ) {
-  if (prefix !== "heritage") {
+  if (introduction === null) {
+    await expect(page.locator("#story")).toHaveCount(0);
+  } else if (prefix !== "heritage") {
     await expect(page.locator(introduction)).toContainText(
       "Proprietatea perfectă",
     );
@@ -259,12 +261,8 @@ for (const [template, prefix, introduction] of designs) {
           ? ".atelier-story-copy > p"
           : prefix === "heritage"
             ? ".heritage-story-text > p"
-            : ".estate-story-copy > p",
+            : ".estate-details-copy > p",
       ),
-    ).toHaveText(
-      prefix === "atelier" || prefix === "heritage"
-        ? draft.description
-        : draft.content.introBody,
-    );
+    ).toHaveText(draft.description);
   });
 }

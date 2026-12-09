@@ -1,20 +1,6 @@
-import { test, expect, type Locator } from "@playwright/test";
-import { templatePhotos } from "../../src/lib/template-photos";
+import { test, expect } from "@playwright/test";
 
 test.use({ timezoneId: "America/New_York" });
-
-async function scrollGalleryTo(stage: Locator, progress: number) {
-  await stage.evaluate((root, progress) => {
-    const sticky = root.querySelector(".estate-scroll-sticky")!;
-    const travel =
-      root.getBoundingClientRect().height -
-      sticky.getBoundingClientRect().height;
-    window.scrollTo({
-      top: root.getBoundingClientRect().top + scrollY + travel * progress,
-      behavior: "instant",
-    });
-  }, progress);
-}
 
 test("viewing calendar selects a day, blocks past days, keeps focus in the modal and never sends from a sample", async ({
   page,
@@ -114,26 +100,14 @@ test("calendar handles December to January and the maximum year of requests", as
   ).toBeEnabled();
 });
 
-test("the introduction leads to six scroll scenes and the complete gallery still opens", async ({
+test("the complete gallery follows financing and its photos still open", async ({
   page,
 }) => {
   await page.goto("/modele/editorial");
+  await expect(page.locator("#story, .estate-scroll-gallery")).toHaveCount(0);
   await expect(
-    page.locator("#home + .estate-content #story + .estate-scroll-gallery"),
+    page.locator("#details + #film ~ #mortgage + #gallery"),
   ).toBeVisible();
-  const stage = page.locator(".estate-scroll-stage");
-  await expect(stage.locator(".estate-scene img")).toHaveCount(6);
-  await expect(stage.locator(".estate-scroll-sticky")).toHaveCSS(
-    "position",
-    "sticky",
-  );
-  for (const index of [0, 5, 1, 4]) {
-    await scrollGalleryTo(stage, index / 5);
-    await expect(stage.locator(".estate-scene.is-active img")).toHaveAttribute(
-      "alt",
-      new RegExp(`fotografia ${index + 1}$`),
-    );
-  }
   await page.locator("#details").scrollIntoViewIfNeeded();
   await expect(
     page.locator("#details .estate-details-gallery"),
@@ -156,42 +130,6 @@ test("the introduction leads to six scroll scenes and the complete gallery still
   await expect(page.locator(".property-photo-count")).toHaveText("3 / 40");
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
-  await expect(page.locator("#details + #film ~ #gallery")).toBeVisible();
-});
-
-test("a delayed scroll photo leaves the current photo visible until the replacement loads", async ({
-  page,
-}) => {
-  const requestStarted = Promise.withResolvers<void>();
-  const sendPhoto = Promise.withResolvers<void>();
-  await page.route("**/_next/image?**", async (route) => {
-    if (
-      new URL(route.request().url()).searchParams.get("url") ===
-      templatePhotos[5]
-    ) {
-      requestStarted.resolve();
-      await sendPhoto.promise;
-    }
-    await route.fulfill({
-      path: "public/images/villa.jpg",
-      contentType: "image/jpeg",
-    });
-  });
-  await page.goto("/modele/editorial");
-  const stage = page.locator(".estate-scroll-stage");
-  const active = stage.locator(".estate-scene.is-active img");
-  try {
-    await scrollGalleryTo(stage, 0);
-    await expect
-      .poll(() => active.evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
-    await scrollGalleryTo(stage, 1);
-    await requestStarted.promise;
-    await expect(active).toHaveAttribute("alt", /fotografia 1$/);
-  } finally {
-    sendPhoto.resolve();
-  }
-  await expect(active).toHaveAttribute("alt", /fotografia 6$/);
 });
 
 test("Editorial details use a photo grid and sticky contact card on desktop", async ({
@@ -229,15 +167,21 @@ test("Editorial details use a photo grid and sticky contact card on desktop", as
       .poll(async () => Math.round((await contact.boundingBox())!.y))
       .toBe(20);
   }
-  await page.locator(".estate-footer").scrollIntoViewIfNeeded();
+  const invitation = page.locator(".estate-content + .estate-invitation");
+  await expect(
+    invitation.getByText("Nu mai pierde timpul cu vizionări inutile"),
+  ).toBeVisible();
+  await expect(
+    page.locator("main:has(> .estate-invitation:last-child) + footer"),
+  ).toBeVisible();
+  await invitation.scrollIntoViewIfNeeded();
   expect(
     await contact.evaluate(
       (card) =>
-        card.getBoundingClientRect().bottom <
-        document.querySelector(".estate-footer")!.getBoundingClientRect().top,
+        card.getBoundingClientRect().bottom <=
+        document.querySelector("#gallery")!.getBoundingClientRect().bottom,
     ),
   ).toBe(true);
-
   for (const width of [1440, 1001, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const rows = await specifications.evaluateAll((features) => {
@@ -263,6 +207,9 @@ test("Editorial details use a photo grid and sticky contact card on desktop", as
       );
     }
     expect(contactBounds.x + contactBounds.width).toBeLessThanOrEqual(width);
+    const invitationBounds = (await invitation.boundingBox())!;
+    expect(invitationBounds.x).toBeCloseTo(0);
+    expect(invitationBounds.width).toBeCloseTo(width);
   }
   const count = gallery.locator(".property-details-photo-count");
   await expect(count).toHaveText("1 / 40");
@@ -288,27 +235,9 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/modele/editorial");
-  const stage = page.locator(".estate-scroll-stage");
-  await expect(stage.locator(".estate-scene.is-active")).toHaveCSS(
-    "transition-duration",
-    "0s",
-  );
-  for (const [height, index] of [
-    [844, 1],
-    [700, 5],
-    [844, 3],
-  ]) {
-    await page.setViewportSize({ width: 390, height });
-    await scrollGalleryTo(stage, index / 5);
-    await expect(stage.locator(".estate-scene.is-active img")).toHaveAttribute(
-      "alt",
-      new RegExp(`fotografia ${index + 1}$`),
-    );
-    await expect(stage.locator(".estate-scroll-sticky")).toHaveCSS(
-      "height",
-      `${height}px`,
-    );
-  }
+  await page
+    .locator("#gallery")
+    .evaluate((gallery) => gallery.scrollIntoView({ behavior: "instant" }));
   const dock = page.getByRole("complementary", { name: "Contact rapid" });
   const trigger = dock.getByRole("button", { name: "Programează vizionarea" });
   await expect(trigger).toBeVisible();

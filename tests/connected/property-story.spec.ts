@@ -340,7 +340,7 @@ test("a network failure ends loading and preserves the saved listing", async ({
   expect(JSON.stringify(state.property)).toBe(original);
 });
 
-test("Editorial displays independent introduction, main story and invitation paragraphs", async ({
+test("Editorial displays the property description and invitation without an introduction section", async ({
   page,
 }) => {
   const state = await workspace(page, { template: "editorial" });
@@ -351,9 +351,7 @@ test("Editorial displays independent introduction, main story and invitation par
     }),
   );
   await page.goto(`/previzualizare/${id}`);
-  await expect(page.locator(".estate-story-copy > p")).toHaveText(
-    draft.content.introBody,
-  );
+  await expect(page.locator("#story")).toHaveCount(0);
   await expect(page.locator(".estate-details-copy > p")).toHaveText(
     draft.description,
   );
