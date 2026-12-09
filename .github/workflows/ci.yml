@@ -26,7 +26,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run supabase:prepare-sql
-      - run: git diff --exit-code -- supabase/sql-editor-setup.sql supabase/sql-editor-property-stories.sql
+      - run: git diff --exit-code -- supabase/sql-editor-setup.sql supabase/sql-editor-property-stories.sql supabase/sql-editor-descriptive-property-urls.sql
+      - name: Install ffprobe for render tests
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffprobe -version
       - name: Run npm test
         shell: bash
         run: |
