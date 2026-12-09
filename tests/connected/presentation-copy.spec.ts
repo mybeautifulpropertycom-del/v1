@@ -98,6 +98,11 @@ async function checkPresentation(
       "href",
       /^https:\/\/wa\.me\/\d+\?text=/,
     );
+    await expect(whatsapp.locator("img")).toHaveAttribute(
+      "src",
+      "/images/whatsapp-mark.svg",
+    );
+    await expect(whatsapp.locator("svg")).toHaveCount(0);
     await expect(contact.locator(".estate-agent summary")).toHaveCount(0);
     const reference =
       page.viewportSize()!.width === 390 ? "28.08px" : "41.472px";

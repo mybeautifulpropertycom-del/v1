@@ -99,7 +99,11 @@ export function PropertyMobileContact({
     >
       {number && (
         <>
-          <PropertyWhatsAppLink phone={phone} location={location} compact />
+          <PropertyWhatsAppLink
+            phone={phone}
+            location={location}
+            variant="compact"
+          />
           <a
             className="property-mobile-call"
             href={`tel:+${number}`}

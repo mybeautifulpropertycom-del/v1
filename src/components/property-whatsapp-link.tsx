@@ -15,17 +15,18 @@ export function whatsappPhoneNumber(phone: string) {
 export function PropertyWhatsAppLink({
   phone,
   location,
-  compact = false,
+  variant = "standard",
   className,
 }: {
   phone: string;
   location: string;
-  compact?: boolean;
+  variant?: "standard" | "compact" | "button";
   className?: string;
 }) {
   const trackContact = usePropertyContactConversion();
   const number = whatsappPhoneNumber(phone);
   if (!number) return null;
+  const compact = variant === "compact";
 
   const address = location.trim().replace(/\s+/gu, " ").replace(/\.+$/u, "");
   const road =
@@ -55,15 +56,13 @@ export function PropertyWhatsAppLink({
       aria-label={compact ? "Trimite mesaj pe WhatsApp" : undefined}
       onClick={() => trackContact("whatsapp")}
     >
-      {compact ? (
-        <Image src="/images/whatsapp-mark.svg" width={18} height={18} alt="" />
+      {variant === "standard" ? (
+        <MessageCircle size={17} aria-hidden="true" />
       ) : (
-        <>
-          <MessageCircle size={17} aria-hidden="true" />
-          <span>Trimite mesaj pe WhatsApp</span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </>
+        <Image src="/images/whatsapp-mark.svg" width={18} height={18} alt="" />
       )}
+      {!compact && <span>Trimite mesaj pe WhatsApp</span>}
+      {variant === "standard" && <ArrowUpRight size={15} aria-hidden="true" />}
     </a>
   );
 }

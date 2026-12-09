@@ -31,7 +31,7 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       await page.goto(path);
       const contact = page.locator("#contact");
       await expect(
-        contact.getByPlaceholder("Numele și prenumele tău", { exact: true }),
+        contact.getByRole("textbox", { name: "Numele tău", exact: true }),
       ).toBeVisible();
       await expect(contact.locator('a[href^="tel:"]')).toHaveAttribute(
         "href",
@@ -57,11 +57,17 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       expect(whatsapp.searchParams.get("text")).toBe(
         `Bună ziua! Sunt interesat de proprietatea de pe strada ${street}.`,
       );
-      expect(
-        await link.evaluate((node) =>
-          node.previousElementSibling?.getAttribute("href"),
-        ),
-      ).toMatch(/^mailto:/);
+      if (template === "editorial") {
+        await expect(
+          contact.locator(".estate-overview-viewing + a"),
+        ).toHaveAttribute("href", whatsapp.href);
+      } else {
+        expect(
+          await link.evaluate((node) =>
+            node.previousElementSibling?.getAttribute("href"),
+          ),
+        ).toMatch(/^mailto:/);
+      }
     }
   });
 
@@ -121,7 +127,7 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
         bottom: innerHeight - rect.bottom,
         divider: getComputedStyle(element, "::before").height,
         footerGap: rect.top - footer.getBoundingClientRect().bottom,
-          height: rect.height,
+        height: rect.height,
       };
     });
     expect(position.bottom).toBeCloseTo(0);

@@ -320,6 +320,7 @@ export function EditorialWebsite({
       <PropertyWhatsAppLink
         phone={profile.phone}
         location={property.location}
+        variant="button"
         className="estate-overview-whatsapp"
       />
     </>
