@@ -331,7 +331,8 @@
 }
 @media (min-width: 768px) {
   .estate-main-content .mortgage-property-photo {
-    width: calc(40% + 14px);
+    right: 4px;
+    width: calc(40% + 10px);
   }
   .estate-main-content .property-mortgage {
     padding: 0;
