@@ -129,6 +129,7 @@ export function EditorialWebsite({
                 property.images[0],
                 "/images/template-property/08-exterior.webp",
                 "/images/template-property/34-living.webp",
+                "/images/template-property/14-bedroom.webp",
               ]
             : property.images,
         ),

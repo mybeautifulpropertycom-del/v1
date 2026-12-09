@@ -129,23 +129,6 @@
     linear-gradient(90deg, #0b2e20eb, #17372a55 53%, #142b210d),
     linear-gradient(0deg, #0c2b20eb, transparent 55%, #0b251c66);
 }
-.estate-hero-slideshow-toggle {
-  position: absolute;
-  z-index: 2;
-  top: 90px;
-  right: 6%;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #f3efd866;
-  border-radius: 50%;
-  background: #102e24a6;
-  color: #f7f7ef;
-}
-.estate-hero-slideshow-toggle:hover {
-  background: #102e24dd;
-}
 .estate-nav {
   position: relative;
   z-index: 5;
@@ -1319,10 +1302,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
   }
   .estate-hero-background > img {
     object-position: center top;
-  }
-  .estate-hero-slideshow-toggle {
-    top: calc(clamp(52px, 4vw, 64px) + 16px);
-    right: 4.3%;
   }
   .estate-hero-background::after {
     background:

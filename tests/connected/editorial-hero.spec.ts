@@ -4,13 +4,14 @@ import { formatPrice } from "../../src/lib/model";
 import { propertyStorySource } from "../../src/lib/property-story";
 import { storyFixture } from "../story-fixture";
 
-test("Editorial fades between three photos without requesting the extra hero images during page load", async ({
+test("Editorial fades between four photos with a shorter first interval and no extra hero requests during page load", async ({
   page,
 }) => {
   await page.clock.install();
   const cover = "/images/template-property/01-exterior.webp";
   const garden = "/images/template-property/08-exterior.webp";
   const living = "/images/template-property/34-living.webp";
+  const bedroom = "/images/template-property/14-bedroom.webp";
   const heroRequests: string[] = [];
   let releaseCover!: () => void;
   let releaseGarden!: () => void;
@@ -37,12 +38,14 @@ test("Editorial fades between three photos without requesting the extra hero ima
   const current = page.locator(
     ".estate-hero-background > [data-current-hero-photo]",
   );
-  const pause = page.getByRole("button", {
-    name: "Pune pe pauză prezentarea fotografiilor",
-  });
   try {
     await page.goto("/modele/editorial", { waitUntil: "domcontentloaded" });
-    await expect(pause).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: /(?:Pune pe pauză|Reia) prezentarea fotografiilor/,
+      }),
+    ).toHaveCount(0);
+    await page.clock.runFor(250);
     await page.clock.fastForward(15_000);
     await expect(photos).toHaveCount(1);
     await expect(current).toHaveAttribute("src", cover);
@@ -52,7 +55,9 @@ test("Editorial fades between three photos without requesting the extra hero ima
     releaseCover();
     await page.waitForLoadState("load");
     await page.clock.runFor(250);
-    await page.clock.fastForward(8_000);
+    await page.clock.fastForward(2_900);
+    await expect(photos).toHaveCount(1);
+    await page.clock.fastForward(1_100);
     await expect(photos).toHaveCount(2);
     await expect(photos.nth(1)).toHaveAttribute("fetchpriority", "low");
     await expect(current).toHaveAttribute("src", cover);
@@ -62,28 +67,30 @@ test("Editorial fades between three photos without requesting the extra hero ima
     await expect(current).toHaveCSS("transition-duration", "1.8s");
     await expect(current).toHaveCSS("opacity", "1");
 
-    await pause.click();
-    await page.clock.fastForward(20_000);
+    await page.clock.fastForward(3_000);
     await expect(photos).toHaveCount(2);
     await expect(current).toHaveAttribute("src", garden);
-    await page
-      .getByRole("button", { name: "Reia prezentarea fotografiilor" })
-      .click();
-    await page.clock.fastForward(8_000);
+    await page.clock.fastForward(5_000);
     await expect(current).toHaveAttribute("src", living);
     await expect(photos).toHaveCount(3);
-    expect(heroRequests).toEqual([cover, garden, living]);
+
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", bedroom);
+    await expect(photos).toHaveCount(4);
+    expect(heroRequests).toEqual([cover, garden, living, bedroom]);
 
     await page.clock.fastForward(8_000);
     await expect(current).toHaveAttribute("src", cover);
-    await expect(photos).toHaveCount(3);
+    await page.clock.fastForward(5_000);
+    await expect(current).toHaveAttribute("src", cover);
+    await expect(photos).toHaveCount(4);
   } finally {
     releaseCover();
     releaseGarden();
   }
 });
 
-test("Editorial listings keep the cover and vary the other two shots independently of gallery order", async ({
+test("Editorial listings keep the cover and vary the other three shots independently of gallery order", async ({
   page,
 }) => {
   const cover = "/images/template-property/01-exterior.webp";
@@ -110,24 +117,21 @@ test("Editorial listings keep the cover and vary the other two shots independent
   const current = page.locator(
     ".estate-hero-background > [data-current-hero-photo]",
   );
-  for (const [seed, second, third] of [
-    [0, bedroom, hall],
-    [0.99, bedroom, garden],
+  for (const [seed, second, third, fourth] of [
+    [0, kitchen, hall, garden],
+    [0.99, garden, bedroom, kitchen],
   ] as const) {
     await page.goto(`/previzualizare/${id}?hero-seed=${seed}`);
-    await expect(
-      page.getByRole("button", {
-        name: "Pune pe pauză prezentarea fotografiilor",
-      }),
-    ).toBeVisible();
     await expect(photos).toHaveCount(1);
     await expect(current).toHaveAttribute("src", cover);
     await page.clock.runFor(250);
-    await page.clock.fastForward(8_000);
+    await page.clock.fastForward(4_500);
     await expect(current).toHaveAttribute("src", second);
     await page.clock.fastForward(8_000);
     await expect(current).toHaveAttribute("src", third);
-    await expect(photos).toHaveCount(3);
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", fourth);
+    await expect(photos).toHaveCount(4);
     const originalGallery = page.locator(".estate-gallery-grid img");
     await expect(originalGallery.nth(1)).toHaveAttribute("src", hall);
     await expect(originalGallery.nth(2)).toHaveAttribute("src", kitchen);
@@ -149,7 +153,6 @@ test("Editorial keeps just the cover in the hero for reduced motion", async ({
   await page.goto("/modele/editorial");
   await page.clock.fastForward(25_000);
   await expect(page.locator(".estate-hero-background > img")).toHaveCount(1);
-  await expect(page.locator(".estate-hero-slideshow-toggle")).toHaveCount(0);
 });
 
 for (const url of ["/modele/editorial", "/p/rent-price-test-editorial-house"]) {
@@ -170,6 +173,11 @@ for (const url of ["/modele/editorial", "/p/rent-price-test-editorial-house"]) {
       await page.setViewportSize(viewport);
       await page.goto(url);
       await page.evaluate(() => document.fonts.ready);
+      await expect(
+        page.getByRole("button", {
+          name: /(?:Pune pe pauză|Reia) prezentarea fotografiilor/,
+        }),
+      ).toHaveCount(0);
       const action = page
         .locator(".estate-hero-actions")
         .getByRole("button", { name: "Programează o vizionare", exact: true });

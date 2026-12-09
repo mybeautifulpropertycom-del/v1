@@ -1,23 +1,37 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PropertyImage } from "./property-image";
 
+const photoLimit = 4;
+const firstPhotoInterval = 4000;
 const photoInterval = 7500;
 
 function selectPhotos(photos: string[], shuffle: boolean) {
-  if (!shuffle || photos.length < 3) return photos.slice(0, 3);
+  if (!shuffle || photos.length < 3) return photos.slice(0, photoLimit);
   const [cover, ...others] = photos;
-  if (others.length === 2) return [cover, others[1], others[0]];
 
   // Use at least one photo from further down the gallery when possible.
-  const [later] = others.splice(
-    2 + Math.floor(Math.random() * (others.length - 2)),
-    1,
-  );
-  const other = others[Math.floor(Math.random() * others.length)];
-  return Math.random() < 0.5 ? [cover, later, other] : [cover, other, later];
+  const firstLaterPhoto = photoLimit - 1;
+  const selected =
+    others.length > firstLaterPhoto
+      ? others.splice(
+          firstLaterPhoto +
+            Math.floor(Math.random() * (others.length - firstLaterPhoto)),
+          1,
+        )
+      : [];
+  while (others.length && selected.length < photoLimit - 1) {
+    const [photo] = others.splice(Math.floor(Math.random() * others.length), 1);
+    selected.splice(
+      Math.floor(Math.random() * (selected.length + 1)),
+      0,
+      photo,
+    );
+  }
+  if (selected.every((photo, index) => photo === photos[index + 1]))
+    selected.reverse();
+  return [cover, ...selected];
 }
 
 function initialSlideshow(photos: string[]) {
@@ -41,15 +55,11 @@ export function EditorialHeroPhotos({
   shuffle: boolean;
 }) {
   const background = useRef<HTMLDivElement>(null);
-  const [activity, setActivity] = useState({
-    available: false,
-    visible: false,
-  });
-  const [paused, setPaused] = useState(false);
+  const [canPlay, setCanPlay] = useState(false);
   const [slideshow, setSlideshow] = useState(() => initialSlideshow(photos));
   if (slideshow.source !== photos) setSlideshow(initialSlideshow(photos));
   const hasSlideshow = photos.length > 1;
-  const playing = hasSlideshow && activity.visible && !paused;
+  const playing = hasSlideshow && canPlay;
 
   useEffect(() => {
     if (!hasSlideshow || !background.current) return;
@@ -61,15 +71,13 @@ export function EditorialHeroPhotos({
     ).connection;
     let inView = !("IntersectionObserver" in window);
     const update = () => {
-      const available = !motion.matches && !connection?.saveData;
-      setActivity({
-        available,
-        visible:
-          available &&
+      setCanPlay(
+        !motion.matches &&
+          !connection?.saveData &&
           inView &&
           !document.hidden &&
           document.readyState === "complete",
-      });
+      );
     };
     const observer = inView
       ? undefined
@@ -98,18 +106,21 @@ export function EditorialHeroPhotos({
   useEffect(() => {
     if (!playing || slideshow.pending) return;
     // Let the initial page finish loading and only request one extra photo at a time.
-    const timer = window.setTimeout(() => {
-      const selected =
-        slideshow.selected.length > 1
-          ? slideshow.selected
-          : selectPhotos(photos, shuffle);
-      setSlideshow((state) => ({
-        ...state,
-        selected,
-        requested: Math.max(state.requested, state.next + 1),
-        pending: true,
-      }));
-    }, photoInterval);
+    const firstAdvance = slideshow.selected.length === 1;
+    const timer = window.setTimeout(
+      () => {
+        const selected = firstAdvance
+          ? selectPhotos(photos, shuffle)
+          : slideshow.selected;
+        setSlideshow((state) => ({
+          ...state,
+          selected,
+          requested: Math.max(state.requested, state.next + 1),
+          pending: true,
+        }));
+      },
+      firstAdvance ? firstPhotoInterval : photoInterval,
+    );
     return () => window.clearTimeout(timer);
   }, [photos, playing, shuffle, slideshow.pending, slideshow.selected]);
 
@@ -138,48 +149,28 @@ export function EditorialHeroPhotos({
   }, [playing, slideshow.next, slideshow.pending, slideshow.selected.length]);
 
   return (
-    <>
-      <div className="estate-hero-background" ref={background}>
-        {slideshow.selected.length ? (
-          slideshow.selected
-            .slice(0, slideshow.requested)
-            .map((src, index) => (
-              <PropertyImage
-                key={src}
-                src={src}
-                alt={index === 0 ? `${title} — vedere principală` : ""}
-                fetchPriority={index === 0 ? "high" : "low"}
-                loading="eager"
-                sizes="100vw"
-                data-current-hero-photo={
-                  index === slideshow.current ? "" : undefined
-                }
-              />
-            ))
-        ) : (
-          <div className="estate-photo-empty">
-            Fotografia de copertă va apărea aici.
-          </div>
-        )}
-      </div>
-      {hasSlideshow && activity.available && (
-        <button
-          className="estate-hero-slideshow-toggle"
-          type="button"
-          aria-label={
-            paused
-              ? "Reia prezentarea fotografiilor"
-              : "Pune pe pauză prezentarea fotografiilor"
-          }
-          onClick={() => setPaused(!paused)}
-        >
-          {paused ? (
-            <Play size={16} aria-hidden="true" />
-          ) : (
-            <Pause size={16} aria-hidden="true" />
-          )}
-        </button>
+    <div className="estate-hero-background" ref={background}>
+      {slideshow.selected.length ? (
+        slideshow.selected
+          .slice(0, slideshow.requested)
+          .map((src, index) => (
+            <PropertyImage
+              key={src}
+              src={src}
+              alt={index === 0 ? `${title} — vedere principală` : ""}
+              fetchPriority={index === 0 ? "high" : "low"}
+              loading="eager"
+              sizes="100vw"
+              data-current-hero-photo={
+                index === slideshow.current ? "" : undefined
+              }
+            />
+          ))
+      ) : (
+        <div className="estate-photo-empty">
+          Fotografia de copertă va apărea aici.
+        </div>
       )}
-    </>
+    </div>
   );
 }
