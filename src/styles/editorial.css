@@ -1469,6 +1469,7 @@ body:has(.estate-mobile-contact-dialog[open]) {
 }
 @media (max-width: 899px) {
   .estate-nav {
+    --estate-nav-action-height: 39px;
     min-height: 76px;
     gap: 14px;
   }
@@ -1485,8 +1486,8 @@ body:has(.estate-mobile-contact-dialog[open]) {
     display: inline-grid;
     place-items: center;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    width: var(--estate-nav-action-height);
+    height: var(--estate-nav-action-height);
     border: 1px solid #f7f7efb3;
     border-radius: 11px;
     background: #ffffff1a;
@@ -1499,6 +1500,7 @@ body:has(.estate-mobile-contact-dialog[open]) {
     display: inline;
   }
   .estate-nav-cta {
+    min-height: var(--estate-nav-action-height);
     padding: 10px 12px;
     gap: 8px;
     font-size: 11px;

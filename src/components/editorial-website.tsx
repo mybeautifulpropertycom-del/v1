@@ -376,7 +376,7 @@ export function EditorialWebsite({
                 }
                 onClick={() => trackContact("phone")}
               >
-                <Phone size={20} aria-hidden="true" />
+                <Phone size={16} aria-hidden="true" />
               </a>
             )}
             {viewingButton("Programează o vizionare", "estate-nav-cta")}
