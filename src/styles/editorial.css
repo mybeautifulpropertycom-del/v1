@@ -929,16 +929,11 @@ body:has(.estate-mobile-contact-dialog[open]) {
   border-radius: 4px;
 }
 .estate-gallery {
-  padding-block: clamp(36px, 4vw, 64px);
+  padding-block: clamp(28px, 3.5vw, 56px);
   background: #e9eee6;
 }
-.estate-gallery .estate-section-heading > p {
-  max-width: 260px;
-  font-size: 13px;
-  line-height: 1.8;
-  letter-spacing: 0;
-  color: var(--estate-muted);
-  text-align: right;
+.estate-main-content > .property-mortgage + .estate-gallery {
+  margin-block-start: -12px;
 }
 .estate-gallery-grid {
   display: grid;
@@ -1651,9 +1646,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
     font-size: 12px;
     padding: 17px 21px;
     gap: 20px;
-  }
-  .estate-gallery .estate-section-heading > p {
-    text-align: left;
   }
   .estate-gallery-grid {
     gap: 12px;

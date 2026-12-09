@@ -648,14 +648,11 @@ export function EditorialWebsite({
             <PropertyMortgage property={property} fullWidthSchedule />
             <section className="estate-gallery" id="gallery">
               <div className="estate-section-heading">
-                <div>
-                  <h2 className="presentation-section-heading">
-                    {presentationCopy.gallery.title}
-                    <br />
-                    <em>{presentationCopy.gallery.accent}</em>
-                  </h2>
-                </div>
-                <p>Descoperă fotografiile acestei locuințe.</p>
+                <h2 className="presentation-section-heading">
+                  {presentationCopy.gallery.title}
+                  <br />
+                  <em>{presentationCopy.gallery.accent}</em>
+                </h2>
               </div>
               <div className="estate-gallery-grid">
                 {property.images.map((image, index) => (
