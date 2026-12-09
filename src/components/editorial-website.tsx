@@ -645,7 +645,11 @@ export function EditorialWebsite({
               </section>
             )}
             <PropertyNeighbourhood property={property} sample={sample} />
-            <PropertyMortgage property={property} fullWidthSchedule />
+            <PropertyMortgage
+              property={property}
+              fullWidthSchedule
+              eyebrow="SIMULATOR DE CREDIT IPOTECAR"
+            />
             <section className="estate-gallery" id="gallery">
               <div className="estate-section-heading">
                 <h2 className="presentation-section-heading">

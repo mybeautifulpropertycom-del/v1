@@ -28,9 +28,11 @@ export function hasPropertyMortgage(property: MortgageProperty) {
 export function PropertyMortgage({
   property,
   fullWidthSchedule = false,
+  eyebrow = "CALCULATOR DE CREDIT IPOTECAR",
 }: {
   property: MortgageProperty;
   fullWidthSchedule?: boolean;
+  eyebrow?: string;
 }) {
   if (!hasPropertyMortgage(property)) return null;
   return (
@@ -38,6 +40,7 @@ export function PropertyMortgage({
       key={property.currency}
       property={property}
       fullWidthSchedule={fullWidthSchedule}
+      eyebrow={eyebrow}
     />
   );
 }
@@ -45,9 +48,11 @@ export function PropertyMortgage({
 function MortgageCalculator({
   property,
   fullWidthSchedule,
+  eyebrow,
 }: {
   property: MortgageProperty;
   fullWidthSchedule: boolean;
+  eyebrow: string;
 }) {
   const id = useId();
   const table = useRef<HTMLDivElement>(null);
@@ -209,9 +214,7 @@ function MortgageCalculator({
           />
         )}
         <div className="mortgage-intro-copy">
-          <span className="mortgage-eyebrow">
-            CALCULATOR DE CREDIT IPOTECAR
-          </span>
+          <span className="mortgage-eyebrow">{eyebrow}</span>
           <h2 id={`${id}-heading`}>{presentationCopy.mortgage.title}</h2>
           <p>{presentationCopy.mortgage.subtitle}</p>
         </div>

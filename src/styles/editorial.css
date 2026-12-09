@@ -936,11 +936,20 @@ body:has(.estate-mobile-contact-dialog[open]) {
   border-radius: 4px;
 }
 .estate-gallery {
-  padding-block: clamp(28px, 3.5vw, 56px);
+  --estate-gallery-padding: clamp(28px, 3.5vw, 56px);
+  padding-block: var(--estate-gallery-padding);
   background: #e9eee6;
 }
 .estate-main-content > .property-mortgage + .estate-gallery {
   margin-block-start: -12px;
+}
+@media (min-width: 1001px) {
+  .estate-gallery {
+    padding-block-start: calc(var(--estate-gallery-padding) - 6px);
+  }
+  .estate-main-content > .property-mortgage + .estate-gallery {
+    margin-block-start: -20px;
+  }
 }
 .estate-gallery-grid {
   display: grid;
