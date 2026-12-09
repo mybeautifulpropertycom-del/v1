@@ -250,11 +250,12 @@ test("editing contact details updates all three saved previews", async ({
   );
   for (const id of ["demo-villa", "demo-apartment", "demo-penthouse"]) {
     await page.goto(`/previzualizare/${id}`);
-    await expect(page.locator(".landing-agent-profile")).toContainText(
-      "Taylor Parker",
-    );
+    const contact = page.locator("#contact");
     await expect(
-      page.locator('.landing-agent a[href="mailto:taylor@example.com"]'),
+      contact.getByText("Taylor Parker", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      contact.locator('a[href="mailto:taylor@example.com"]'),
     ).toBeVisible();
   }
 });
