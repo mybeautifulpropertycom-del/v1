@@ -113,6 +113,8 @@ export async function whiteLabelRequest<T>(
     | "white_label_manage"
     | "white_label_manage_property"
     | "white_label_invitation_preview"
+    | "white_label_signup_ready"
+    | "white_label_register"
     | "white_label_accept",
   params?: Record<string, unknown>,
   signal?: AbortSignal,
@@ -129,6 +131,7 @@ export async function whiteLabelRequest<T>(
         "Funcția White Label va fi disponibilă după actualizarea Supabase.",
       "42501": "Contul tău nu are acces la această acțiune.",
       P0404: "Contul sau invitația nu mai este disponibilă.",
+      P0423: "Accesul White Label al agenției este suspendat.",
       P0409:
         "Proprietatea a fost modificată între timp. Reîncarcă pagina înainte de a salva.",
       P0410:

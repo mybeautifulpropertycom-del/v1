@@ -2547,6 +2547,64 @@ html:has(.image-editor-card[data-dragging]) {
 .auth-card label {
   font-size: 11px;
 }
+.auth-registration-type {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f5f5ec;
+}
+.auth-registration-type legend {
+  padding: 0 4px 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.auth-registration-type label {
+  position: relative;
+  margin: 0;
+  color: #284234;
+  cursor: pointer;
+}
+.auth-registration-type input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.auth-registration-type label > span {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  padding: 6px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 650;
+}
+.auth-registration-type input:checked + span {
+  background: #193d2d;
+  color: white;
+}
+.auth-registration-type input:focus-visible + span {
+  outline: 2px solid #6a8068;
+  outline-offset: 2px;
+}
+.auth-agency-logo {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11px;
+}
+.auth-agency-logo .text-button {
+  justify-self: start;
+}
+.auth-agency-logo small {
+  color: #65766d;
+}
 .auth-card .full-button {
   margin-top: 5px;
 }

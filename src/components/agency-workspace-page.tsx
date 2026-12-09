@@ -22,6 +22,7 @@ import { AgencyWordmark } from "./agency-wordmark";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { useWorkspace } from "./workspace-provider";
 import { DeleteAction } from "./delete-action";
+import { confirmationPath } from "@/lib/account-confirmation";
 
 const tabs = [
   { key: "team", title: "Echipă", icon: UsersRound },
@@ -174,7 +175,7 @@ export function AgencyWorkspacePage() {
 function AgencyManagement({ agency }: { agency: Agency }) {
   const fileStatusId = useId();
   const { refresh } = useAgencyWorkspace();
-  const { uploadAvatar, notify } = useWorkspace();
+  const { uploadAvatar, notify, pendingRegistration } = useWorkspace();
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("team");
   const [team, setTeam] = useState<AgencyTeam | null>(null);
   const [revision, setRevision] = useState(0);
@@ -354,9 +355,17 @@ function AgencyManagement({ agency }: { agency: Agency }) {
           <form className="form-card agency-invite-form" onSubmit={invite}>
             <div>
               <h2>Invită un agent</h2>
-              <p>
-                Trimite invitația la adresa cu care agentul se va autentifica.
-              </p>
+              {pendingRegistration ? (
+                <p>
+                  Confirmă adresa de e-mail a agenției ca să poți trimite
+                  invitații.{" "}
+                  <Link href={confirmationPath}>Cere un link nou</Link>
+                </p>
+              ) : (
+                <p>
+                  Trimite invitația la adresa cu care agentul se va autentifica.
+                </p>
+              )}
             </div>
             <label>
               E-mailul agentului
@@ -364,11 +373,16 @@ function AgencyManagement({ agency }: { agency: Agency }) {
                 required
                 type="email"
                 maxLength={254}
+                disabled={pendingRegistration}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
             </label>
-            <button type="submit" className="button primary" disabled={busy}>
+            <button
+              type="submit"
+              className="button primary"
+              disabled={busy || pendingRegistration}
+            >
               Trimite pe email
             </button>
           </form>

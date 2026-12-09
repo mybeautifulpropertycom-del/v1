@@ -13,5 +13,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <Auth initialMode="signup" />;
+  return <Auth initialMode="signup" registration="choice" />;
 }

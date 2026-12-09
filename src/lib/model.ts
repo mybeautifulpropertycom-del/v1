@@ -62,9 +62,10 @@ export type PublicProperty = Omit<
 >;
 export type PublicProfile = Omit<Profile, "id">;
 
-const platformPageSlugs = new Set(
-  platformRedirects.map(([, destination]) => destination.split("/")[1]),
-);
+const platformPageSlugs = new Set([
+  ...platformRedirects.map(([, destination]) => destination.split("/")[1]),
+  "agentie-imobiliara",
+]);
 const reservedAddressError =
   "Introdu adresa completă a proprietății, inclusiv strada și numărul.";
 

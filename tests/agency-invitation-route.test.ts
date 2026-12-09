@@ -19,6 +19,7 @@ test("agency email delivery only uses active invitations from the verified manag
     await import("../src/app/api/agency/invitations/register/route");
 
   let role = "agent";
+  let verified = true;
   let saved = false;
   let expire = false;
   let providerStatus = 200;
@@ -88,7 +89,11 @@ test("agency email delivery only uses active invitations from the verified manag
       }
       assert.equal(auth, "Bearer manager-token");
       if (url.pathname === "/auth/v1/user")
-        return Response.json({ id: manager });
+        return Response.json({
+          id: manager,
+          is_anonymous: !verified,
+          email_confirmed_at: verified ? "2026-12-01T10:00:00Z" : null,
+        });
       if (url.pathname.endsWith("/white_label_access"))
         return Response.json({
           agency: { id: agencyId, name: "Agenția <Verde>", role },
@@ -131,6 +136,13 @@ test("agency email delivery only uses active invitations from the verified manag
   assert.equal(messages, 0);
 
   role = "manager";
+  verified = false;
+  const pending = await send({ email });
+  assert.equal(pending.status, 403);
+  assert.match((await pending.json()).error, /Confirmă adresa/);
+  assert.equal(saved, false);
+  assert.equal(messages, 0);
+  verified = true;
   const created = await send({ email: "Agent@Example.com " });
   assert.equal(created.status, 200);
   assert.deepEqual(await created.json(), { saved: true, emailed: true });

@@ -12,6 +12,10 @@ import {
 } from "@/lib/account-confirmation";
 import { getSupabase } from "@/lib/supabase";
 import {
+  finishAgencyRegistration,
+  hasSavedAgencyRegistration,
+} from "@/lib/agency-registration";
+import {
   agencyPath,
   agencyProfilePath,
   confirmedAgencyInvitation,
@@ -24,12 +28,17 @@ async function confirmedWorkspace(user: User) {
   if (confirmedAgencyInvitation(user)) return agencyProfilePath;
   // Accounts created before the invitation was saved still have an inbox.
   try {
+    if (hasSavedAgencyRegistration(user)) {
+      await finishAgencyRegistration();
+      return agencyPath;
+    }
     const access = await whiteLabelRequest<AgencyAccess>(
       "white_label_access",
       undefined,
       AbortSignal.timeout(4000),
     );
-    if (access?.invitations?.length) return agencyPath;
+    if (access?.agency?.role === "manager" || access?.invitations?.length)
+      return agencyPath;
   } catch {
     // A White Label lookup should not prevent access to the workspace.
   }

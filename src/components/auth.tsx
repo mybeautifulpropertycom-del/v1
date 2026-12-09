@@ -16,6 +16,10 @@ import {
 } from "@/lib/white-label";
 import { getSupabase } from "@/lib/supabase";
 import {
+  AgencyRegistrationError,
+  registerAgency,
+} from "@/lib/agency-registration";
+import {
   confirmationPath,
   confirmationRedirect,
   legacySignupRedirect,
@@ -31,6 +35,7 @@ export function Auth({
   agencyInvitation = false,
   invitation = null,
   invitationProof = null,
+  registration,
 }: {
   resetPassword?: boolean;
   initialMode?: "login" | "signup";
@@ -39,11 +44,17 @@ export function Auth({
   agencyInvitation?: boolean;
   invitation?: AgencyInvitationPreview | null;
   invitationProof?: string | null;
+  registration?: "choice" | "agency";
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState(invitation?.email || "");
   const [password, setPassword] = useState("");
+  const [signupType, setSignupType] = useState(
+    registration === "agency" ? "agency" : "individual",
+  );
+  const [agencyName, setAgencyName] = useState("");
+  const [agencyLogo, setAgencyLogo] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -53,6 +64,9 @@ export function Auth({
   const submitting = useRef(false);
   const router = useRouter();
   const supabase = getSupabase();
+  const agencySignup = Boolean(
+    registration && mode === "signup" && signupType === "agency",
+  );
   const destination = agencyInvitation
     ? invitation
       ? agencyProfilePath
@@ -177,6 +191,22 @@ export function Auth({
           "Dacă există un cont cu acest e-mail, vei primi un link de resetare. Verifică mesajele primite.",
         );
       } else if (mode === "signup") {
+        if (agencySignup) {
+          const result = await registerAgency(
+            supabase,
+            { name, agency: agencyName, email, password, logo: agencyLogo },
+            window.location.origin,
+            trackAccountSignup,
+          );
+          if (result === "registered") router.replace(agencyPath);
+          else {
+            setMessage(
+              "Verifică e-mailul pentru a confirma adresa și a deschide panoul agenției.",
+            );
+            setCanResend(true);
+          }
+          return;
+        }
         const address = email.trim().toLowerCase();
         const fullName = name.trim();
         if (fullName.length < 2) {
@@ -289,7 +319,10 @@ export function Auth({
       };
       setError(
         errors[code] ||
-          (e instanceof InvitationRegistrationError ? e.message : "") ||
+          (e instanceof InvitationRegistrationError ||
+          e instanceof AgencyRegistrationError
+            ? e.message
+            : "") ||
           "Nu am putut finaliza solicitarea. Verifică datele și conexiunea, apoi încearcă din nou.",
       );
       setCanResend(
@@ -339,13 +372,29 @@ export function Auth({
           <Brand light />
         </Link>
         <div>
-          <h1>Vinde sau închiriază o proprietate de 10 ori mai repede.</h1>
-          <p>
-            Vinzi sau închiriezi o proprietate? Îți oferim cea mai eficientă
-            modalitate de a o prezenta, promova și vinde.
-          </p>
+          {agencySignup ? (
+            <>
+              <h1>Prezintă proprietățile sub sigla agenției tale.</h1>
+              <p>
+                Gestionează echipa, proprietățile și cererile de vizionare din
+                același panou.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>Vinde sau închiriază o proprietate de 10 ori mai repede.</h1>
+              <p>
+                Vinzi sau închiriezi o proprietate? Îți oferim cea mai eficientă
+                modalitate de a o prezenta, promova și vinde.
+              </p>
+            </>
+          )}
         </div>
-        <span className="eyebrow">PENTRU AGENȚI IMOBILIARI ȘI PROPRIETARI</span>
+        <span className="eyebrow">
+          {agencySignup
+            ? "PENTRU AGENȚII IMOBILIARE"
+            : "PENTRU AGENȚI IMOBILIARI ȘI PROPRIETARI"}
+        </span>
       </div>
       <main className="login-panel">
         <div className="auth-card">
@@ -361,9 +410,11 @@ export function Auth({
               : !supabase
                 ? "Descoperă aplicația."
                 : mode === "signup"
-                  ? agencyInvitation
-                    ? "Creează-ți contul de agent"
-                    : "Pune proprietatea în valoare"
+                  ? agencySignup
+                    ? "Creează contul agenției"
+                    : agencyInvitation
+                      ? "Creează-ți contul de agent"
+                      : "Pune proprietatea în valoare"
                   : mode === "forgot"
                     ? "Recuperează accesul la cont."
                     : "Bine ai venit."}
@@ -380,9 +431,11 @@ export function Auth({
                       : `Invitație de la ${invitation.agency_name}. Vei intra în echipă după confirmarea adresei de e-mail.`
                     : `Invitație de la ${invitation.agency_name}.`
                   : mode === "signup"
-                    ? agencyInvitation
-                      ? "Introdu numele tău și alege o parolă pentru contul de agent."
-                      : "Creează un cont și publică gratuit anunțuri cu fotografii."
+                    ? agencySignup
+                      ? "Completează datele agenției pentru a accesa panoul White Label."
+                      : agencyInvitation
+                        ? "Introdu numele tău și alege o parolă pentru contul de agent."
+                        : "Creează un cont și publică gratuit anunțuri cu fotografii."
                     : mode === "forgot"
                       ? "Introdu adresa de e-mail și îți trimitem un link de resetare a parolei."
                       : agencyInvitation
@@ -418,9 +471,36 @@ export function Auth({
             </div>
           ) : (
             <form onSubmit={submit}>
+              {registration === "choice" && mode === "signup" && (
+                <fieldset className="auth-registration-type" disabled={busy}>
+                  <legend>Tipul contului</legend>
+                  {(
+                    [
+                      ["individual", "Proprietar / Agent"],
+                      ["agency", "Agenție imobiliară"],
+                    ] as const
+                  ).map(([type, label]) => (
+                    <label key={type}>
+                      <input
+                        type="radio"
+                        name="registration-type"
+                        value={type}
+                        checked={signupType === type}
+                        onChange={() => {
+                          setSignupType(type);
+                          setError("");
+                          setMessage("");
+                          setCanResend(false);
+                        }}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
               {!resetPassword && mode === "signup" && (
                 <label>
-                  Nume complet
+                  {agencySignup ? "Nume și prenume" : "Nume complet"}
                   <input
                     required
                     minLength={2}
@@ -429,6 +509,22 @@ export function Auth({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Numele și prenumele tău"
+                  />
+                </label>
+              )}
+              {agencySignup && (
+                <label>
+                  Numele agenției
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    autoComplete="organization"
+                    value={agencyName}
+                    onChange={(event) =>
+                      setAgencyName(event.currentTarget.value)
+                    }
+                    placeholder="Numele agenției imobiliare"
                   />
                 </label>
               )}
@@ -488,6 +584,47 @@ export function Auth({
                   Ai uitat parola?
                 </button>
               )}
+              {agencySignup && (
+                <div className="auth-agency-logo">
+                  <label>
+                    Sigla agenției (opțional)
+                    <span className="localized-file-control">
+                      <input
+                        className="localized-file-input"
+                        type="file"
+                        aria-label="Sigla agenției"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={busy}
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0];
+                          if (file) setAgencyLogo(file);
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                      <span
+                        className="localized-file-button"
+                        aria-hidden="true"
+                      >
+                        Alege fișier
+                      </span>
+                      <span className="localized-file-name" aria-live="polite">
+                        {agencyLogo?.name ?? "Niciun fișier ales"}
+                      </span>
+                    </span>
+                  </label>
+                  {agencyLogo && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={busy}
+                      onClick={() => setAgencyLogo(null)}
+                    >
+                      Elimină sigla
+                    </button>
+                  )}
+                  <small>JPG, PNG sau WebP, maximum 10 MB.</small>
+                </div>
+              )}
               <button
                 className="button primary full-button"
                 disabled={busy || (resetPassword && !recoveryReady)}
@@ -499,7 +636,9 @@ export function Auth({
                     : mode === "signup"
                       ? invitation
                         ? "Creează contul și acceptă invitația"
-                        : "Creează contul"
+                        : agencySignup
+                          ? "Creează contul agenției"
+                          : "Creează contul"
                       : mode === "forgot"
                         ? "Trimite linkul de resetare"
                         : "Autentificare"}

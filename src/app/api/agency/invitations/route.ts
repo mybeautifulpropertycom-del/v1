@@ -21,7 +21,7 @@ import {
 
 export async function POST(request: Request) {
   try {
-    const { db } = await billingUser(request);
+    const { db, user } = await billingUser(request);
     const raw = await readLimitedBody(request, 1024);
     let body;
     try {
@@ -51,6 +51,11 @@ export async function POST(request: Request) {
     if (agency?.role !== "manager")
       throw new BillingError(
         "Doar administratorul agenției poate trimite invitații.",
+        403,
+      );
+    if (user.is_anonymous || !user.email_confirmed_at)
+      throw new BillingError(
+        "Confirmă adresa de e-mail a contului înainte de a trimite invitații.",
         403,
       );
 

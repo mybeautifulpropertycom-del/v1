@@ -34,6 +34,14 @@ const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),
   "utf8",
 );
+const whiteLabelRegistration = await readFile(
+  new URL("202612090001_white_label_registration.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-white-label-registration.sql", import.meta.url),
+  `-- Existing project with White Label enabled. Run the entire file.\nbegin;\n${whiteLabelRegistration.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_REGISTRATION_READY' as status;\n`,
+);
 const whiteLabelInviteLink = await readFile(
   new URL("202612080002_white_label_agencies_invite_link.sql", directory),
   "utf8",
