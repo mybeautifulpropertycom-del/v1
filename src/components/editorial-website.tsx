@@ -167,6 +167,27 @@ export function EditorialWebsite({
   previewBackLink,
 }: PropertyWebsiteProps) {
   const [viewing, setViewing] = useState(false);
+  const [mobileContactOpen, setMobileContactOpen] = useState(false);
+  const mobileContactDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!mobileContactOpen) return;
+    const dialog = mobileContactDialog.current;
+    const trigger = document.activeElement as HTMLElement | null;
+    const desktop = matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileContactOpen(false);
+    };
+
+    dialog?.showModal();
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      dialog?.close();
+      desktop.removeEventListener("change", closeOnDesktop);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [mobileContactOpen]);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const navigation = useRef<HTMLElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -280,6 +301,136 @@ export function EditorialWebsite({
       )}
       <Icon size={17} />
     </button>
+  );
+
+  const contactContent = (
+    <>
+      <div className="estate-agent">
+        <div className="estate-agent-person">
+          <span className="estate-agent-monogram">
+            <AgentAvatar profile={profile} />
+          </span>
+          <div className="estate-agent-identity">
+            <h3 id="estate-agent-name">
+              {profile.name || "Persoana de contact"}
+            </h3>
+            {contactSubtitle && <span>{contactSubtitle}</span>}
+            <div className="estate-agent-links">
+              {profile.phone && (
+                <a
+                  href={`tel:${safePhone(profile.phone)}`}
+                  onClick={() => trackContact("phone")}
+                >
+                  <Phone size={15} aria-hidden="true" />
+                  {profile.phone}
+                </a>
+              )}
+              {profile.email && (
+                <a href={`mailto:${profile.email}`}>
+                  <Mail size={15} aria-hidden="true" />
+                  {profile.email}
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form className="estate-inquiry" onSubmit={submit}>
+        <h3>Programează vizionarea</h3>
+        <label className="estate-inquiry-field">
+          <span>Numele tău</span>
+          <UserRound size={16} aria-hidden="true" />
+          <input
+            required
+            name="name"
+            autoComplete="name"
+            minLength={2}
+            maxLength={100}
+            placeholder="Numele tău"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+        </label>
+        <label className="estate-inquiry-field">
+          <span>Telefon (opțional)</span>
+          <Phone size={16} aria-hidden="true" />
+          <input
+            type="tel"
+            name="phone"
+            autoComplete="tel"
+            maxLength={30}
+            placeholder="Număr de telefon (opțional)"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+        </label>
+        <label className="estate-inquiry-field">
+          <span>Adresă de e-mail</span>
+          <Mail size={16} aria-hidden="true" />
+          <input
+            required
+            type="email"
+            name="email"
+            autoComplete="email"
+            maxLength={254}
+            placeholder="Adresa de e-mail"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+        </label>
+        <label className="estate-inquiry-field">
+          <span>Mesajul tău (opțional)</span>
+          <MessageSquare size={16} aria-hidden="true" />
+          <textarea
+            name="message"
+            minLength={10}
+            maxLength={2000}
+            rows={3}
+            placeholder="Mesajul tău (opțional)"
+            value={form.message}
+            onChange={(e) => setForm({ ...form, message: e.target.value })}
+          />
+        </label>
+        <div className="honeypot" aria-hidden="true">
+          <label>
+            Lasă acest câmp gol
+            <input
+              tabIndex={-1}
+              autoComplete="off"
+              value={form.website}
+              onChange={(e) => setForm({ ...form, website: e.target.value })}
+            />
+          </label>
+        </div>
+        <button
+          type="submit"
+          className="estate-button estate-inquiry-submit"
+          disabled={busy || sent}
+        >
+          {sent ? <Check size={16} /> : <Send size={16} />}
+          {busy ? "Se trimite…" : sent ? "Cerere primită" : "Trimite cererea"}
+        </button>
+        <small>
+          Prin trimitere, ești de acord să fii contactat de{" "}
+          {profile.name || "persoana de contact"} în legătură cu această
+          proprietate.
+        </small>
+        {isPreview && (
+          <small>Doar previzualizare. Acest formular nu trimite mesaje.</small>
+        )}
+        {status && (
+          <p className="estate-form-status" role="status">
+            {status}
+          </p>
+        )}
+      </form>
+      {viewingButton(
+        "Programează o vizionare",
+        "estate-overview-viewing",
+        CalendarDays,
+      )}
+    </>
   );
 
   return (
@@ -435,13 +586,13 @@ export function EditorialWebsite({
             )}
           </div>
         </section>
-        <section
-          className="estate-details estate-pad estate-space"
-          id="details"
-          aria-labelledby="estate-details-title"
-        >
-          <div className="estate-details-layout">
-            <div className="estate-overview-content">
+        <div className="estate-content estate-pad">
+          <div className="estate-main-content">
+            <section
+              className="estate-details estate-overview-content"
+              id="details"
+              aria-labelledby="estate-details-title"
+            >
               <div className="estate-details-copy">
                 <h2 id="estate-details-title">Descrierea proprietății</h2>
                 <p>
@@ -527,328 +678,208 @@ export function EditorialWebsite({
                   </ul>
                 </div>
               )}
-            </div>
-
-            <aside
-              className="estate-contact"
-              id="contact"
-              aria-labelledby="estate-agent-name"
-            >
-              <div className="estate-agent">
-                <div className="estate-agent-person">
-                  <span className="estate-agent-monogram">
-                    <AgentAvatar profile={profile} />
-                  </span>
-                  <div className="estate-agent-identity">
-                    <h3 id="estate-agent-name">
-                      {profile.name || "Persoana de contact"}
-                    </h3>
-                    {contactSubtitle && <span>{contactSubtitle}</span>}
-                    <div className="estate-agent-links">
-                      {profile.phone && (
-                        <a
-                          href={`tel:${safePhone(profile.phone)}`}
-                          onClick={() => trackContact("phone")}
-                        >
-                          <Phone size={15} aria-hidden="true" />
-                          {profile.phone}
-                        </a>
-                      )}
-                      {profile.email && (
-                        <a href={`mailto:${profile.email}`}>
-                          <Mail size={15} aria-hidden="true" />
-                          {profile.email}
-                        </a>
-                      )}
-                    </div>
+            </section>
+            {showFilm && (
+              <section
+                className="estate-film"
+                id="film"
+                aria-labelledby="film-title"
+              >
+                <div className="estate-section-heading">
+                  <div>
+                    <h2 id="film-title">
+                      Videoclip <em>de prezentare</em>
+                    </h2>
                   </div>
-                </div>
-              </div>
-
-              <form className="estate-inquiry" onSubmit={submit}>
-                <h3>Programează vizionarea</h3>
-                <label className="estate-inquiry-field">
-                  <span>Numele tău</span>
-                  <UserRound size={16} aria-hidden="true" />
-                  <input
-                    required
-                    name="name"
-                    autoComplete="name"
-                    minLength={2}
-                    maxLength={100}
-                    placeholder="Numele tău"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  />
-                </label>
-                <label className="estate-inquiry-field">
-                  <span>Telefon (opțional)</span>
-                  <Phone size={16} aria-hidden="true" />
-                  <input
-                    type="tel"
-                    name="phone"
-                    autoComplete="tel"
-                    maxLength={30}
-                    placeholder="Număr de telefon (opțional)"
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
-                    }
-                  />
-                </label>
-                <label className="estate-inquiry-field">
-                  <span>Adresă de e-mail</span>
-                  <Mail size={16} aria-hidden="true" />
-                  <input
-                    required
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    maxLength={254}
-                    placeholder="Adresa de e-mail"
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
-                  />
-                </label>
-                <label className="estate-inquiry-field">
-                  <span>Mesajul tău (opțional)</span>
-                  <MessageSquare size={16} aria-hidden="true" />
-                  <textarea
-                    name="message"
-                    minLength={10}
-                    maxLength={2000}
-                    rows={3}
-                    placeholder="Mesajul tău (opțional)"
-                    value={form.message}
-                    onChange={(e) =>
-                      setForm({ ...form, message: e.target.value })
-                    }
-                  />
-                </label>
-                <div className="honeypot" aria-hidden="true">
-                  <label>
-                    Lasă acest câmp gol
-                    <input
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={form.website}
-                      onChange={(e) =>
-                        setForm({ ...form, website: e.target.value })
-                      }
-                    />
-                  </label>
-                </div>
-                <button
-                  type="submit"
-                  className="estate-button estate-inquiry-submit"
-                  disabled={busy || sent}
-                >
-                  {sent ? <Check size={16} /> : <Send size={16} />}
-                  {busy
-                    ? "Se trimite…"
-                    : sent
-                      ? "Cerere primită"
-                      : "Trimite cererea"}
-                </button>
-                <small>
-                  Prin trimitere, ești de acord să fii contactat de{" "}
-                  {profile.name || "persoana de contact"} în legătură cu această
-                  proprietate.
-                </small>
-                {isPreview && (
-                  <small>
-                    Doar previzualizare. Acest formular nu trimite mesaje.
-                  </small>
-                )}
-                {status && (
-                  <p className="estate-form-status" role="status">
-                    {status}
+                  <p>
+                    Un alt fel de a descoperi locuința.
+                    <br />
+                    Mai aproape de o vizită.
                   </p>
+                </div>
+                {film?.src && videoPanel}
+                {film?.src ? (
+                  <video
+                    controlsList="nodownload"
+                    onContextMenu={(event) => event.preventDefault()}
+                    className="estate-film-player"
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={film.poster || property.images[0]}
+                    aria-label={`${property.title} — filmul proprietății`}
+                  >
+                    <source src={film.src} />
+                    {film.captions && (
+                      <track
+                        default
+                        kind="captions"
+                        src={film.captions}
+                        srcLang="en"
+                        label="Engleză"
+                      />
+                    )}
+                    Browserul tău nu poate reda acest videoclip.
+                  </video>
+                ) : videoPanel ? (
+                  videoPanel
+                ) : (
+                  <div className="estate-film-preview">
+                    {property.images[1] || property.images[0] ? (
+                      <PropertyImage
+                        src={property.images[1] || property.images[0]}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ) : null}
+                    <div>
+                      <Film size={30} strokeWidth={1} />
+                      <span>PROPRIETATEA TA PRINDE VIAȚĂ</span>
+                      <h3>
+                        O poveste care merită <em>văzută.</em>
+                      </h3>
+                      <p>Filmul proprietății va apărea aici când este gata.</p>
+                      <small>
+                        Previzualizarea secțiunii video · Nu a fost generat încă
+                        niciun film
+                      </small>
+                    </div>
+                    <span className="estate-film-mark">
+                      FILMUL PROPRIETĂȚII
+                    </span>
+                  </div>
                 )}
-              </form>
-              {viewingButton(
-                "Programează o vizionare",
-                "estate-overview-viewing",
-                CalendarDays,
-              )}
-            </aside>
-          </div>
-        </section>
-        <section className="estate-story estate-pad estate-space" id="story">
-          <div>
-            <h2 className="presentation-section-heading">
-              {presentationCopy.introduction.title}
-              <br />
-              <em>{presentationCopy.introduction.accent}</em>
-            </h2>
-          </div>
-          <div className="estate-story-copy">
-            <h3>
-              <EditableText
-                field="copy.storyTitle"
-                value={copy.storyTitle}
-                onEdit={onEdit}
-              />{" "}
-              <span>
-                <EditableText
-                  field="copy.storyAccent"
-                  value={copy.storyAccent}
-                  onEdit={onEdit}
-                />
-              </span>
-            </h3>
-            <p>
-              <EditableText
-                field="copy.introBody"
-                value={copy.introBody}
-                onEdit={onEdit}
-              />
-            </p>
-          </div>
-        </section>
-        <ScrollGallery images={property.images} title={property.title} />
-        {showFilm && (
-          <section
-            className="estate-film estate-pad"
-            id="film"
-            aria-labelledby="film-title"
-          >
-            <div className="estate-section-heading">
+              </section>
+            )}
+            <PropertyNeighbourhood property={property} sample={sample} />
+            <PropertyMortgage property={property} />
+            <section className="estate-story" id="story">
               <div>
-                <h2 id="film-title">
-                  Videoclip <em>de prezentare</em>
+                <h2 className="presentation-section-heading">
+                  {presentationCopy.introduction.title}
+                  <br />
+                  <em>{presentationCopy.introduction.accent}</em>
                 </h2>
               </div>
-              <p>
-                Un alt fel de a descoperi locuința.
-                <br />
-                Mai aproape de o vizită.
-              </p>
-            </div>
-            {film?.src && videoPanel}
-            {film?.src ? (
-              <video
-                controlsList="nodownload"
-                onContextMenu={(event) => event.preventDefault()}
-                className="estate-film-player"
-                controls
-                playsInline
-                preload="metadata"
-                poster={film.poster || property.images[0]}
-                aria-label={`${property.title} — filmul proprietății`}
-              >
-                <source src={film.src} />
-                {film.captions && (
-                  <track
-                    default
-                    kind="captions"
-                    src={film.captions}
-                    srcLang="en"
-                    label="Engleză"
+              <div className="estate-story-copy">
+                <h3>
+                  <EditableText
+                    field="copy.storyTitle"
+                    value={copy.storyTitle}
+                    onEdit={onEdit}
+                  />{" "}
+                  <span>
+                    <EditableText
+                      field="copy.storyAccent"
+                      value={copy.storyAccent}
+                      onEdit={onEdit}
+                    />
+                  </span>
+                </h3>
+                <p>
+                  <EditableText
+                    field="copy.introBody"
+                    value={copy.introBody}
+                    onEdit={onEdit}
                   />
-                )}
-                Browserul tău nu poate reda acest videoclip.
-              </video>
-            ) : videoPanel ? (
-              videoPanel
-            ) : (
-              <div className="estate-film-preview">
-                {property.images[1] || property.images[0] ? (
-                  <PropertyImage
-                    src={property.images[1] || property.images[0]}
-                    alt=""
-                    loading="lazy"
-                  />
-                ) : null}
-                <div>
-                  <Film size={30} strokeWidth={1} />
-                  <span>PROPRIETATEA TA PRINDE VIAȚĂ</span>
-                  <h3>
-                    O poveste care merită <em>văzută.</em>
-                  </h3>
-                  <p>Filmul proprietății va apărea aici când este gata.</p>
-                  <small>
-                    Previzualizarea secțiunii video · Nu a fost generat încă
-                    niciun film
-                  </small>
-                </div>
-                <span className="estate-film-mark">FILMUL PROPRIETĂȚII</span>
+                </p>
               </div>
-            )}
-          </section>
-        )}
-        <PropertyNeighbourhood property={property} sample={sample} />
-        <PropertyMortgage property={property} />
-        <section
-          className="estate-gallery estate-pad estate-space"
-          id="gallery"
-        >
-          <div className="estate-section-heading">
-            <div>
-              <h2 className="presentation-section-heading">
-                {presentationCopy.gallery.title}
-                <br />
-                <em>{presentationCopy.gallery.accent}</em>
-              </h2>
-            </div>
-            <p>Descoperă fotografiile acestei locuințe.</p>
-          </div>
-          <div className="estate-gallery-grid">
-            {property.images.map((image, index) => (
-              <button
-                key={`${image}-${index}`}
-                type="button"
-                aria-label={`Mărește fotografia proprietății ${index + 1}`}
-                onClick={() => setLightbox(index)}
-              >
+            </section>
+            <ScrollGallery images={property.images} title={property.title} />
+            <section className="estate-gallery" id="gallery">
+              <div className="estate-section-heading">
+                <div>
+                  <h2 className="presentation-section-heading">
+                    {presentationCopy.gallery.title}
+                    <br />
+                    <em>{presentationCopy.gallery.accent}</em>
+                  </h2>
+                </div>
+                <p>Descoperă fotografiile acestei locuințe.</p>
+              </div>
+              <div className="estate-gallery-grid">
+                {property.images.map((image, index) => (
+                  <button
+                    key={`${image}-${index}`}
+                    type="button"
+                    aria-label={`Mărește fotografia proprietății ${index + 1}`}
+                    onClick={() => setLightbox(index)}
+                  >
+                    <PropertyImage
+                      src={image}
+                      alt={`${property.title} — fotografia ${index + 1}`}
+                      loading="lazy"
+                    />
+                    <span>
+                      <Expand size={17} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {!property.images.length && (
+                <p className="estate-gallery-empty">
+                  Fotografiile proprietății vor apărea aici.
+                </p>
+              )}
+            </section>
+            <section className="estate-invitation">
+              {property.images[0] && (
                 <PropertyImage
-                  src={image}
-                  alt={`${property.title} — fotografia ${index + 1}`}
+                  className="estate-invitation-image"
+                  src={property.images[0]}
+                  alt=""
                   loading="lazy"
                 />
-                <span>
-                  <Expand size={17} />
+              )}
+              <div className="estate-invitation-content">
+                <span className="estate-eyebrow">
+                  {presentationCopy.invitation.eyebrow}
                 </span>
-              </button>
-            ))}
+                <h2 className="presentation-invitation-heading">
+                  {presentationCopy.invitation.title}
+                  <br />
+                  <em>{presentationCopy.invitation.accent}</em>
+                </h2>
+                <p className="estate-invitation-copy">
+                  {propertyInvitation(property.location)}
+                </p>
+                {viewingButton("Programează o vizionare privată")}
+                <span className="estate-invitation-note">
+                  <CalendarDays size={15} />
+                  {presentationCopy.invitation.note}
+                </span>
+                <p className="estate-invitation-price">
+                  {formatPrice(property)}
+                </p>
+              </div>
+            </section>
           </div>
-          {!property.images.length && (
-            <p className="estate-gallery-empty">
-              Fotografiile proprietății vor apărea aici.
-            </p>
-          )}
-        </section>
-        <section className="estate-invitation estate-pad">
-          {property.images[0] && (
-            <PropertyImage
-              className="estate-invitation-image"
-              src={property.images[0]}
-              alt=""
-              loading="lazy"
-            />
-          )}
-          <div className="estate-invitation-content">
-            <span className="estate-eyebrow">
-              {presentationCopy.invitation.eyebrow}
-            </span>
-            <h2 className="presentation-invitation-heading">
-              {presentationCopy.invitation.title}
-              <br />
-              <em>{presentationCopy.invitation.accent}</em>
-            </h2>
-            <p className="estate-invitation-copy">
-              {propertyInvitation(property.location)}
-            </p>
-            {viewingButton("Programează o vizionare privată")}
-            <span className="estate-invitation-note">
-              <CalendarDays size={15} />
-              {presentationCopy.invitation.note}
-            </span>
-            <p className="estate-invitation-price">{formatPrice(property)}</p>
-          </div>
-        </section>
+          <aside className="estate-contact" id="contact" aria-label="Contact">
+            {mobileContactOpen ? (
+              <dialog
+                ref={mobileContactDialog}
+                className="estate-contact-panel estate-mobile-contact-dialog"
+                aria-label="Programează vizionarea"
+                onCancel={(event) => {
+                  event.preventDefault();
+                  setMobileContactOpen(false);
+                }}
+              >
+                <button
+                  className="estate-mobile-contact-close"
+                  type="button"
+                  aria-label="Închide formularul de vizionare"
+                  onClick={() => setMobileContactOpen(false)}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+                {contactContent}
+              </dialog>
+            ) : (
+              <div className="estate-contact-panel">{contactContent}</div>
+            )}
+          </aside>
+        </div>
       </main>
       <footer
         className="estate-footer estate-pad property-footer"
@@ -866,7 +897,7 @@ export function EditorialWebsite({
         phone={profile.phone}
         location={property.location}
         profileRole={profile.profile_role}
-        keepVisibleAfterContact
+        onOpenForm={() => setMobileContactOpen(true)}
       />
       {viewing && (
         <ViewingDialog

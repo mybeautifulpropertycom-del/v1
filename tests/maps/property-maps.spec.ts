@@ -173,10 +173,15 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       "border-radius",
       "20px",
     );
-    await expect(section.locator(".neighbourhood-card").first()).toHaveCSS(
-      "box-shadow",
-      /rgba\(85, 66, 31/,
-    );
+    await expect(
+      section
+        .locator(
+          template === "editorial"
+            ? ".neighbourhood-cards"
+            : ".neighbourhood-card",
+        )
+        .first(),
+    ).toHaveCSS("box-shadow", /rgba\(85, 66, 31/);
     for (const tab of await section
       .locator(".neighbourhood-categories button")
       .all()) {
@@ -191,11 +196,16 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       section.getByRole("link", { name: "Local data provider" }),
     ).toHaveCount(2);
     const mapBox = await section.locator(".neighbourhood-map").boundingBox();
-    expect(mapBox!.height).toBeCloseTo(619.2, 1);
     const panelBox = await section
       .locator(".neighbourhood-panel")
       .boundingBox();
-    expect(mapBox!.x + mapBox!.width).toBeLessThan(panelBox!.x);
+    if (template === "editorial") {
+      expect(tabs!.y + tabs!.height).toBeLessThan(mapBox!.y);
+      expect(mapBox!.y + mapBox!.height).toBeLessThan(panelBox!.y);
+    } else {
+      expect(mapBox!.height).toBeCloseTo(619.2, 1);
+      expect(mapBox!.x + mapBox!.width).toBeLessThan(panelBox!.x);
+    }
     await section
       .getByRole("button", { name: "Restaurante", exact: true })
       .click();
@@ -592,29 +602,42 @@ test("the property header hides links whose sections are absent", async ({
   await expect(header.getByRole("link", { name: "Contact" })).toBeVisible();
 });
 
-test("Editorial keeps contact with the details and the full gallery after the map", async ({
+test("Editorial places the map after the optional film and keeps contact to its right", async ({
   page,
 }) => {
   await mockGoogleMaps(page);
-  for (const [offer, precedingSections] of [
-    ["sale", "#neighbourhood + #mortgage"],
-    ["rent", "#neighbourhood"],
-  ]) {
+  await page.goto("/modele/editorial");
+  await expect(page.locator("#details + #film + #neighbourhood")).toBeVisible();
+  await expect(page.locator("#film video")).toBeVisible();
+  for (const offer of ["sale", "rent"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/${offer}-price-test-editorial-apartment`);
-    await expect(page.locator("#home + #details #contact")).toBeVisible();
+    const map = page.locator("#details + #neighbourhood");
+    const contact = page.locator(".estate-content > #contact");
+    await expect(page.locator("#film")).toHaveCount(0);
+    await expect(map).toBeVisible();
+    await map.evaluate((section) =>
+      section.scrollIntoView({ behavior: "instant" }),
+    );
+    const bounds = (await map.boundingBox())!;
+    const card = (await contact.boundingBox())!;
+    expect(bounds.x + bounds.width).toBeLessThan(card.x);
+    expect(card.y).toBeCloseTo(20);
+    const afterMap =
+      offer === "sale"
+        ? "#neighbourhood + #mortgage + #story"
+        : "#neighbourhood + #story";
     await expect(
-      page.locator(".estate-scroll-gallery + #neighbourhood"),
+      page.locator(`${afterMap} + .estate-scroll-gallery + #gallery`),
     ).toBeVisible();
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect(
-        page.locator(`${precedingSections} + #gallery`),
-      ).toBeVisible();
-      await expect(page.locator("#neighbourhood")).toHaveCSS(
-        "padding-top",
-        width === 1440 ? "51.84px" : "32px",
-      );
-    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    const category = await map
+      .locator(".neighbourhood-categories")
+      .boundingBox();
+    const mobileMap = await map.locator(".neighbourhood-map").boundingBox();
+    const panel = await map.locator(".neighbourhood-panel").boundingBox();
+    expect(category!.y + category!.height).toBeLessThan(mobileMap!.y);
+    expect(mobileMap!.y + mobileMap!.height).toBeLessThan(panel!.y);
 
     await expect(
       await page
@@ -770,7 +793,9 @@ for (const template of ["editorial", "minimal", "panorama"]) {
     ).toBe(1);
     const map = await section.locator(".neighbourhood-map").boundingBox();
     const panel = await section.locator(".neighbourhood-panel").boundingBox();
-    expect(map!.x + map!.width).toBeLessThan(panel!.x);
+    if (template === "editorial")
+      expect(map!.y + map!.height).toBeLessThan(panel!.y);
+    else expect(map!.x + map!.width).toBeLessThan(panel!.x);
     await section.screenshot({
       path: testInfo.outputPath("sample-map-desktop.png"),
     });

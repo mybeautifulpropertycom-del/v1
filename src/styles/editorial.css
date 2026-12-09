@@ -443,18 +443,49 @@
     transition: none;
   }
 }
-.estate-details.estate-space {
+.estate-content {
   --estate-detail-surface: #f7f3eb;
   --estate-detail-border: #e7e2d8;
   padding-block: clamp(32px, 3.6vw, 56px);
   background: #faf8f4;
 }
-.estate-details-layout,
+.estate-content,
+.estate-main-content,
 .estate-overview-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 25px;
+}
+.estate-content,
+.estate-main-content {
+  gap: clamp(32px, 3.6vw, 56px);
+}
+.estate-main-content :is(.estate-story, .property-mortgage) {
+  padding: 0;
+  background: transparent;
+}
+.estate-main-content :is(.estate-film, .estate-gallery, .estate-invitation) {
+  padding-inline: clamp(16px, 3vw, 36px);
+  border-radius: 16px;
+  overflow: clip;
+}
+.estate-main-content .estate-scroll-sticky {
+  border-radius: 16px;
+  overflow: clip;
+}
+.estate-main-content {
+  container: estate-main / inline-size;
+}
+@container estate-main (max-width: 760px) {
+  .estate-main-content .mortgage-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .estate-main-content .mortgage-controls {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }
 .estate-details h2,
 .estate-overview-content h3,
@@ -551,7 +582,7 @@
   line-height: 1.35;
 }
 @media (min-width: 1001px) {
-  .estate-details-layout {
+  .estate-content {
     grid-template-columns: minmax(0, 1fr) clamp(285px, 29%, 370px);
     align-items: start;
     gap: clamp(24px, 2.7vw, 42px);
@@ -617,14 +648,9 @@
   line-height: 1.9;
 }
 .estate-film {
-  padding-block: 85px;
+  padding-block: clamp(24px, 3vw, 40px);
   background: #15332d;
   color: #f7f7ef;
-}
-@media (min-width: 1001px) {
-  .estate-film {
-    padding-block-start: 77px;
-  }
 }
 .estate-film h2 {
   font-size: var(--estate-flow-heading-size);
@@ -704,8 +730,10 @@
 }
 .estate-contact {
   min-width: 0;
-  padding: clamp(16px, 1.7vw, 24px);
   scroll-margin-top: 20px;
+}
+.estate-contact-panel {
+  padding: clamp(16px, 1.7vw, 24px);
   border: 1px solid #eeebe3;
   border-radius: 16px;
   background: #fffdfa;
@@ -714,10 +742,49 @@
 @media (min-width: 1001px) {
   .estate-contact {
     position: sticky;
-    top: 20px;
-    max-height: calc(100dvh - 40px);
+    top: var(--estate-contact-top, 20px);
+  }
+  .estate-contact-panel {
+    max-height: calc(100dvh - var(--estate-contact-top, 20px) - 20px);
     overflow-y: auto;
   }
+  body:has(.inline-edit-toolbar) .estate-contact {
+    --estate-contact-top: 96px;
+  }
+}
+.estate-mobile-contact-dialog {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 520px);
+  max-width: none;
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)));
+  margin: 0 auto;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--estate-ink);
+}
+.estate-mobile-contact-dialog::backdrop {
+  background: #10251c70;
+}
+body:has(.estate-mobile-contact-dialog[open]) {
+  overflow: hidden;
+}
+.estate-mobile-contact-dialog .estate-agent-person {
+  padding-right: 32px;
+}
+.estate-mobile-contact-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--estate-ink);
+  background: #f4f2eb;
 }
 .estate-agent {
   padding-bottom: 14px;
@@ -821,7 +888,7 @@
 .estate-inquiry-field textarea {
   resize: vertical;
 }
-.estate-details :is(.estate-inquiry-submit, .estate-overview-viewing) {
+.estate-contact :is(.estate-inquiry-submit, .estate-overview-viewing) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -833,12 +900,12 @@
   border-radius: 10px;
   font: 750 13px/1.35 var(--sans);
 }
-.estate-details .estate-inquiry-submit {
+.estate-contact .estate-inquiry-submit {
   margin-top: 2px;
   color: #fff;
   background: #15583f;
 }
-.estate-details .estate-overview-viewing {
+.estate-contact .estate-overview-viewing {
   flex-direction: row-reverse;
   color: #20563f;
   background: #f8f9f2;
@@ -907,7 +974,7 @@
   margin-top: 18px;
   border-radius: 4px;
 }
-.estate-gallery.estate-space {
+.estate-gallery {
   padding-block: clamp(36px, 4vw, 64px);
   background: #e9eee6;
 }
@@ -1624,9 +1691,6 @@
   }
   .estate-scene-copy p {
     font-size: 11px;
-  }
-  .estate-film {
-    padding-block: 60px;
   }
   .estate-section-heading {
     display: block;

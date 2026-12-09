@@ -472,11 +472,57 @@ function Neighbourhood({
     }
   }
 
+  const stacked = property.template === "editorial";
+  const filters = (
+    <>
+      <div
+        className="neighbourhood-categories"
+        role="group"
+        aria-label="Descoperă locurile din apropiere"
+      >
+        {nearbyCategories.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            aria-pressed={category.id === item.id}
+            disabled={!ready || busy}
+            onClick={() => void explore(item)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {isTransport && (
+        <div
+          className="neighbourhood-transport-modes"
+          role="group"
+          aria-label="Tipul transportului"
+        >
+          {nearbyTransportModes.map((mode) => (
+            <button
+              type="button"
+              key={mode.id}
+              aria-pressed={transportMode.id === mode.id}
+              disabled={!ready || busy}
+              onClick={() => void explore(category, mode)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <section
       ref={section}
       id="neighbourhood"
-      className="property-neighbourhood"
+      className={
+        stacked
+          ? "property-neighbourhood neighbourhood-stacked"
+          : "property-neighbourhood"
+      }
       aria-labelledby={heading}
     >
       <div className="neighbourhood-heading">
@@ -489,6 +535,7 @@ function Neighbourhood({
           <span>{property.location}</span>
         </div>
       </div>
+      {stacked && <div className="neighbourhood-filters">{filters}</div>}
       <div className="neighbourhood-layout">
         <div className="neighbourhood-map-wrap">
           <div
@@ -517,42 +564,7 @@ function Neighbourhood({
             Locuri aproape de noua ta locuință
             {property.template === "editorial" ? "." : ""}
           </h3>
-          <div
-            className="neighbourhood-categories"
-            role="group"
-            aria-label="Descoperă locurile din apropiere"
-          >
-            {nearbyCategories.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                aria-pressed={category.id === item.id}
-                disabled={!ready || busy}
-                onClick={() => void explore(item)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {isTransport && (
-            <div
-              className="neighbourhood-transport-modes"
-              role="group"
-              aria-label="Tipul transportului"
-            >
-              {nearbyTransportModes.map((mode) => (
-                <button
-                  type="button"
-                  key={mode.id}
-                  aria-pressed={transportMode.id === mode.id}
-                  disabled={!ready || busy}
-                  onClick={() => void explore(category, mode)}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {!stacked && filters}
           <p className="neighbourhood-note">
             Până la {NEARBY_LIMIT} {isTransport ? "stații" : "locuri"} în
             apropiere, pe o rază de aproximativ{" "}

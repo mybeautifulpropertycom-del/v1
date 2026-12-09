@@ -119,7 +119,7 @@ test("the introduction leads to six scroll scenes and the complete gallery still
 }) => {
   await page.goto("/modele/editorial");
   await expect(
-    page.locator("#home + #details + #story + .estate-scroll-gallery"),
+    page.locator("#home + .estate-content #story + .estate-scroll-gallery"),
   ).toBeVisible();
   const stage = page.locator(".estate-scroll-stage");
   await expect(stage.locator(".estate-scene img")).toHaveCount(6);
@@ -156,7 +156,7 @@ test("the introduction leads to six scroll scenes and the complete gallery still
   await expect(page.locator(".property-photo-count")).toHaveText("3 / 40");
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
-  await expect(page.locator("#film ~ #mortgage + #gallery")).toBeVisible();
+  await expect(page.locator("#details + #film ~ #gallery")).toBeVisible();
 });
 
 test("a delayed scroll photo leaves the current photo visible until the replacement loads", async ({
@@ -198,10 +198,9 @@ test("Editorial details use a photo grid and sticky contact card on desktop", as
   page,
 }) => {
   await page.goto("/modele/editorial");
-  const section = page.locator("#home + #details");
-  const gallery = section.locator(".estate-details-gallery");
-  const content = section.locator(".estate-overview-content");
-  const contact = section.locator("#contact");
+  const content = page.locator("#home + .estate-content #details");
+  const gallery = content.locator(".estate-details-gallery");
+  const contact = page.locator("#contact");
   const specifications = content.locator(".estate-specifications > div");
   await expect(content.getByRole("heading").allTextContents()).resolves.toEqual(
     [
@@ -219,13 +218,25 @@ test("Editorial details use a photo grid and sticky contact card on desktop", as
     gallery.locator(".property-details-thumbnails button:visible"),
   ).toHaveCount(4);
   await expect(contact).toHaveCSS("position", "sticky");
-  await page.evaluate(() => {
-    const details = document.querySelector("#details .estate-details-layout")!;
-    window.scrollBy(0, details.getBoundingClientRect().top + 35);
-  });
-  await expect
-    .poll(async () => Math.round((await contact.boundingBox())!.y))
-    .toBe(20);
+  for (const selector of ["#details", "#film", "#mortgage", "#gallery"]) {
+    await page.locator(selector).evaluate((section) => {
+      window.scrollBy({
+        top: section.getBoundingClientRect().top + 35,
+        behavior: "instant",
+      });
+    });
+    await expect
+      .poll(async () => Math.round((await contact.boundingBox())!.y))
+      .toBe(20);
+  }
+  await page.locator(".estate-footer").scrollIntoViewIfNeeded();
+  expect(
+    await contact.evaluate(
+      (card) =>
+        card.getBoundingClientRect().bottom <
+        document.querySelector(".estate-footer")!.getBoundingClientRect().top,
+    ),
+  ).toBe(true);
 
   for (const width of [1440, 1001, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -298,14 +309,22 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
       `${height}px`,
     );
   }
-  await expect(
-    page.getByRole("complementary", { name: "Contact rapid" }),
-  ).toBeVisible();
-  await page
-    .locator("#contact")
+  const dock = page.getByRole("complementary", { name: "Contact rapid" });
+  const trigger = dock.getByRole("button", { name: "Programează vizionarea" });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const contact = page.getByRole("dialog", { name: "Programează vizionarea" });
+  await expect(contact).toBeVisible();
+  await contact.getByLabel("Numele tău").fill("Alex Popescu");
+  await page.keyboard.press("Escape");
+  await expect(contact).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(contact.getByLabel("Numele tău")).toHaveValue("Alex Popescu");
+  await contact
     .getByRole("button", { name: "Programează o vizionare", exact: true })
     .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: /Să ne întâlnim/ });
   await expect(dialog).toBeVisible();
   expect(
     await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
@@ -318,6 +337,12 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
     dialog.getByRole("button", { name: "Solicită o vizionare privată" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(contact).toBeVisible();
+  await contact
+    .getByRole("button", { name: "Închide formularul de vizionare" })
+    .click();
+  await page.locator(".estate-footer").scrollIntoViewIfNeeded();
+  await expect(dock).toBeHidden();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

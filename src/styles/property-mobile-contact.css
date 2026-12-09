@@ -3,7 +3,7 @@
 }
 
 @media (max-width: 767px) {
-  .property-footer:has(+ .property-mobile-contact) {
+  .property-footer:has(+ .property-mobile-contact:not([data-has-form])) {
     margin-bottom: calc(63px + env(safe-area-inset-bottom));
   }
 
@@ -72,5 +72,40 @@
     background: #103425;
     box-shadow: 0 1px 4px #10342529;
     color: #fff;
+  }
+
+  .property-mobile-contact[data-has-form]:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .property-mobile-contact[data-has-form][data-has-phone]:not([hidden]) {
+    grid-template-columns: 44px 44px minmax(0, 1fr);
+  }
+  .property-mobile-contact[data-has-form]::before {
+    display: none;
+  }
+  .property-mobile-contact[data-has-form] .property-mobile-call {
+    grid-area: 1 / 2;
+    padding: 0;
+    border: 1px solid #ebe6df;
+    background: #fbf9f5;
+    color: #183d2d;
+    box-shadow: 0 1px 4px #241c1712;
+  }
+  .property-mobile-form {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding-inline: 8px;
+    border-radius: 12px;
+    background: #103425;
+    color: #fff;
+    font: 700 13px/1.3 var(--sans);
+    text-align: center;
+  }
+  .property-mobile-form svg {
+    flex-shrink: 0;
   }
 }
