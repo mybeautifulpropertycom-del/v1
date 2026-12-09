@@ -8,6 +8,7 @@ const email = "proprietar-test@example.com";
 const name = "Proprietar Test";
 const password = "Parola-test-123";
 const phone = "0712345678";
+const publishedPath = "/casa-de-vanzare-4-camere/strada-test-123-bucuresti";
 
 test("the public intake keeps all listing sections in one step and retries publication on the same account and draft", async ({
   page,
@@ -126,7 +127,7 @@ test("the public intake keeps all listing sections in one step and retries publi
         json: { error: "Publicarea este temporar indisponibilă." },
       });
     return route.fulfill({
-      json: { published: true, publicPath: "/print-test-address" },
+      json: { published: true, publicPath: publishedPath },
     });
   });
 
@@ -182,7 +183,7 @@ test("the public intake keeps all listing sections in one step and retries publi
     page.locator(".listing-intake-account").getByRole("alert"),
   ).toHaveText("Publicarea este temporar indisponibilă.");
   await publish.click();
-  await expect(page).toHaveURL("/print-test-address");
+  await expect(page).toHaveURL(publishedPath);
   expect(registered).toBe(1);
   expect(inserts).toBe(1);
   expect(uploads).toBe(1);

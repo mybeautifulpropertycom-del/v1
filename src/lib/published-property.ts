@@ -3,6 +3,11 @@ import type { Metadata } from "next";
 import { serverSupabase } from "./supabase";
 import { publicPath, type PublicProfile, type PublicProperty } from "./model";
 import { propertyMetadata } from "./seo";
+import {
+  isDescriptivePropertyKey,
+  isPropertyUrlKey,
+  legacyPropertySlug,
+} from "./property-url";
 import { propertyShareSource, shareImageVersion } from "./property-share-image";
 import type { AgencyBrand } from "./white-label";
 
@@ -28,7 +33,7 @@ export function publishedPropertyRedirect(
   return query.size ? `${target}?${query}` : target;
 }
 
-export const getPublished = cache(
+const readPublished = cache(
   async (
     slug: string,
   ): Promise<{
@@ -38,7 +43,6 @@ export const getPublished = cache(
     film?: { src: string; poster?: string } | null;
     videoIncluded?: boolean;
   } | null> => {
-    if (!/^[a-z0-9-]{1,110}$/.test(slug)) return null;
     const supabase = serverSupabase();
     if (!supabase) return null;
     const { data, error } = await supabase.rpc("get_public_property", {
@@ -50,8 +54,19 @@ export const getPublished = cache(
   },
 );
 
-export async function publishedMetadata(slug: string): Promise<Metadata> {
-  const data = await getPublished(slug);
+export async function getPublished(slug: string, format?: "descriptive") {
+  const valid =
+    format === "descriptive"
+      ? isDescriptivePropertyKey(slug)
+      : legacyPropertySlug.test(slug);
+  return valid ? readPublished(slug) : null;
+}
+
+export async function publishedMetadata(
+  slug: string,
+  format?: "descriptive",
+): Promise<Metadata> {
+  const data = await getPublished(slug, format);
   if (data) {
     const source = propertyShareSource(data.property.images[0]);
     const image = source
@@ -70,7 +85,7 @@ export async function publishedMetadata(slug: string): Promise<Metadata> {
 }
 
 export const unavailablePropertyTitle = cache(async (slug: string) => {
-  if (!/^[a-z0-9-]{1,110}$/.test(slug)) return SOLD_PROPERTY_TITLE;
+  if (!isPropertyUrlKey(slug)) return SOLD_PROPERTY_TITLE;
   const supabase = serverSupabase(undefined, AbortSignal.timeout(2500));
   if (!supabase) return SOLD_PROPERTY_TITLE;
   const { data } = await supabase.rpc("get_unavailable_property_offer", {

@@ -27,6 +27,7 @@ export type Property = {
   id: string;
   owner_id: string;
   slug: string;
+  /** Stored public URL key, with a descriptive first segment for new listings. */
   address_slug?: string | null;
   title: string;
   description: string;

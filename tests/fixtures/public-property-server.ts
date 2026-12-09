@@ -6,6 +6,11 @@ import { readFile } from "node:fs/promises";
 
 const coverObject =
   "/storage/v1/object/public/property-images/test-owner/test-listing/camera.webp";
+const descriptiveListing = {
+  slug: "descriptive-test-home",
+  address_slug: "casa-de-vanzare-4-camere/strada-test-123-bucuresti",
+  updated_at: "2026-11-25T08:00:00Z",
+};
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
@@ -64,19 +69,25 @@ globalThis.fetch = async (input, init) => {
     }
     if (body.property_slug === "proprietate-vanduta")
       return Response.json("sale");
-    if (body.property_slug === "proprietate-inchiriata")
+    if (
+      [
+        "proprietate-inchiriata",
+        "apartament-de-inchiriat-2-camere/proprietate-inchiriata",
+      ].includes(body.property_slug)
+    )
       return Response.json("rent");
     return Response.json(null);
   }
   if (url.pathname === "/rest/v1/rpc/get_public_sitemap") {
     return Response.json({
-      total: 1,
+      total: 2,
       items: [
         {
           slug: "print-test-home",
           address_slug: "print-test-address",
           updated_at: "2026-11-25T08:00:00Z",
         },
+        descriptiveListing,
       ],
     });
   }
@@ -326,14 +337,23 @@ globalThis.fetch = async (input, init) => {
         : sample.profile,
     });
   }
-  if (!["print-test-home", "print-test-address"].includes(body.property_slug))
+  const descriptive = [
+    descriptiveListing.slug,
+    descriptiveListing.address_slug,
+  ].includes(body.property_slug);
+  if (
+    !descriptive &&
+    !["print-test-home", "print-test-address"].includes(body.property_slug)
+  )
     return Response.json(null);
   const sample = demoWorkspace();
   return Response.json({
     property: {
       ...sample.properties[0],
-      slug: "print-test-home",
-      address_slug: "print-test-address",
+      slug: descriptive ? descriptiveListing.slug : "print-test-home",
+      address_slug: descriptive
+        ? descriptiveListing.address_slug
+        : "print-test-address",
       title: "A home ready to share",
       location: "Strada Test 123, Cartierul Floreasca, București",
       city: "București",

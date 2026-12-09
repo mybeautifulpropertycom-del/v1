@@ -30,6 +30,14 @@ select 'MBP_SETUP_OK' as status;
 `,
 );
 console.log("Prepared supabase/sql-editor-setup.sql. No remote changes made.");
+const descriptivePropertyUrls = await readFile(
+  new URL("202612090002_descriptive_property_urls.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-descriptive-property-urls.sql", import.meta.url),
+  `-- Run the entire file after deploying the new property routes. Existing URLs are preserved.\nbegin;\n${descriptivePropertyUrls.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_DESCRIPTIVE_PROPERTY_URLS_READY' as status;\n`,
+);
 const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),
   "utf8",

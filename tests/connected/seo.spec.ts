@@ -32,7 +32,7 @@ test("the public sitemap leads crawlers directly to indexable canonical pages", 
     const sitemap = await request.get(new URL(child).pathname, options);
     expect(sitemap.status()).toBe(200);
     const urls = readLocations(await sitemap.text());
-    expect(urls).toHaveLength(1);
+    expect(urls).toHaveLength(child.endsWith("/properties-1.xml") ? 2 : 1);
     for (const url of urls) {
       const response = await request.get(new URL(url).pathname, options);
       expect(response.status(), url).toBe(200);
@@ -46,7 +46,7 @@ test("the public sitemap leads crawlers directly to indexable canonical pages", 
       expect(icons[0]).toContain('href="/icon.png"');
       expect(icons[0]).toContain('type="image/png"');
       expect(icons[0]).toContain('sizes="96x96"');
-      if (url.endsWith("/print-test-address")) {
+      if (child.endsWith("/properties-1.xml")) {
         expect(head).toContain(
           "<title>Casă de vânzare în Floreasca | Strada Test 123, București</title>",
         );
@@ -61,6 +61,16 @@ test("the public sitemap leads crawlers directly to indexable canonical pages", 
   const old = await request.get("/p/print-test-home", options);
   expect(old.status()).toBe(307);
   expect(old.headers().location).toBe("/print-test-address");
+  const wrongPrefix = await request.get(
+    "/apartament-de-vanzare-4-camere/strada-test-123-bucuresti",
+    options,
+  );
+  expect(wrongPrefix.status()).toBe(404);
+  const encoded = await request.get(
+    "/casa-de-vanzare-4-camere%2Fstrada-test-123-bucuresti",
+    options,
+  );
+  expect(encoded.status()).toBe(404);
   const missing = await request.get("/proprietate-inexistenta", options);
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toMatch(/name="robots" content="noindex/);
@@ -141,6 +151,10 @@ test("retired property links keep their 404 status and share the homepage header
   await page.setViewportSize({ width: 360, height: 640 });
   await check(
     "/p/proprietate-inchiriata",
+    "Această proprietate a fost închiriată.",
+  );
+  await check(
+    "/apartament-de-inchiriat-2-camere/proprietate-inchiriata",
     "Această proprietate a fost închiriată.",
   );
   await expect(page.locator("h1")).toHaveCSS("font-size", "23px");

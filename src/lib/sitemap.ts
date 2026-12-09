@@ -1,5 +1,6 @@
 import { serverSupabase } from "./supabase";
 import { publicPath } from "./model";
+import { isPropertyUrlKey, legacyPropertySlug } from "./property-url";
 import { publicIndexing, siteUrl } from "./seo";
 
 export const SITEMAP_PAGE_SIZE = 1000;
@@ -33,9 +34,8 @@ export async function readSitemapPage(page: number): Promise<SitemapPage> {
     throw new Error("Invalid sitemap page size");
   for (const item of data.items) {
     if (
-      !/^[a-z0-9-]{1,110}$/.test(item.slug) ||
-      (item.address_slug != null &&
-        !/^[a-z0-9-]{1,110}$/.test(item.address_slug)) ||
+      !legacyPropertySlug.test(item.slug) ||
+      (item.address_slug != null && !isPropertyUrlKey(item.address_slug)) ||
       !Number.isFinite(Date.parse(item.updated_at))
     )
       throw new Error("Invalid public sitemap data");
