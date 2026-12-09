@@ -27,27 +27,27 @@ export function hasPropertyMortgage(property: MortgageProperty) {
 
 export function PropertyMortgage({
   property,
-  fullWidthDetails = false,
+  fullWidthSchedule = false,
 }: {
   property: MortgageProperty;
-  fullWidthDetails?: boolean;
+  fullWidthSchedule?: boolean;
 }) {
   if (!hasPropertyMortgage(property)) return null;
   return (
     <MortgageCalculator
       key={property.currency}
       property={property}
-      fullWidthDetails={fullWidthDetails}
+      fullWidthSchedule={fullWidthSchedule}
     />
   );
 }
 
 function MortgageCalculator({
   property,
-  fullWidthDetails,
+  fullWidthSchedule,
 }: {
   property: MortgageProperty;
-  fullWidthDetails: boolean;
+  fullWidthSchedule: boolean;
 }) {
   const id = useId();
   const table = useRef<HTMLDivElement>(null);
@@ -116,79 +116,16 @@ function MortgageCalculator({
   );
   const rows = schedule.slice(visiblePage * 6, visiblePage * 6 + 6);
   const valid = Boolean(result);
-  const balanceChart = (
-    <div className="mortgage-balance">
-      <h3>Evoluția soldului creditului</h3>
-      <svg
-        viewBox="0 0 570 158"
-        role="img"
-        aria-label={
-          result
-            ? `Soldul scade de la ${money(result.principal)} la zero în ${years} ani`
-            : "Evoluția soldului indisponibilă"
-        }
-      >
-        <defs>
-          <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="0%"
-              stopColor="var(--mortgage-principal)"
-              stopOpacity=".4"
-            />
-            <stop
-              offset="100%"
-              stopColor="var(--mortgage-principal)"
-              stopOpacity=".03"
-            />
-          </linearGradient>
-        </defs>
-        {[0, 0.5, 1].map((ratio) => (
-          <g key={ratio}>
-            <line
-              x1="46"
-              x2="552"
-              y1={130 - ratio * 110}
-              y2={130 - ratio * 110}
-              stroke="var(--mortgage-chart-grid, #ffffff25)"
-            />
-            <text x="38" y={134 - ratio * 110} textAnchor="end">
-              {result ? number((result.principal * ratio) / 1000) : "—"}k
-            </text>
-          </g>
-        ))}
-        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
-          <g key={ratio}>
-            <line
-              x1={46 + ratio * 506}
-              x2={46 + ratio * 506}
-              y1="20"
-              y2="130"
-              stroke="var(--mortgage-chart-grid-light, #ffffff12)"
-            />
-            <text x={46 + ratio * 506} y="150" textAnchor="middle">
-              {Math.round(years * ratio)} ani
-            </text>
-          </g>
-        ))}
-        {valid && (
-          <>
-            <polygon
-              points={`46,130 ${chartPoints} 552,130`}
-              fill={`url(#${id}-fill)`}
-            />
-            <polyline
-              points={chartPoints}
-              fill="none"
-              stroke="var(--mortgage-chart-line, var(--mortgage-principal))"
-              strokeWidth="2"
-            />
-          </>
-        )}
-      </svg>
-    </div>
-  );
   const repaymentSchedule = (
-    <div className="mortgage-schedule" ref={table} tabIndex={-1}>
+    <div
+      className={
+        fullWidthSchedule
+          ? "mortgage-schedule mortgage-schedule-wide"
+          : "mortgage-schedule"
+      }
+      ref={table}
+      tabIndex={-1}
+    >
       <div className="mortgage-schedule-heading">
         <h3>Planul de rambursare</h3>
         <span>Calcul orientativ</span>
@@ -550,17 +487,81 @@ function MortgageCalculator({
                 </small>
               </div>
             </div>
-            {!fullWidthDetails && balanceChart}
+            <div className="mortgage-balance">
+              <h3>Evoluția soldului creditului</h3>
+              <svg
+                viewBox="0 0 570 158"
+                role="img"
+                aria-label={
+                  result
+                    ? `Soldul scade de la ${money(result.principal)} la zero în ${years} ani`
+                    : "Evoluția soldului indisponibilă"
+                }
+              >
+                <defs>
+                  <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--mortgage-principal)"
+                      stopOpacity=".4"
+                    />
+                    <stop
+                      offset="100%"
+                      stopColor="var(--mortgage-principal)"
+                      stopOpacity=".03"
+                    />
+                  </linearGradient>
+                </defs>
+                {[0, 0.5, 1].map((ratio) => (
+                  <g key={ratio}>
+                    <line
+                      x1="46"
+                      x2="552"
+                      y1={130 - ratio * 110}
+                      y2={130 - ratio * 110}
+                      stroke="#ffffff25"
+                    />
+                    <text x="38" y={134 - ratio * 110} textAnchor="end">
+                      {result ? number((result.principal * ratio) / 1000) : "—"}
+                      k
+                    </text>
+                  </g>
+                ))}
+                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
+                  <g key={ratio}>
+                    <line
+                      x1={46 + ratio * 506}
+                      x2={46 + ratio * 506}
+                      y1="20"
+                      y2="130"
+                      stroke="#ffffff12"
+                    />
+                    <text x={46 + ratio * 506} y="150" textAnchor="middle">
+                      {Math.round(years * ratio)} ani
+                    </text>
+                  </g>
+                ))}
+                {valid && (
+                  <>
+                    <polygon
+                      points={`46,130 ${chartPoints} 552,130`}
+                      fill={`url(#${id}-fill)`}
+                    />
+                    <polyline
+                      points={chartPoints}
+                      fill="none"
+                      stroke="var(--mortgage-principal)"
+                      strokeWidth="2"
+                    />
+                  </>
+                )}
+              </svg>
+            </div>
           </div>
-          {!fullWidthDetails && repaymentSchedule}
+          {!fullWidthSchedule && repaymentSchedule}
         </div>
       </div>
-      {fullWidthDetails && (
-        <div className="mortgage-details">
-          {balanceChart}
-          {repaymentSchedule}
-        </div>
-      )}
+      {fullWidthSchedule && repaymentSchedule}
     </section>
   );
 }
