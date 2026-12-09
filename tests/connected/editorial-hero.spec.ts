@@ -83,6 +83,57 @@ test("Editorial fades between three photos without requesting the extra hero ima
   }
 });
 
+test("Editorial listings keep the cover and vary the other two shots independently of gallery order", async ({
+  page,
+}) => {
+  const cover = "/images/template-property/01-exterior.webp";
+  const hall = "/images/template-property/38-living.webp";
+  const kitchen = "/images/template-property/27-kitchen.webp";
+  const bedroom = "/images/template-property/13-bedroom.webp";
+  const garden = "/images/template-property/08-exterior.webp";
+  await workspace(page, {
+    template: "editorial",
+    images: [cover, hall, kitchen, bedroom, garden, bedroom],
+  });
+  await page.addInitScript(() => {
+    const seed = Number(new URL(location.href).searchParams.get("hero-seed"));
+    Math.random = () => seed;
+  });
+  await page.clock.install();
+  await page.route("**/_next/image?**", (route) =>
+    route.fulfill({
+      path: "public/images/villa.jpg",
+      contentType: "image/jpeg",
+    }),
+  );
+  const photos = page.locator(".estate-hero-background > img");
+  const current = page.locator(
+    ".estate-hero-background > [data-current-hero-photo]",
+  );
+  for (const [seed, second, third] of [
+    [0, bedroom, hall],
+    [0.99, bedroom, garden],
+  ] as const) {
+    await page.goto(`/previzualizare/${id}?hero-seed=${seed}`);
+    await expect(
+      page.getByRole("button", {
+        name: "Pune pe pauză prezentarea fotografiilor",
+      }),
+    ).toBeVisible();
+    await expect(photos).toHaveCount(1);
+    await expect(current).toHaveAttribute("src", cover);
+    await page.clock.runFor(250);
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", second);
+    await page.clock.fastForward(8_000);
+    await expect(current).toHaveAttribute("src", third);
+    await expect(photos).toHaveCount(3);
+    const originalGallery = page.locator(".estate-gallery-grid img");
+    await expect(originalGallery.nth(1)).toHaveAttribute("src", hall);
+    await expect(originalGallery.nth(2)).toHaveAttribute("src", kitchen);
+  }
+});
+
 test("Editorial keeps just the cover in the hero for reduced motion", async ({
   page,
 }) => {

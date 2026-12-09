@@ -6,12 +6,39 @@ import { PropertyImage } from "./property-image";
 
 const photoInterval = 7500;
 
+function selectPhotos(photos: string[], shuffle: boolean) {
+  if (!shuffle || photos.length < 3) return photos.slice(0, 3);
+  const [cover, ...others] = photos;
+  if (others.length === 2) return [cover, others[1], others[0]];
+
+  // Use at least one photo from further down the gallery when possible.
+  const [later] = others.splice(
+    2 + Math.floor(Math.random() * (others.length - 2)),
+    1,
+  );
+  const other = others[Math.floor(Math.random() * others.length)];
+  return Math.random() < 0.5 ? [cover, later, other] : [cover, other, later];
+}
+
+function initialSlideshow(photos: string[]) {
+  return {
+    source: photos,
+    selected: photos.slice(0, 1),
+    current: 0,
+    next: 1,
+    requested: 1,
+    pending: false,
+  };
+}
+
 export function EditorialHeroPhotos({
   photos,
   title,
+  shuffle,
 }: {
   photos: string[];
   title: string;
+  shuffle: boolean;
 }) {
   const background = useRef<HTMLDivElement>(null);
   const [activity, setActivity] = useState({
@@ -19,16 +46,13 @@ export function EditorialHeroPhotos({
     visible: false,
   });
   const [paused, setPaused] = useState(false);
-  const [slideshow, setSlideshow] = useState({
-    current: 0,
-    next: 1,
-    requested: 1,
-    pending: false,
-  });
-  const playing = activity.visible && !paused;
+  const [slideshow, setSlideshow] = useState(() => initialSlideshow(photos));
+  if (slideshow.source !== photos) setSlideshow(initialSlideshow(photos));
+  const hasSlideshow = photos.length > 1;
+  const playing = hasSlideshow && activity.visible && !paused;
 
   useEffect(() => {
-    if (photos.length < 2 || !background.current) return;
+    if (!hasSlideshow || !background.current) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (
       navigator as Navigator & {
@@ -69,20 +93,25 @@ export function EditorialHeroPhotos({
       motion.removeEventListener("change", update);
       connection?.removeEventListener("change", update);
     };
-  }, [photos.length]);
+  }, [hasSlideshow]);
 
   useEffect(() => {
     if (!playing || slideshow.pending) return;
     // Let the initial page finish loading and only request one extra photo at a time.
     const timer = window.setTimeout(() => {
+      const selected =
+        slideshow.selected.length > 1
+          ? slideshow.selected
+          : selectPhotos(photos, shuffle);
       setSlideshow((state) => ({
         ...state,
+        selected,
         requested: Math.max(state.requested, state.next + 1),
         pending: true,
       }));
     }, photoInterval);
     return () => window.clearTimeout(timer);
-  }, [playing, slideshow.pending]);
+  }, [photos, playing, shuffle, slideshow.pending, slideshow.selected]);
 
   useEffect(() => {
     if (!playing || !slideshow.pending) return;
@@ -95,7 +124,7 @@ export function EditorialHeroPhotos({
       setSlideshow((state) => ({
         ...state,
         current: decoded ? next : state.current,
-        next: (next + 1) % photos.length,
+        next: (next + 1) % slideshow.selected.length,
         pending: false,
       }));
     };
@@ -106,13 +135,13 @@ export function EditorialHeroPhotos({
     return () => {
       cancelled = true;
     };
-  }, [photos.length, playing, slideshow.next, slideshow.pending]);
+  }, [playing, slideshow.next, slideshow.pending, slideshow.selected.length]);
 
   return (
     <>
       <div className="estate-hero-background" ref={background}>
-        {photos.length ? (
-          photos
+        {slideshow.selected.length ? (
+          slideshow.selected
             .slice(0, slideshow.requested)
             .map((src, index) => (
               <PropertyImage
@@ -133,7 +162,7 @@ export function EditorialHeroPhotos({
           </div>
         )}
       </div>
-      {activity.available && (
+      {hasSlideshow && activity.available && (
         <button
           className="estate-hero-slideshow-toggle"
           type="button"

@@ -13,7 +13,7 @@ import { PropertyWhatsAppLink } from "./property-whatsapp-link";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -120,17 +120,21 @@ export function EditorialWebsite({
     profile.profile_role === "owner"
       ? "Proprietar"
       : brand?.name || profile.agency;
-  const heroPhotos = [
-    ...new Set(
-      sample
-        ? [
-            property.images[0],
-            "/images/template-property/08-exterior.webp",
-            "/images/template-property/34-living.webp",
-          ]
-        : property.images,
-    ),
-  ].filter(Boolean).slice(0, 3);
+  const heroPhotos = useMemo(
+    () =>
+      [
+        ...new Set(
+          sample
+            ? [
+                property.images[0],
+                "/images/template-property/08-exterior.webp",
+                "/images/template-property/34-living.webp",
+              ]
+            : property.images,
+        ),
+      ].filter(Boolean),
+    [property.images, sample],
+  );
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -369,9 +373,10 @@ export function EditorialWebsite({
       <main>
         <section className="estate-hero" id="home">
           <EditorialHeroPhotos
-            key={JSON.stringify(heroPhotos)}
+            key={property.id}
             photos={heroPhotos}
             title={property.title}
+            shuffle={!sample}
           />
           <header
             className="estate-nav"
