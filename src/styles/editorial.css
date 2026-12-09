@@ -414,7 +414,10 @@
     padding-top: 32px;
   }
   .estate-main-content .property-mortgage {
-    padding: 40px 20px;
+    padding: 40px 20px 28px;
+  }
+  .estate-main-content > .property-neighbourhood + .property-mortgage {
+    padding-top: 16px;
   }
   .estate-main-content .mortgage-layout {
     grid-template-columns: minmax(0, 1fr);
