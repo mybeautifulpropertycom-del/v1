@@ -45,7 +45,8 @@
   color: var(--estate-muted);
   overflow-wrap: anywhere;
 }
-.estate-website h2 {
+.estate-website h2,
+.estate-overview-content h3 {
   font-family: var(--serif);
   font-size: clamp(30px, 3.44vw, 52px);
   font-weight: 600;
@@ -442,8 +443,14 @@
     gap: 16px;
   }
 }
-.estate-details h2,
-.estate-overview-content h3,
+.estate-overview-content :is(h2, h3) {
+  color: var(--estate-ink);
+  font-size: var(--estate-detail-heading-size);
+  overflow-wrap: anywhere;
+}
+.estate-overview-content h3 {
+  font-weight: 500;
+}
 .estate-inquiry h3 {
   color: #174437;
   font: 800 var(--estate-detail-heading-size)/1.2 var(--sans);
@@ -537,7 +544,7 @@
   line-height: 1.35;
 }
 @media (min-width: 1001px) {
-  .estate-details h2 {
+  .estate-overview-content h2 {
     font-size: calc(var(--estate-detail-heading-size) + 2px);
   }
   .estate-overview-content h3 {
