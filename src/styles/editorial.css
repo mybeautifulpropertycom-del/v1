@@ -330,6 +330,9 @@
   border-radius: 12px;
 }
 @media (min-width: 768px) {
+  .estate-main-content .mortgage-property-photo {
+    width: calc(40% + 14px);
+  }
   .estate-main-content .property-mortgage {
     padding: 0;
     background: transparent;
