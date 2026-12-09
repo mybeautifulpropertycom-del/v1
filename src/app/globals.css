@@ -4861,7 +4861,12 @@ fieldset.editor-content {
 .mortgage-property-photo { position:absolute; inset:0 0 0 auto; z-index:-1; width:40%; height:100%; object-fit:cover; object-position:center 55%; mask-image:linear-gradient(to right,transparent,#000 38%); }
 .mortgage-intro-copy { max-width:72%; }
 .mortgage-eyebrow { display:block; font-size:10px; font-weight:600; letter-spacing:.12em; }
-.property-mortgage .mortgage-intro h2 { font:500 clamp(29px,3.2vw,44px)/1.15 var(--serif); color:inherit; letter-spacing:-.035em; margin:12px 0; }
+.property-mortgage .mortgage-intro h2,
+.estate-website .estate-gallery h2 {
+  font: 500 clamp(29px, 3.2vw, 44px)/1.15 var(--serif);
+  letter-spacing: -.035em;
+}
+.property-mortgage .mortgage-intro h2 { color:inherit; margin:12px 0; }
 .mortgage-intro p { font-size:13px; line-height:1.65; color:var(--mortgage-muted); max-width:530px; margin:0; }
 .mortgage-layout { display:grid; grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); gap:20px; align-items:start; }
 .mortgage-controls { padding:24px; border:1px solid var(--mortgage-line); border-radius:12px; background:#ffffff50; box-shadow:0 4px 20px #182c2004; min-width:0; }

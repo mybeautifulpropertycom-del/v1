@@ -3,6 +3,7 @@
   --sans: "Nunito Sans Variable", Arial, sans-serif;
   --serif: var(--sans);
   --estate-flow-heading-size: clamp(28px, 2.88vw, 45px);
+  --estate-detail-heading-size: clamp(21px, 1.8vw, 28px);
   --estate-paper: #f7f7f1;
   --estate-ink: #17332d;
   --estate-sage: #6a8068;
@@ -428,7 +429,7 @@
 .estate-overview-content h3,
 .estate-inquiry h3 {
   color: #174437;
-  font: 800 clamp(21px, 1.8vw, 28px)/1.2 var(--sans);
+  font: 800 var(--estate-detail-heading-size)/1.2 var(--sans);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
@@ -519,6 +520,12 @@
   line-height: 1.35;
 }
 @media (min-width: 1001px) {
+  .estate-details h2 {
+    font-size: calc(var(--estate-detail-heading-size) + 2px);
+  }
+  .estate-overview-content h3 {
+    font-size: calc(var(--estate-detail-heading-size) - 1px);
+  }
   .estate-content {
     grid-template-columns: minmax(0, 1fr) clamp(285px, 29%, 370px);
     align-items: start;
