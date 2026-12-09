@@ -157,6 +157,8 @@ for (const source of ["saved", "sample", "published"] as const) {
         }
         await expect(hero).toHaveCSS("border-top-left-radius", "0px");
         await expect(hero).toHaveCSS("border-top-right-radius", "0px");
+        await expect(hero).toHaveCSS("border-bottom-left-radius", "0px");
+        await expect(hero).toHaveCSS("border-bottom-right-radius", "0px");
         await expect(hero).toHaveCSS("border-top-width", "0px");
         expect(
           await cover.evaluate((element) => {

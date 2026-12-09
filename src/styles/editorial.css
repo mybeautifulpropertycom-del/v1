@@ -326,6 +326,9 @@
 .estate-main-content {
   container: estate-main / inline-size;
 }
+.estate-main-content .mortgage-property-photo {
+  border-radius: 12px;
+}
 @media (min-width: 768px) {
   .estate-main-content .property-mortgage {
     padding: 0;
@@ -1272,7 +1275,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
     --estate-hero-cream: #f3efd8;
     min-height: clamp(500px, 49.05vw, 900px);
     overflow: clip;
-    border-radius: 0 0 clamp(13px, 1.24vw, 22px) clamp(13px, 1.24vw, 22px);
     background: #0c3021;
   }
   .estate-hero-background > img {

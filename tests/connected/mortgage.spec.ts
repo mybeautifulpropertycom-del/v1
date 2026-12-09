@@ -17,6 +17,10 @@ for (const template of ["editorial", "minimal", "panorama"]) {
     ).toBeVisible();
     await expect(calculator.locator(".mortgage-result dl")).toBeVisible();
     if (template === "editorial") {
+      await expect(calculator.locator(".mortgage-property-photo")).toHaveCSS(
+        "border-radius",
+        "12px",
+      );
       const settings = (await calculator
         .locator(".mortgage-controls")
         .boundingBox())!;
