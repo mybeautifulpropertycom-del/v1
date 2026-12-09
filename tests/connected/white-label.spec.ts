@@ -734,6 +734,10 @@ test("published white label listings use the agency wordmark in every theme and 
     const credit = page.locator(".property-footer .footer-brand");
     await expect(credit).toBeVisible();
     await expect(page.locator("#contact")).toContainText(agencyName);
+    if (theme === "editorial")
+      await expect(
+        page.locator("#contact .estate-agent-identity > span"),
+      ).toHaveText(agencyName);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(credit).toBeVisible();
     const [identity, platform] = await Promise.all([

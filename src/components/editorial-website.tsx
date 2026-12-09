@@ -7,7 +7,6 @@ import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
 import { AgentAvatar } from "./agent-avatar";
 import { AgencyWordmark } from "./agency-wordmark";
-import { PropertyWhatsAppLink } from "./property-whatsapp-link";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
 import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
@@ -208,6 +207,10 @@ export function EditorialWebsite({
     property.transaction === "rent" ? "Chirie lunară" : "Preț de vânzare";
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const extraDetail = propertyExtraDetail(property);
+  const contactSubtitle =
+    profile.profile_role === "owner"
+      ? "Proprietar"
+      : brand?.name || profile.agency;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -540,14 +543,7 @@ export function EditorialWebsite({
                     <h3 id="estate-agent-name">
                       {profile.name || "Persoana de contact"}
                     </h3>
-                    <span>
-                      {profile.profile_role === "owner"
-                        ? "Proprietar"
-                        : "Agent imobiliar"}
-                    </span>
-                    {(brand?.name || profile.agency) && (
-                      <span>{brand?.name || profile.agency}</span>
-                    )}
+                    {contactSubtitle && <span>{contactSubtitle}</span>}
                     <div className="estate-agent-links">
                       {profile.phone && (
                         <a
@@ -564,28 +560,13 @@ export function EditorialWebsite({
                           {profile.email}
                         </a>
                       )}
-                      <PropertyWhatsAppLink
-                        phone={profile.phone}
-                        location={property.location}
-                      />
                     </div>
                   </div>
                 </div>
-                {profile.bio && (
-                  <details className="estate-agent-bio">
-                    <summary>
-                      Despre{" "}
-                      {profile.profile_role === "owner"
-                        ? "proprietar"
-                        : "agent"}
-                    </summary>
-                    <p>{profile.bio}</p>
-                  </details>
-                )}
               </div>
 
               <form className="estate-inquiry" onSubmit={submit}>
-                <h3>Trimite un mesaj</h3>
+                <h3>Programează vizionarea</h3>
                 <label className="estate-inquiry-field">
                   <span>Numele tău</span>
                   <UserRound size={16} aria-hidden="true" />
@@ -668,10 +649,8 @@ export function EditorialWebsite({
                   {busy
                     ? "Se trimite…"
                     : sent
-                      ? "Mesaj primit"
-                      : isPreview
-                        ? "Încearcă formularul de contact"
-                        : "Trimite mesajul"}
+                      ? "Cerere primită"
+                      : "Trimite cererea"}
                 </button>
                 <small>
                   Prin trimitere, ești de acord să fii contactat de{" "}

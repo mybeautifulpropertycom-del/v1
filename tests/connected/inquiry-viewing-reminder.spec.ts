@@ -42,6 +42,10 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
   }) => {
     const conversions = await observeConversions(page);
     await page.goto(`/owner-contact-test-${theme}`);
+    if (theme === "editorial")
+      await expect(
+        page.locator("#contact .estate-agent-identity > span"),
+      ).toHaveText("Proprietar");
     const form = page
       .locator("form")
       .filter({ has: page.locator('input[name="email"]') });

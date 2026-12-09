@@ -84,7 +84,16 @@ async function checkPresentation(
   const contact = page.locator("#contact");
   if (prefix === "estate") {
     await expect(contact.locator("#estate-agent-name")).not.toBeEmpty();
-    await expect(contact.locator("form h3")).toHaveText("Trimite un mesaj");
+    await expect(contact.locator("form h3")).toHaveText(
+      "Programează vizionarea",
+    );
+    await expect(
+      contact.getByRole("button", { name: "Trimite cererea" }),
+    ).toBeVisible();
+    await expect(contact.getByRole("link", { name: /WhatsApp/ })).toHaveCount(
+      0,
+    );
+    await expect(contact.locator(".estate-agent summary")).toHaveCount(0);
     const reference =
       page.viewportSize()!.width === 390 ? "28.08px" : "41.472px";
     if (await page.locator(".estate-film h2").count())
