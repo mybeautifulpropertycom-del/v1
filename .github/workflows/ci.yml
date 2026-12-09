@@ -27,16 +27,28 @@ jobs:
       - run: npm ci
       - run: npm run supabase:prepare-sql
       - run: git diff --exit-code -- supabase/sql-editor-setup.sql supabase/sql-editor-property-stories.sql
-      - run: npm test
+      - name: Run npm test
+        shell: bash
+        run: |
+          if npm test 2>&1 | tee "$RUNNER_TEMP/application-tests.log"; then
+            exit 0
+          fi
+          while IFS= read -r failure; do
+            printf '::error title=Unit test failed::%s\n' "${failure//%/%25}"
+          done < <(sed -n '/^✖ .*ms)$/p' "$RUNNER_TEMP/application-tests.log" | sort -u)
+          exit 1
       - run: npm run build
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
         env:
+          VERCEL_ENV: production
           NEXT_PUBLIC_SUPABASE_URL: "https://browser-test.supabase.co"
           NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-test-key"
       - run: npm run test:e2e:connected
+        env:
+          VERCEL_ENV: production
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

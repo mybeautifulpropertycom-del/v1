@@ -36,7 +36,7 @@ const descriptivePropertyUrls = await readFile(
 );
 await writeFile(
   new URL("../supabase/sql-editor-descriptive-property-urls.sql", import.meta.url),
-  `-- Run the entire file after deploying the new property routes. Existing URLs are preserved.\nbegin;\n${descriptivePropertyUrls.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_DESCRIPTIVE_PROPERTY_URLS_READY' as status;\n`,
+  `-- Paste this entire file into a new Supabase SQL Editor query and run with no text selected.\n-- Requires the descriptive property routes already deployed.\nbegin;\n${descriptivePropertyUrls.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_DESCRIPTIVE_PROPERTY_URLS_READY' as status;\n`,
 );
 const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),

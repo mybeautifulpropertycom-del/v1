@@ -1,4 +1,5 @@
--- Run the entire file after deploying the new property routes. Existing URLs are preserved.
+-- Paste this entire file into a new Supabase SQL Editor query and run with no text selected.
+-- Requires the descriptive property routes already deployed.
 begin;
 -- The URL registry stores both legacy single segments and new two-segment keys.
 alter table public.properties drop constraint if exists properties_address_slug_check;
@@ -18,7 +19,6 @@ language plpgsql security definer set search_path='' as $$
 declare
   base text;
   candidate text;
-  holder uuid;
   suffix integer := 1;
   kind text;
   room_count integer;
@@ -27,8 +27,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('property-public-url-namespace',0));
   insert into public.property_url_slugs(slug,property_id) values(new.slug,new.id)
     on conflict(slug) do nothing;
-  select property_id into holder from public.property_url_slugs where slug=new.slug;
-  if holder is distinct from new.id then raise exception 'Property URL is already in use'; end if;
+  if not exists(select 1 from public.property_url_slugs where slug=new.slug and property_id=new.id) then
+    raise exception 'Property URL is already in use';
+  end if;
 
   if tg_op='INSERT' then
     new.address_slug := null;
@@ -72,8 +73,7 @@ begin
   loop
     insert into public.property_url_slugs(slug,property_id) values(candidate,new.id)
       on conflict(slug) do nothing;
-    select property_id into holder from public.property_url_slugs where slug=candidate;
-    exit when holder=new.id;
+    exit when exists(select 1 from public.property_url_slugs where slug=candidate and property_id=new.id);
     suffix := suffix + 1;
     candidate := base || '-' || suffix::text;
   end loop;
