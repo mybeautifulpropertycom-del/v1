@@ -25,12 +25,30 @@ export function hasPropertyMortgage(property: MortgageProperty) {
   );
 }
 
-export function PropertyMortgage({ property }: { property: MortgageProperty }) {
+export function PropertyMortgage({
+  property,
+  fullWidthDetails = false,
+}: {
+  property: MortgageProperty;
+  fullWidthDetails?: boolean;
+}) {
   if (!hasPropertyMortgage(property)) return null;
-  return <MortgageCalculator key={property.currency} property={property} />;
+  return (
+    <MortgageCalculator
+      key={property.currency}
+      property={property}
+      fullWidthDetails={fullWidthDetails}
+    />
+  );
 }
 
-function MortgageCalculator({ property }: { property: MortgageProperty }) {
+function MortgageCalculator({
+  property,
+  fullWidthDetails,
+}: {
+  property: MortgageProperty;
+  fullWidthDetails: boolean;
+}) {
   const id = useId();
   const table = useRef<HTMLDivElement>(null);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
@@ -98,6 +116,144 @@ function MortgageCalculator({ property }: { property: MortgageProperty }) {
   );
   const rows = schedule.slice(visiblePage * 6, visiblePage * 6 + 6);
   const valid = Boolean(result);
+  const balanceChart = (
+    <div className="mortgage-balance">
+      <h3>Evoluția soldului creditului</h3>
+      <svg
+        viewBox="0 0 570 158"
+        role="img"
+        aria-label={
+          result
+            ? `Soldul scade de la ${money(result.principal)} la zero în ${years} ani`
+            : "Evoluția soldului indisponibilă"
+        }
+      >
+        <defs>
+          <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0%"
+              stopColor="var(--mortgage-principal)"
+              stopOpacity=".4"
+            />
+            <stop
+              offset="100%"
+              stopColor="var(--mortgage-principal)"
+              stopOpacity=".03"
+            />
+          </linearGradient>
+        </defs>
+        {[0, 0.5, 1].map((ratio) => (
+          <g key={ratio}>
+            <line
+              x1="46"
+              x2="552"
+              y1={130 - ratio * 110}
+              y2={130 - ratio * 110}
+              stroke="var(--mortgage-chart-grid, #ffffff25)"
+            />
+            <text x="38" y={134 - ratio * 110} textAnchor="end">
+              {result ? number((result.principal * ratio) / 1000) : "—"}k
+            </text>
+          </g>
+        ))}
+        {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
+          <g key={ratio}>
+            <line
+              x1={46 + ratio * 506}
+              x2={46 + ratio * 506}
+              y1="20"
+              y2="130"
+              stroke="var(--mortgage-chart-grid-light, #ffffff12)"
+            />
+            <text x={46 + ratio * 506} y="150" textAnchor="middle">
+              {Math.round(years * ratio)} ani
+            </text>
+          </g>
+        ))}
+        {valid && (
+          <>
+            <polygon
+              points={`46,130 ${chartPoints} 552,130`}
+              fill={`url(#${id}-fill)`}
+            />
+            <polyline
+              points={chartPoints}
+              fill="none"
+              stroke="var(--mortgage-chart-line, var(--mortgage-principal))"
+              strokeWidth="2"
+            />
+          </>
+        )}
+      </svg>
+    </div>
+  );
+  const repaymentSchedule = (
+    <div className="mortgage-schedule" ref={table} tabIndex={-1}>
+      <div className="mortgage-schedule-heading">
+        <h3>Planul de rambursare</h3>
+        <span>Calcul orientativ</span>
+      </div>
+      <div
+        className="mortgage-table-scroll"
+        role="region"
+        aria-label="Tabelul ratelor lunare"
+        tabIndex={0}
+      >
+        <table>
+          <caption>
+            Rate egale, dobândă nominală constantă; valori rotunjite la două
+            zecimale.
+          </caption>
+          <thead>
+            <tr>
+              {["Luna", "Rată", "Principal", "Dobândă", "Sold"].map((text) => (
+                <th key={text} scope="col">
+                  {text}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.month}>
+                <th scope="row">{row.month}</th>
+                <td>{money(row.payment, currency, 2)}</td>
+                <td>{money(row.principal, currency, 2)}</td>
+                <td>{money(row.interest, currency, 2)}</td>
+                <td>{money(row.balance, currency, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!valid && (
+          <p className="mortgage-empty">
+            Completează valorile pentru a vedea planul.
+          </p>
+        )}
+      </div>
+      <div className="mortgage-pagination">
+        <button
+          type="button"
+          disabled={visiblePage === 0 || !valid}
+          onClick={() => setPage(visiblePage - 1)}
+        >
+          Înapoi
+        </button>
+        <span>
+          {valid
+            ? `Lunile ${visiblePage * 6 + 1}–${Math.min(visiblePage * 6 + 6, schedule.length)} din ${schedule.length}`
+            : "—"}
+        </span>
+        <button
+          type="button"
+          disabled={!valid || (visiblePage + 1) * 6 >= schedule.length}
+          onClick={() => setPage(visiblePage + 1)}
+        >
+          Următoarele 6
+        </button>
+      </div>
+    </div>
+  );
   return (
     <section
       id="mortgage"
@@ -394,146 +550,17 @@ function MortgageCalculator({ property }: { property: MortgageProperty }) {
                 </small>
               </div>
             </div>
-            <div className="mortgage-balance">
-              <h3>Evoluția soldului creditului</h3>
-              <svg
-                viewBox="0 0 570 158"
-                role="img"
-                aria-label={
-                  result
-                    ? `Soldul scade de la ${money(result.principal)} la zero în ${years} ani`
-                    : "Evoluția soldului indisponibilă"
-                }
-              >
-                <defs>
-                  <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor="var(--mortgage-principal)"
-                      stopOpacity=".4"
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor="var(--mortgage-principal)"
-                      stopOpacity=".03"
-                    />
-                  </linearGradient>
-                </defs>
-                {[0, 0.5, 1].map((ratio) => (
-                  <g key={ratio}>
-                    <line
-                      x1="46"
-                      x2="552"
-                      y1={130 - ratio * 110}
-                      y2={130 - ratio * 110}
-                      stroke="#ffffff25"
-                    />
-                    <text x="38" y={134 - ratio * 110} textAnchor="end">
-                      {result ? number((result.principal * ratio) / 1000) : "—"}
-                      k
-                    </text>
-                  </g>
-                ))}
-                {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
-                  <g key={ratio}>
-                    <line
-                      x1={46 + ratio * 506}
-                      x2={46 + ratio * 506}
-                      y1="20"
-                      y2="130"
-                      stroke="#ffffff12"
-                    />
-                    <text x={46 + ratio * 506} y="150" textAnchor="middle">
-                      {Math.round(years * ratio)} ani
-                    </text>
-                  </g>
-                ))}
-                {valid && (
-                  <>
-                    <polygon
-                      points={`46,130 ${chartPoints} 552,130`}
-                      fill={`url(#${id}-fill)`}
-                    />
-                    <polyline
-                      points={chartPoints}
-                      fill="none"
-                      stroke="var(--mortgage-principal)"
-                      strokeWidth="2"
-                    />
-                  </>
-                )}
-              </svg>
-            </div>
+            {!fullWidthDetails && balanceChart}
           </div>
-          <div className="mortgage-schedule" ref={table} tabIndex={-1}>
-            <div className="mortgage-schedule-heading">
-              <h3>Planul de rambursare</h3>
-              <span>Calcul orientativ</span>
-            </div>
-            <div
-              className="mortgage-table-scroll"
-              role="region"
-              aria-label="Tabelul ratelor lunare"
-              tabIndex={0}
-            >
-              <table>
-                <caption>
-                  Rate egale, dobândă nominală constantă; valori rotunjite la
-                  două zecimale.
-                </caption>
-                <thead>
-                  <tr>
-                    {["Luna", "Rată", "Principal", "Dobândă", "Sold"].map(
-                      (text) => (
-                        <th key={text} scope="col">
-                          {text}
-                        </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.month}>
-                      <th scope="row">{row.month}</th>
-                      <td>{money(row.payment, currency, 2)}</td>
-                      <td>{money(row.principal, currency, 2)}</td>
-                      <td>{money(row.interest, currency, 2)}</td>
-                      <td>{money(row.balance, currency, 2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!valid && (
-                <p className="mortgage-empty">
-                  Completează valorile pentru a vedea planul.
-                </p>
-              )}
-            </div>
-            <div className="mortgage-pagination">
-              <button
-                type="button"
-                disabled={visiblePage === 0 || !valid}
-                onClick={() => setPage(visiblePage - 1)}
-              >
-                Înapoi
-              </button>
-              <span>
-                {valid
-                  ? `Lunile ${visiblePage * 6 + 1}–${Math.min(visiblePage * 6 + 6, schedule.length)} din ${schedule.length}`
-                  : "—"}
-              </span>
-              <button
-                type="button"
-                disabled={!valid || (visiblePage + 1) * 6 >= schedule.length}
-                onClick={() => setPage(visiblePage + 1)}
-              >
-                Următoarele 6
-              </button>
-            </div>
-          </div>
+          {!fullWidthDetails && repaymentSchedule}
         </div>
       </div>
+      {fullWidthDetails && (
+        <div className="mortgage-details">
+          {balanceChart}
+          {repaymentSchedule}
+        </div>
+      )}
     </section>
   );
 }

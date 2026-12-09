@@ -16,6 +16,33 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       }),
     ).toBeVisible();
     await expect(calculator.locator(".mortgage-result dl")).toBeVisible();
+    if (template === "editorial") {
+      const settings = (await calculator
+        .locator(".mortgage-controls")
+        .boundingBox())!;
+      const estimate = (await calculator
+        .locator(".mortgage-result")
+        .boundingBox())!;
+      const chart = (await calculator
+        .locator(".mortgage-details .mortgage-balance")
+        .boundingBox())!;
+      const schedule = (await calculator
+        .locator(".mortgage-details .mortgage-schedule")
+        .boundingBox())!;
+      expect(settings.y).toBeCloseTo(estimate.y);
+      expect(settings.x + settings.width).toBeLessThan(estimate.x);
+      expect(chart.y).toBeGreaterThan(estimate.y + estimate.height);
+      expect(chart.x).toBeCloseTo(settings.x);
+      expect(chart.x + chart.width).toBeCloseTo(estimate.x + estimate.width);
+      expect(schedule.y).toBeGreaterThan(chart.y + chart.height);
+      expect(schedule.width).toBeCloseTo(chart.width);
+      await calculator
+        .getByRole("button", { name: "Vezi planul de rambursare" })
+        .click();
+      await expect(
+        calculator.getByRole("heading", { name: "Planul de rambursare" }),
+      ).toBeInViewport();
+    }
     await expect(
       calculator.locator(
         ".mortgage-breakdown summary, .mortgage-breakdown svg",
@@ -66,6 +93,20 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       "47px",
     );
     await expect(calculator.locator(".mortgage-result dl")).toBeVisible();
+    if (template === "editorial") {
+      const settings = (await calculator
+        .locator(".mortgage-controls")
+        .boundingBox())!;
+      const estimate = (await calculator
+        .locator(".mortgage-result")
+        .boundingBox())!;
+      const chart = (await calculator
+        .locator(".mortgage-balance")
+        .boundingBox())!;
+      expect(estimate.y).toBeGreaterThan(settings.y + settings.height);
+      expect(chart.y).toBeGreaterThan(estimate.y + estimate.height);
+      expect(chart.width).toBeCloseTo(estimate.width);
+    }
     await summary.click();
     await expect(notes.last()).toBeVisible();
     await expect

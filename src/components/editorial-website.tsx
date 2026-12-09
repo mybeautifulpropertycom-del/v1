@@ -752,7 +752,7 @@ export function EditorialWebsite({
               </section>
             )}
             <PropertyNeighbourhood property={property} sample={sample} />
-            <PropertyMortgage property={property} />
+            <PropertyMortgage property={property} fullWidthDetails />
             <section className="estate-story" id="story">
               <div>
                 <h2 className="presentation-section-heading">
