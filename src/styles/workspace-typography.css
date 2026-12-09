@@ -4,11 +4,11 @@
 }
 
 :is(.app-shell, .login-layout) :is(h1, h2, h3, h4, p),
-.listing-intake .editor-heading h1 {
+.listing-intake :is(.editor-heading h1, .intake-form > section > .form-section-title > h2) {
   font-family: var(--workspace-font);
 }
 :is(.app-shell, .login-layout) :is(h1, h2, h3, h4),
-.listing-intake .editor-heading h1 {
+.listing-intake :is(.editor-heading h1, .intake-form > section > .form-section-title > h2) {
   font-weight: 600;
 }
 .auth-card .auth-signup-title {
