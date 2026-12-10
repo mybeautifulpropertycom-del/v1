@@ -6,9 +6,10 @@ import { propertyStorySource } from "../../src/lib/property-story";
 import { storyFixture } from "../story-fixture";
 
 for (const source of ["saved", "sample", "published"] as const) {
-  test(`Minimal hero uses ${source} property data, opens photos and viewing, and fits desktop and phones`, async ({
+  test(`Minimal hero uses ${source} property data, selects photos and opens viewing on desktop and phones`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const state = await workspace(page, {
       template: "minimal",
       title: "O locuință superbă",
@@ -53,82 +54,63 @@ for (const source of ["saved", "sample", "published"] as const) {
     await expect(
       stage.locator(".heritage-facts > div:first-child dd"),
     ).toHaveText(formatPrice(expected));
-    const headingFamily = await page
-      .locator("#heritage-details-title")
-      .evaluate((heading) => getComputedStyle(heading).fontFamily);
     await expect(stage.getByRole("heading", { level: 1 })).toHaveCSS(
       "font-family",
-      headingFamily,
+      /Playfair Display/,
     );
-    await expect(
-      stage.locator(".heritage-facts > div:first-child dd"),
-    ).toHaveCSS("font-family", headingFamily);
-    await expect(page.locator(".heritage-nav")).toBeVisible();
+    await expect(stage.locator(".heritage-nav")).toBeVisible();
     await expect(stage.locator(".heritage-hero-address > svg")).toBeVisible();
-    const photos = stage.getByRole("button", {
-      name: /^Vezi cele \d+ fotografii$/,
+    await expect(
+      stage.getByText(/^Casă de vânzare$|Tur virtual|Vezi (toate )?cele/),
+    ).toHaveCount(0);
+    const thumbnails = stage.getByRole("group", {
+      name: "Fotografii din prezentare",
     });
-    await expect(photos).toHaveText(
-      `Vezi cele ${source === "sample" ? 40 : expected.images.length} fotografii`,
+    await expect(thumbnails.getByRole("button")).toHaveCount(
+      source === "sample" ? 5 : expected.images.length,
     );
     for (const width of [1440, 1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       const layout = await stage.evaluate((el) => {
-        const bounds = el.getBoundingClientRect();
-        const hero = el
-          .querySelector(".heritage-hero")!
-          .getBoundingClientRect();
-        const summary = el
-          .querySelector(".heritage-hero-summary")!
-          .getBoundingClientRect();
-        const heading = el.querySelector("h1")!.getBoundingClientRect();
-        const address = el
-          .querySelector(".heritage-hero-address")!
-          .getBoundingClientRect();
-        const photos = el
-          .querySelector(".heritage-hero-photos")!
-          .getBoundingClientRect();
+        const bounds = (selector: string) =>
+          el.querySelector(selector)!.getBoundingClientRect();
+        const hero = bounds(".heritage-hero");
+        const summary = bounds(".heritage-hero-summary");
+        const heading = bounds("h1");
+        const address = bounds(".heritage-hero-address");
+        const rail = bounds(".heritage-hero-thumbnails");
+        const price = bounds(".heritage-hero-price");
+        const facts = bounds(".heritage-facts > div:nth-child(2)");
         return {
           pageFits: document.documentElement.scrollWidth <= innerWidth,
           summaryFits:
-            summary.width >=
-            el.querySelector(".heritage-hero-summary")!.scrollWidth,
-          summaryBelow: Math.abs(summary.top - hero.bottom) < 1,
-          noScrollRunway:
-            Math.abs(bounds.height - hero.height - summary.height) < 1,
-          photoButtonClear: photos.bottom < heading.top,
-          textInside:
-            heading.top >= hero.top &&
-            address.bottom <= hero.bottom &&
-            address.top >= heading.bottom,
+            summary.bottom <= hero.bottom && summary.top >= address.bottom,
+          railBelow: rail.top >= summary.bottom,
+          factsAbovePrice: facts.bottom <= price.top,
+          textInside: heading.top >= hero.top && address.top >= heading.bottom,
         };
       });
       expect(layout).toEqual({
         pageFits: true,
         summaryFits: true,
-        summaryBelow: true,
-        noScrollRunway: true,
-        photoButtonClear: true,
+        railBelow: true,
+        factsAbovePrice: true,
         textInside: true,
       });
       if (source === "saved" && [1440, 390].includes(width))
         await stage.screenshot({ path: `/tmp/minimal-hero-${width}.png` });
     }
-    await photos.click();
-    const gallery = page.getByRole("dialog", {
-      name: "Galeria foto a proprietății",
-    });
-    await expect(gallery).toBeVisible();
-    await expect(gallery.locator("[data-current-photo]")).toHaveAttribute(
-      "alt",
-      /fotografia 1$/,
+    const photos = stage.locator(".heritage-cover img");
+    const current = stage.locator(".heritage-cover [data-current-hero-photo]");
+    await expect(photos).toHaveCount(1);
+    await expect(thumbnails.getByRole("button").first()).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    await page.keyboard.press("ArrowRight");
-    await expect(gallery.locator("[data-current-photo]")).toHaveAttribute(
-      "alt",
-      /fotografia 2$/,
-    );
-    await page.keyboard.press("Escape");
+    const second = thumbnails.getByRole("button").nth(1);
+    await second.click();
+    await expect(current).toHaveAttribute("data-hero-photo-index", "1");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
     await summary
       .getByRole("button", { name: "Programează o vizionare", exact: true })
       .click();
@@ -193,10 +175,10 @@ test("Minimal hero handles long property data and an empty gallery without hidin
   await page.route("**/api/property-story", (route) => route.abort());
   await page.goto(`/previzualizare/${id}`);
   const stage = page.locator(".heritage-hero-stage");
-  await expect(stage.locator(".heritage-hero-photos")).toHaveCount(0);
+  await expect(stage.locator(".heritage-hero-thumbnails")).toHaveCount(0);
   await expect(stage.locator(".heritage-facts")).toContainText("/ lună");
-  await expect(stage.locator(".heritage-facts")).toContainText("1dormitor");
-  await expect(stage.locator(".heritage-facts")).toContainText("1baie");
+  await expect(stage.locator(".heritage-facts")).toContainText("1 dormitor");
+  await expect(stage.locator(".heritage-facts")).toContainText("1 baie");
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -207,11 +189,80 @@ test("Minimal hero handles long property data and an empty gallery without hidin
       ),
     ).toBe(true);
     await stage
+      .locator(".heritage-hero-summary")
       .getByRole("button", { name: "Programează o vizionare", exact: true })
       .click();
     await expect(
       page.getByRole("dialog", { name: /Să ne întâlnim/ }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
+  }
+});
+
+test("Minimal moves the thumbnail with the hero after the next photo decodes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  let releaseNext!: () => void;
+  const nextPhoto = new Promise<void>((resolve) => {
+    releaseNext = resolve;
+  });
+  const fullSizeRequests: string[] = [];
+  await page.route("**/_next/image?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const source = params.get("url");
+    if (source && Number(params.get("w")) >= 480) {
+      fullSizeRequests.push(source);
+      if (source.endsWith("03-exterior.webp")) await nextPhoto;
+    }
+    await route.fulfill({
+      path: "public/images/villa.jpg",
+      contentType: "image/jpeg",
+    });
+  });
+  try {
+    await page.goto("/modele/minimal");
+    const cover = page.locator(".heritage-cover");
+    const current = cover.locator("[data-current-hero-photo]");
+    const thumbnails = page.getByRole("group", {
+      name: "Fotografii din prezentare",
+    });
+    const active = thumbnails.getByRole("button", { pressed: true });
+    await expect(cover.locator("img")).toHaveCount(1);
+    await expect(active).toHaveAccessibleName("Afișează fotografia 1");
+    expect(fullSizeRequests).not.toContain(
+      "/images/template-property/03-exterior.webp",
+    );
+    await page.clock.runFor(250);
+    await page.clock.fastForward(4300);
+    await expect(cover.locator("img")).toHaveCount(2);
+    await expect
+      .poll(() =>
+        fullSizeRequests.includes("/images/template-property/03-exterior.webp"),
+      )
+      .toBe(true);
+    await expect(current).toHaveAttribute("data-hero-photo-index", "0");
+    await expect(active).toHaveAccessibleName("Afișează fotografia 1");
+    releaseNext();
+    await expect(current).toHaveAttribute("data-hero-photo-index", "1");
+    await expect(active).toHaveAccessibleName("Afișează fotografia 2");
+    await expect(current).toHaveCSS("transition-duration", "1.8s");
+    for (const index of [2, 3, 4]) {
+      await page.clock.fastForward(8000);
+      await expect(current).toHaveAttribute(
+        "data-hero-photo-index",
+        String(index),
+      );
+      await expect(active).toHaveAccessibleName(
+        `Afișează fotografia ${index + 1}`,
+      );
+    }
+    await expect
+      .poll(() => thumbnails.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  } finally {
+    releaseNext();
   }
 });

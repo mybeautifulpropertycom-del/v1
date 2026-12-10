@@ -5,7 +5,7 @@ import {
   propertyStorySource,
 } from "../../src/lib/property-story";
 
-test("Heritage hero keeps its summary directly below the photograph during normal scrolling", async ({
+test("Heritage keeps the summary and thumbnails within the hero during normal scrolling", async ({
   page,
 }) => {
   await page.goto("/modele/minimal");
@@ -13,16 +13,15 @@ test("Heritage hero keeps its summary directly below the photograph during norma
   const hero = page.locator(".heritage-hero");
   const summary = page.locator(".heritage-hero-summary");
   await expect(stage).not.toHaveAttribute("data-zoom-pinned");
-  const photoBounds = await hero.boundingBox();
-  const summaryBounds = await summary.boundingBox();
-  const bounds = await stage.boundingBox();
-  expect(summaryBounds!.y).toBeCloseTo(photoBounds!.y + photoBounds!.height, 0);
-  expect(bounds!.height).toBeCloseTo(
-    photoBounds!.height + summaryBounds!.height,
-    0,
-  );
-  await page.evaluate(() => window.scrollBy(0, 200));
-  expect((await hero.boundingBox())!.y).toBeCloseTo(photoBounds!.y - 200, 0);
+  const photoBounds = (await hero.boundingBox())!;
+  const summaryBounds = (await summary.boundingBox())!;
+  const thumbnails = (await page
+    .locator(".heritage-hero-thumbnails")
+    .boundingBox())!;
+  expect(summaryBounds.y).toBeGreaterThan(photoBounds.y);
+  expect(summaryBounds.y + summaryBounds.height).toBeLessThan(thumbnails.y);
+  await page.evaluate(() => window.scrollBy({ top: 200, behavior: "instant" }));
+  expect((await hero.boundingBox())!.y).toBeCloseTo(photoBounds.y - 200, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(hero).toHaveCSS("position", "relative");
 });

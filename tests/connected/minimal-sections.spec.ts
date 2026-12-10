@@ -41,10 +41,10 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   ).toBeVisible();
   await expect(page.locator("#contact form")).toBeVisible();
   for (const [width, heroTitleSize, storyTopPadding] of [
-    [1440, "52px", "100px"],
-    [1024, "37.376px", "68.8px"],
-    [390, "30.03px", "60px"],
-    [320, "28px", "60px"],
+    [1440, "74.88px", "100px"],
+    [1024, "53.248px", "68.8px"],
+    [390, "37.05px", "60px"],
+    [320, "32px", "60px"],
   ] as const) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(page.locator(".heritage-hero h1")).toHaveCSS(

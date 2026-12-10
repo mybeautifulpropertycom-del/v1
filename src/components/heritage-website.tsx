@@ -5,6 +5,7 @@ import { PropertyMortgage } from "./property-mortgage";
 import { PropertyNeighbourhood } from "./property-neighbourhood";
 import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
+import { HeritageHeroPhotos } from "./heritage-hero-photos";
 import { AgentAvatar } from "./agent-avatar";
 import { AgencyWordmark } from "./agency-wordmark";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
@@ -19,7 +20,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChevronRight,
-  Expand,
   Film,
   Mail,
   MapPin,
@@ -138,22 +138,13 @@ export function HeritageWebsite({
     .map((src, index) => ({ src, index }))
     .filter(({ src }) => src);
   const secondaryPhoto = property.images[1] || property.images[0];
-  const facts = [
-    [
-      formatPrice(property),
-      sample
-        ? "Preț exemplificativ"
-        : property.transaction === "rent"
-          ? "Chirie lunară"
-          : "Preț de vânzare",
-    ],
-    [
-      String(property.bedrooms),
-      property.bedrooms === 1 ? "dormitor" : "dormitoare",
-    ],
-    [String(property.bathrooms), property.bathrooms === 1 ? "baie" : "băi"],
-    [size, "Suprafață locuibilă"],
-  ];
+  const priceLabel = sample
+    ? "Preț exemplificativ"
+    : property.transaction === "rent"
+      ? "Chirie lunară"
+      : "Preț de vânzare";
+  const bedrooms = `${property.bedrooms} ${property.bedrooms === 1 ? "dormitor" : "dormitoare"}`;
+  const bathrooms = `${property.bathrooms} ${property.bathrooms === 1 ? "baie" : "băi"}`;
   const openViewing = () => {
     if (mobileMenu.current) mobileMenu.current.open = false;
     setViewing(true);
@@ -207,112 +198,114 @@ export function HeritageWebsite({
           )}
         </div>
       )}
-      <header className="heritage-nav heritage-pad">
-        <a className="heritage-wordmark" href="#home">
-          {brand ? (
-            <AgencyWordmark brand={brand} />
-          ) : (
-            <span>{profile.agency || profile.name}</span>
-          )}
-        </a>
-        <nav aria-label="Navigarea proprietății">
-          <PropertySectionLinks property={property} sample={sample} />
-        </nav>
-        <div className="heritage-nav-actions">
-          <details
-            className="heritage-mobile-menu"
-            ref={mobileMenu}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && event.currentTarget.open) {
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector("summary")?.focus();
-              }
-            }}
-          >
-            <summary aria-label="Meniu">
-              <Menu size={18} aria-hidden="true" />
-            </summary>
-            <nav aria-label="Navigarea proprietății">
-              <PropertySectionLinks
-                property={property}
-                sample={sample}
-                onNavigate={() => {
-                  if (mobileMenu.current) mobileMenu.current.open = false;
-                }}
-              />
-            </nav>
-          </details>
-          {tourButton("heritage-nav-tour")}
-        </div>
-      </header>
       <main>
         <section
           className="heritage-hero-stage"
           id="home"
           aria-label="Prezentarea proprietății"
         >
-          <div className="heritage-hero">
-            <div className="heritage-cover">
-              {property.images[0] ? (
-                <PropertyImage
-                  className="heritage-cover-image"
-                  src={property.images[0]}
-                  alt={`${property.title} — vedere principală`}
-                  fetchPriority="high"
-                  sizes="100vw"
-                />
-              ) : (
-                <div className="heritage-image-empty">
-                  Fotografia de copertă va apărea aici.
-                </div>
-              )}
-            </div>
-            {property.images.length > 0 && (
-              <button
-                type="button"
-                className="heritage-hero-photos"
-                aria-haspopup="dialog"
-                onClick={() => setLightbox(0)}
-              >
-                {property.images.length === 1
-                  ? "Vezi fotografia"
-                  : `Vezi cele ${property.images.length} fotografii`}
-                <Expand size={16} aria-hidden="true" />
-              </button>
-            )}
-            <div className="heritage-hero-copy">
-              <h1>
-                <EditableText
-                  field="title"
-                  value={property.title || "Un plus de personalitate."}
-                  onEdit={onEdit}
-                />
-              </h1>
-              <p className="heritage-hero-address property-hero-address">
-                <MapPin size={16} aria-hidden="true" />
-                <span>
+          <HeritageHeroPhotos
+            images={property.images}
+            title={property.title}
+            sample={sample}
+          >
+            <header className="heritage-nav">
+              <a className="heritage-wordmark" href="#home">
+                {brand ? (
+                  <AgencyWordmark brand={brand} />
+                ) : (
+                  <>
+                    {sample && (
+                      <span
+                        className="heritage-wordmark-initials"
+                        aria-hidden="true"
+                      >
+                        {profile.name
+                          .trim()
+                          .split(/\s+/)
+                          .map((name) => name[0])
+                          .slice(0, 2)
+                          .join("")}
+                        <ArrowUpRight size={14} />
+                      </span>
+                    )}
+                    <span>{profile.agency || profile.name}</span>
+                  </>
+                )}
+              </a>
+              <nav aria-label="Navigarea proprietății">
+                <PropertySectionLinks property={property} sample={sample} />
+              </nav>
+              <div className="heritage-nav-actions">
+                <details
+                  className="heritage-mobile-menu"
+                  ref={mobileMenu}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && event.currentTarget.open) {
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }
+                  }}
+                >
+                  <summary aria-label="Meniu">
+                    <Menu size={18} aria-hidden="true" />
+                  </summary>
+                  <nav aria-label="Navigarea proprietății">
+                    <PropertySectionLinks
+                      property={property}
+                      sample={sample}
+                      onNavigate={() => {
+                        if (mobileMenu.current) mobileMenu.current.open = false;
+                      }}
+                    />
+                  </nav>
+                </details>
+                {tourButton("heritage-nav-tour")}
+              </div>
+            </header>
+            <div className="heritage-hero">
+              <div className="heritage-hero-copy">
+                <h1>
                   <EditableText
-                    field="location"
-                    value={property.location || "Adresa proprietății tale"}
+                    field="title"
+                    value={property.title || "Un plus de personalitate."}
                     onEdit={onEdit}
                   />
-                </span>
-              </p>
-            </div>
-          </div>
-          <div className="heritage-hero-summary">
-            <dl className="heritage-facts">
-              {facts.map(([value, label], index) => (
-                <div key={label}>
-                  <dd>{value}</dd>
-                  <dt className={index === 3 ? "sr-only" : undefined}>
-                    {label}
-                  </dt>
+                </h1>
+                <p className="heritage-hero-address property-hero-address">
+                  <MapPin size={16} aria-hidden="true" />
+                  <span>
+                    <EditableText
+                      field="location"
+                      value={property.location || "Adresa proprietății tale"}
+                      onEdit={onEdit}
+                    />
+                  </span>
+                </p>
+                <div className="heritage-hero-summary">
+                  <dl className="heritage-facts">
+                    <div className="heritage-hero-price">
+                      <dt>{priceLabel}</dt>
+                      <dd>{formatPrice(property)}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">Dormitoare</dt>
+                      <dd>{bedrooms}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">Băi</dt>
+                      <dd>{bathrooms}</dd>
+                    </div>
+                    <div>
+                      <dt className="sr-only">Suprafață locuibilă</dt>
+                      <dd>{size}</dd>
+                    </div>
+                  </dl>
+                  {tourButton("heritage-button heritage-hero-action")}
                 </div>
-              ))}
-            </dl>
-            {tourButton("heritage-button heritage-hero-action")}
-          </div>
+              </div>
+            </div>
+          </HeritageHeroPhotos>
         </section>
         <section
           className="heritage-story heritage-section heritage-pad"
