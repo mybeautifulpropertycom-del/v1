@@ -141,11 +141,18 @@
   --hero-cream: #f7e8ce;
   --hero-gutter: clamp(24px, 4.2vw, 72px);
   --hero-nav-height: 64px;
-  --hero-thumbnail-height: clamp(60px, 13svh, 150px);
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
   color: #fffaf0;
   background: var(--hero-green);
+}
+.heritage-hero-stage:has(.heritage-cover img) {
+  min-height: 100svh;
+}
+.preview-bar + main > .heritage-hero-stage:has(.heritage-cover img) {
+  min-height: calc(100svh - 44px);
 }
 .heritage-nav {
   min-height: var(--hero-nav-height);
@@ -220,18 +227,11 @@
 }
 .heritage-hero {
   position: relative;
-  min-height: clamp(
-    280px,
-    calc(76svh - var(--hero-nav-height) - var(--hero-thumbnail-height)),
-    560px
-  );
   display: flex;
+  flex: 1;
   align-items: center;
-  padding: clamp(18px, 4.4svh, 48px) var(--hero-gutter);
+  padding: clamp(18px, 4svh, 48px) var(--hero-gutter);
   pointer-events: none;
-}
-.heritage-hero-stage:not(:has(.heritage-cover img)) .heritage-hero {
-  min-height: 0;
 }
 .heritage-cover {
   position: absolute;
@@ -241,12 +241,11 @@
 }
 .heritage-cover > img {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 80%;
+  inset: 0;
+  width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 8% 45%;
+  object-position: 12% 45%;
   opacity: 0;
   transition: opacity 0s 1.8s;
 }
@@ -264,14 +263,14 @@
   background:
     linear-gradient(
       90deg,
-      var(--hero-green) 19.9%,
-      #082c24e0 27%,
-      #082c2470 43%,
-      #082c2412 61%,
-      transparent 76%
+      #082c24f5,
+      #082c24de 19%,
+      #082c247a 41%,
+      #082c2412 66%,
+      transparent 85%
     ),
-    linear-gradient(0deg, var(--hero-green) 6%, #082c24e8 17%, transparent 44%),
-    linear-gradient(180deg, #082c24f5 0%, #082c24d9 8%, transparent 23%);
+    linear-gradient(0deg, #082c24fa, #082c24b8 16%, transparent 45%),
+    linear-gradient(180deg, #082c24d9, transparent 25%);
 }
 .heritage-hero-copy {
   width: min(57%, 830px);
@@ -367,23 +366,21 @@
 }
 .heritage-hero-rail {
   position: relative;
-  padding: 0 var(--hero-gutter) clamp(12px, 2svh, 24px);
+  padding: 0 clamp(16px, 2.6vw, 48px) clamp(12px, 2svh, 24px);
 }
 .heritage-hero-thumbnails {
-  --thumbnail-gap: clamp(8px, 1vw, 16px);
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 4 * var(--thumbnail-gap)) / 5);
-  gap: var(--thumbnail-gap);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-rows: clamp(90px, min(19svh, 13vw), 195px);
+  gap: clamp(8px, 1vw, 16px);
 }
 .heritage-hero-thumbnails button {
   display: block;
   min-width: 0;
-  min-height: 44px;
-  max-height: var(--hero-thumbnail-height);
+  min-height: 0;
   padding: 0;
   overflow: hidden;
-  aspect-ratio: 1.72;
   border: 3px solid transparent;
   border-radius: 9px;
   background: transparent;
@@ -1120,8 +1117,6 @@
   .heritage-hero-stage {
     --hero-gutter: 5.5%;
     --hero-nav-height: 60px;
-    --hero-photo-space: clamp(92px, 22svh, 175px);
-    --hero-thumbnail-height: 72px;
   }
   .heritage-nav {
     gap: 8px;
@@ -1175,20 +1170,19 @@
   }
   .heritage-cover {
     bottom: auto;
-    height: calc(var(--hero-nav-height) + var(--hero-photo-space) + 77px);
+    height: 68%;
   }
   .heritage-cover > img {
-    width: 100%;
     object-position: center;
   }
   .heritage-cover::after {
     background:
-      linear-gradient(0deg, var(--hero-green), #082c24bd 22%, transparent 52%),
+      linear-gradient(0deg, var(--hero-green), #082c24de 35%, transparent 76%),
       linear-gradient(180deg, #082c24ed, #082c24a1 16%, transparent 37%);
   }
   .heritage-hero {
-    min-height: 0;
-    padding-block: var(--hero-photo-space) 14px;
+    align-items: flex-end;
+    padding-block: clamp(70px, calc(50svh - 193px), 290px) 16px;
   }
   .heritage-hero-stage:not(:has(.heritage-cover img)) .heritage-hero {
     padding-top: 40px;
@@ -1221,10 +1215,23 @@
     margin-top: 12px;
   }
   .heritage-hero-thumbnails {
-    --thumbnail-gap: 5px;
+    grid-auto-rows: clamp(58px, 11svh, 112px);
+    gap: 7px;
+  }
+  .heritage-hero-thumbnails:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .heritage-hero-thumbnails:has(> :nth-child(5)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .heritage-hero-thumbnails:has(> :nth-child(5)) > button {
+    grid-column: span 2;
+  }
+  .heritage-hero-thumbnails:has(> :nth-child(5)) > button:nth-child(-n + 2) {
+    grid-column: span 3;
   }
   .heritage-hero-thumbnails button {
-    aspect-ratio: 1.4;
     border-width: 2px;
   }
   .heritage-section-label {

@@ -89,19 +89,32 @@ for (const source of ["saved", "sample", "published"] as const) {
         const rail = bounds(".heritage-hero-thumbnails");
         const price = bounds(".heritage-hero-price");
         const facts = bounds(".heritage-facts > div:nth-child(2)");
+        const photos = Array.from(
+          el.querySelectorAll(".heritage-hero-thumbnails button"),
+          (button) => button.getBoundingClientRect(),
+        );
+        const rowCount = new Set(photos.map((photo) => photo.top)).size;
         return {
           pageFits: document.documentElement.scrollWidth <= innerWidth,
+          heroFillsScreen:
+            el.getBoundingClientRect().height >= innerHeight - 44,
           summaryFits:
             summary.bottom <= hero.bottom && summary.top >= address.bottom,
           railBelow: rail.top >= summary.bottom,
+          railFillsWidth: rail.width >= 0.88 * innerWidth,
+          photoRowsFit:
+            rowCount === (innerWidth < 768 && photos.length > 3 ? 2 : 1),
           factsAbovePrice: facts.bottom <= price.top,
           textInside: heading.top >= hero.top && address.top >= heading.bottom,
         };
       });
       expect(layout, `${width} × ${height}`).toEqual({
         pageFits: true,
+        heroFillsScreen: true,
         summaryFits: true,
         railBelow: true,
+        railFillsWidth: true,
+        photoRowsFit: true,
         factsAbovePrice: true,
         textInside: true,
       });

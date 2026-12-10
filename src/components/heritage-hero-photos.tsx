@@ -37,7 +37,7 @@ export function HeritageHeroPhotos({
               key={src}
               src={src}
               alt={index === 0 ? `${title} — vedere principală` : ""}
-              sizes="(max-width: 767px) 100vw, 80vw"
+              sizes="100vw"
               fetchPriority={index === 0 ? "high" : "low"}
               loading="eager"
               data-hero-photo-index={index}
@@ -70,7 +70,11 @@ export function HeritageHeroPhotos({
                 <PropertyImage
                   src={src}
                   alt=""
-                  sizes="18vw"
+                  sizes={`(max-width: 767px) ${
+                    photos.length === 3 || (photos.length === 5 && index > 1)
+                      ? "31vw"
+                      : "47vw"
+                  }, ${Math.ceil(95 / photos.length)}vw`}
                   loading="lazy"
                   fetchPriority="low"
                 />
