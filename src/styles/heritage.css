@@ -141,6 +141,7 @@
   --hero-cream: #f7e8ce;
   --hero-gutter: clamp(24px, 4.2vw, 72px);
   --hero-nav-height: 64px;
+  --hero-min-height: 100svh;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -149,10 +150,10 @@
   background: var(--hero-green);
 }
 .heritage-hero-stage:has(.heritage-cover img) {
-  min-height: 100svh;
+  min-height: var(--hero-min-height);
 }
 .preview-bar + main > .heritage-hero-stage:has(.heritage-cover img) {
-  min-height: calc(100svh - 44px);
+  min-height: calc(var(--hero-min-height) - 44px);
 }
 .heritage-nav {
   min-height: var(--hero-nav-height);
@@ -274,10 +275,11 @@
 }
 .heritage-hero-copy {
   width: min(57%, 830px);
+  margin-block-start: clamp(8px, calc(10svh - 24px), 38px);
   pointer-events: auto;
 }
 .heritage-hero h1 {
-  font: 600 clamp(36px, 3.65vw, 52px) / 1.15 var(--sans);
+  font: 600 calc(clamp(36px, 3.65vw, 52px) + 2px) / 1.15 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -286,7 +288,7 @@
   max-width: 540px;
   margin: 12px 0 0;
   color: #fff8eb;
-  font-size: clamp(14px, 1.2vw, 17px);
+  font-size: calc(clamp(14px, 1.2vw, 17px) + 1px);
   line-height: 1.5;
 }
 .heritage-hero-summary {
@@ -320,7 +322,7 @@
   margin-block: 8px;
   padding: 2px clamp(12px, 1.5vw, 21px);
   color: #fff8eb;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
@@ -348,21 +350,21 @@
   padding-top: 12px;
 }
 .heritage-hero-price dd {
-  font: 600 clamp(25px, 2.3vw, 36px) / 1.2 var(--sans);
+  font: 600 calc(clamp(25px, 2.3vw, 36px) + 2px) / 1.2 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   max-width: 100%;
 }
 .heritage-hero-price dt {
   color: #e2e5d6;
-  font-size: 12px;
+  font-size: 13px;
 }
 .heritage-hero-action {
-  min-height: 44px;
+  min-height: 46px;
   gap: 14px;
   margin-top: 15px;
-  padding: 12px clamp(18px, 2.4vw, 34px);
-  font-size: 13px;
+  padding: 13px clamp(20px, 2.5vw, 36px);
+  font-size: 14px;
 }
 .heritage-hero-rail {
   position: relative;
@@ -1117,6 +1119,7 @@
   .heritage-hero-stage {
     --hero-gutter: 5.5%;
     --hero-nav-height: 60px;
+    --hero-min-height: calc(100svh + 20px);
   }
   .heritage-nav {
     gap: 8px;
@@ -1189,6 +1192,7 @@
   }
   .heritage-hero-copy {
     width: 100%;
+    margin-block-start: 0;
   }
   .heritage-hero h1 {
     font-size: clamp(28px, 7.7vw, 36px);
@@ -1212,7 +1216,13 @@
     font-size: 11px;
   }
   .heritage-hero-action {
+    min-height: 44px;
     margin-top: 12px;
+    padding: 12px clamp(18px, 2.4vw, 34px);
+    font-size: 13px;
+  }
+  .heritage-hero-rail {
+    padding-bottom: max(20px, 2svh);
   }
   .heritage-hero-thumbnails {
     grid-auto-rows: clamp(58px, 11svh, 112px);

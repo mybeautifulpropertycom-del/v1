@@ -41,8 +41,8 @@ test("Minimal keeps the story and gallery actions in the right order on desktop 
   ).toBeVisible();
   await expect(page.locator("#contact form")).toBeVisible();
   for (const [width, heroTitleSize, storyTopPadding] of [
-    [1440, "52px", "100px"],
-    [1024, "37.376px", "68.8px"],
+    [1440, "54px", "100px"],
+    [1024, "39.376px", "68.8px"],
     [390, "30.03px", "60px"],
     [320, "28px", "60px"],
   ] as const) {
