@@ -80,9 +80,7 @@ export function EditorialWebsite({
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [form, setForm] = useState({
     name: "",
-    email: "",
     phone: "",
-    message: "",
     website: "",
   });
   const [calendarToday] = useState(() => new Date());
@@ -360,25 +358,7 @@ export function EditorialWebsite({
               );
             })}
           </div>
-          <p className="viewing-selected" aria-live="polite">
-            {preferredDate
-              ? viewingDateLabel(preferredDate)
-              : "Alege data vizionării"}
-          </p>
         </fieldset>
-        <label className="estate-inquiry-field estate-inquiry-email-field">
-          <span>Adresă de e-mail</span>
-          <Mail size={16} aria-hidden="true" />
-          <input
-            required
-            type="email"
-            name="email"
-            autoComplete="email"
-            maxLength={254}
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-        </label>
         <div className="honeypot" aria-hidden="true">
           <label>
             Lasă acest câmp gol

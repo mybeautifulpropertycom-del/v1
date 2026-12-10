@@ -16,20 +16,28 @@ export function validateInquiry(
   const value = input as Record<string, unknown>;
   if (value.website)
     return { ok: false, error: "Lasă câmpul pentru site gol." };
-  for (const key of ["slug", "name", "email", "phone"])
+  for (const key of ["slug", "name", "phone"])
     if (typeof value[key] !== "string")
       return { ok: false, error: "Completează formularul de contact." };
+  const hasEmail = typeof value.email === "string";
+  if (value.email !== undefined && !hasEmail)
+    return { ok: false, error: "Verifică adresa de e-mail." };
+  const hasViewingDate = value.preferredDate !== undefined;
+  if (!hasEmail && !hasViewingDate)
+    return { ok: false, error: "Completează formularul de contact." };
   if (value.message !== undefined && typeof value.message !== "string")
     return { ok: false, error: "Verifică mesajul." };
   const result: Inquiry = {
     slug: (value.slug as string).trim(),
     name: (value.name as string).trim(),
-    email: (value.email as string).trim().toLowerCase(),
+    email: (typeof value.email === "string" ? value.email : "")
+      .trim()
+      .toLowerCase(),
     phone: (value.phone as string).trim(),
     message: ((value.message as string | undefined) ?? "").trim(),
     preferredDate: null,
   };
-  if (value.preferredDate !== undefined) {
+  if (hasViewingDate) {
     if (!validViewingDate(value.preferredDate))
       return {
         ok: false,
@@ -55,15 +63,15 @@ export function validateInquiry(
     result.name.length < 2 ||
     result.name.length > 100 ||
     result.email.length > 254 ||
-    !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(result.email) ||
+    ((!hasViewingDate || result.email !== "") &&
+      !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(result.email)) ||
     result.phone.length > 30 ||
     result.message.length < 10 ||
     result.message.length > 2000
   )
     return {
       ok: false,
-      error:
-        "Adaugă un nume și un e-mail valide. Dacă incluzi un mesaj, folosește între 10 și 2.000 de caractere.",
+      error: "Verifică numele, datele de contact și mesajul trimis.",
     };
   return { ok: true, value: result };
 }

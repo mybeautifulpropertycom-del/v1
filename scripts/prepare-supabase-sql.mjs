@@ -35,8 +35,19 @@ const descriptivePropertyUrls = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-descriptive-property-urls.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-descriptive-property-urls.sql",
+    import.meta.url,
+  ),
   `-- Paste this entire file into a new Supabase SQL Editor query and run with no text selected.\n-- Requires the descriptive property routes already deployed.\nbegin;\n${descriptivePropertyUrls.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_DESCRIPTIVE_PROPERTY_URLS_READY' as status;\n`,
+);
+const optionalViewingEmail = await readFile(
+  new URL("202612100001_optional_viewing_email.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-optional-viewing-email.sql", import.meta.url),
+  `-- Existing project. Run the entire file in one Supabase SQL Editor query.\nbegin;\n${optionalViewingEmail.trim()}\ncommit;\nselect 'MBP_OPTIONAL_VIEWING_EMAIL_READY' as status;\n`,
 );
 const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),
@@ -47,7 +58,10 @@ const whiteLabelRegistration = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-white-label-registration.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-white-label-registration.sql",
+    import.meta.url,
+  ),
   `-- Existing project with White Label enabled. Run the entire file.\nbegin;\n${whiteLabelRegistration.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_REGISTRATION_READY' as status;\n`,
 );
 const whiteLabelInviteLink = await readFile(
@@ -70,7 +84,10 @@ await writeFile(
   `-- Existing project with platform administration enabled. Run the entire file.\nbegin;\n${whiteLabelAgencies.trim()}\n${whiteLabelInviteLink.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_READY' as status;\n`,
 );
 await writeFile(
-  new URL("../supabase/sql-editor-white-label-invite-link.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-white-label-invite-link.sql",
+    import.meta.url,
+  ),
   `-- Existing project with White Label enabled. Run the entire file.\nbegin;\n${whiteLabelInviteLink.trim()}\ncommit;\nselect 'MBP_WHITE_LABEL_INVITE_LINK_READY' as status;\n`,
 );
 const adminPropertyWorkspace = await readFile(
@@ -110,7 +127,10 @@ const immediateSignup = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-immediate-signup-workspace.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-immediate-signup-workspace.sql",
+    import.meta.url,
+  ),
   `-- Run before enabling anonymous sign-ins in Supabase Auth.
 begin;
 ${immediateSignup.trim()}
@@ -123,7 +143,10 @@ const publishDuringRegistration = await readFile(
   "utf8",
 );
 await writeFile(
-  new URL("../supabase/sql-editor-publish-during-registration.sql", import.meta.url),
+  new URL(
+    "../supabase/sql-editor-publish-during-registration.sql",
+    import.meta.url,
+  ),
   `-- Existing projects using immediate workspace access. Run the entire file.
 begin;
 ${publishDuringRegistration.trim()}
