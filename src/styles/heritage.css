@@ -171,8 +171,8 @@
   min-width: 0;
   max-width: 35%;
   margin-right: auto;
-  color: var(--hero-cream);
-  font: 500 15px var(--serif);
+  color: #fff;
+  font: 500 17px var(--serif);
   letter-spacing: 0.6px;
   overflow-wrap: anywhere;
 }
@@ -184,7 +184,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: clamp(12px, 1.6vw, 30px);
-  font-size: 10px;
+  font-size: clamp(11px, 1vw, 12px);
 }
 .heritage-nav > nav a {
   padding-block: 15px;
@@ -275,11 +275,11 @@
 }
 .heritage-hero-copy {
   width: min(57%, 830px);
-  margin-block-start: clamp(8px, calc(10svh - 24px), 38px);
+  margin-block-start: clamp(12px, calc(12svh - 24px), 56px);
   pointer-events: auto;
 }
 .heritage-hero h1 {
-  font: 600 calc(clamp(36px, 3.65vw, 52px) + 2px) / 1.15 var(--sans);
+  font: 600 calc(clamp(36px, 3.65vw, 52px) + 1px) / 1.15 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -350,7 +350,7 @@
   padding-top: 12px;
 }
 .heritage-hero-price dd {
-  font: 600 calc(clamp(25px, 2.3vw, 36px) + 2px) / 1.2 var(--sans);
+  font: 600 calc(clamp(25px, 2.3vw, 36px) + 1px) / 1.2 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -1119,7 +1119,8 @@
   .heritage-hero-stage {
     --hero-gutter: 5.5%;
     --hero-nav-height: 60px;
-    --hero-min-height: calc(100svh + 20px);
+    --hero-bottom-extension: 32px;
+    --hero-min-height: calc(100dvh + var(--hero-bottom-extension));
   }
   .heritage-nav {
     gap: 8px;
@@ -1129,6 +1130,7 @@
   }
   .heritage-wordmark {
     max-width: 56%;
+    color: var(--hero-cream);
     font-size: 14px;
   }
   .heritage-mobile-menu {
@@ -1222,7 +1224,7 @@
     font-size: 13px;
   }
   .heritage-hero-rail {
-    padding-bottom: max(20px, 2svh);
+    padding-bottom: var(--hero-bottom-extension);
   }
   .heritage-hero-thumbnails {
     grid-auto-rows: clamp(58px, 11svh, 112px);
