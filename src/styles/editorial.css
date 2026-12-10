@@ -831,6 +831,17 @@ body:has(.estate-mobile-contact-dialog[open]) {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.estate-inquiry-email-field > span {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0 0 5px 2px;
+  overflow: visible;
+  clip-path: none;
+  color: #536258;
+  font-size: 11px;
+}
 .estate-inquiry-field > svg {
   position: absolute;
   top: 11px;
@@ -856,8 +867,70 @@ body:has(.estate-mobile-contact-dialog[open]) {
 .estate-inquiry-field textarea {
   resize: vertical;
 }
+.estate-contact .estate-inline-calendar {
+  width: 100%;
+  margin: 0 0 2px;
+  padding: 9px 10px 8px;
+  border-color: #e7e1d7;
+  border-radius: 12px;
+  background: #fffdfa;
+}
+.estate-contact .estate-inline-calendar .viewing-month {
+  margin: 0 0 8px;
+}
+.estate-contact .estate-inline-calendar .viewing-month > span {
+  color: #17332d;
+  font:
+    600 15px/1.2 Georgia,
+    "Times New Roman",
+    serif;
+  text-transform: capitalize;
+}
+.estate-contact .estate-inline-calendar .viewing-month > button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: #17332d;
+}
+.estate-contact .estate-inline-calendar .viewing-weekdays {
+  margin-bottom: 5px;
+  color: #536258;
+  font-size: 10px;
+}
+.estate-contact .estate-inline-calendar .viewing-days {
+  gap: 2px;
+}
+.estate-contact .estate-inline-calendar .viewing-days > button,
+.estate-contact .estate-inline-calendar .viewing-days > span {
+  min-height: 28px;
+  aspect-ratio: auto;
+}
+.estate-contact .estate-inline-calendar .viewing-days > button {
+  border-radius: 8px;
+  font-size: 12px;
+}
 .estate-contact
-  :is(.estate-inquiry-submit, .estate-overview-viewing, .estate-overview-whatsapp) {
+  .estate-inline-calendar
+  .viewing-days
+  > button[aria-current="date"] {
+  border-color: #92a587;
+}
+.estate-contact .estate-inline-calendar .viewing-selected {
+  min-height: 0;
+  margin: 7px 0 0;
+  padding: 7px 0 0;
+  border-top: 1px solid #eeebe3;
+  color: #536258;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.estate-contact
+  :is(
+    .estate-inquiry-submit,
+    .estate-overview-viewing,
+    .estate-overview-whatsapp
+  ) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

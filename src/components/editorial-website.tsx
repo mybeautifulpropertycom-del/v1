@@ -19,11 +19,12 @@ import {
   ArrowUpRight,
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Expand,
   Film,
   Mail,
   MapPin,
-  MessageSquare,
   Phone,
   Send,
   UserRound,
@@ -37,6 +38,7 @@ import { ViewingDialog } from "./viewing-dialog";
 import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { PropertyDetailsGallery } from "./property-details-gallery";
 import { EditorialHeroPhotos } from "./editorial-hero-photos";
+import { localDateKey, viewingDateLabel } from "@/lib/viewing-date";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
@@ -83,10 +85,34 @@ export function EditorialWebsite({
     message: "",
     website: "",
   });
+  const [calendarToday] = useState(() => new Date());
+  const [calendarMonth, setCalendarMonth] = useState(
+    () => new Date(calendarToday.getFullYear(), calendarToday.getMonth(), 1),
+  );
+  const [preferredDate, setPreferredDate] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const sending = useRef(false);
+  const calendarMaxDate = new Date(
+    calendarToday.getFullYear(),
+    calendarToday.getMonth(),
+    calendarToday.getDate() + 365,
+  );
+  const calendarTodayKey = localDateKey(calendarToday);
+  const calendarMaxKey = localDateKey(calendarMaxDate);
+  const calendarFirstWeekday = (calendarMonth.getDay() + 6) % 7;
+  const calendarDays = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth() + 1,
+    0,
+  ).getDate();
+  const calendarPreviousDisabled =
+    calendarMonth.getFullYear() === calendarToday.getFullYear() &&
+    calendarMonth.getMonth() === calendarToday.getMonth();
+  const calendarNextDisabled =
+    calendarMonth.getFullYear() === calendarMaxDate.getFullYear() &&
+    calendarMonth.getMonth() === calendarMaxDate.getMonth();
   const trackContact = usePropertyContactConversion();
   const isPreview = preview || sample;
   const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
@@ -123,8 +149,12 @@ export function EditorialWebsite({
     if (sending.current || sent) return;
     if (isPreview) {
       setStatus(
-        "Aceasta este o previzualizare. Nu a fost trimis niciun mesaj.",
+        "Aceasta este o previzualizare. Nu a fost trimisă nicio cerere.",
       );
+      return;
+    }
+    if (!preferredDate) {
+      setStatus("Alege data preferată pentru vizionare din calendar.");
       return;
     }
     sending.current = true;
@@ -134,7 +164,11 @@ export function EditorialWebsite({
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, slug: property.slug }),
+        body: JSON.stringify({
+          ...form,
+          slug: property.slug,
+          preferredDate,
+        }),
       });
       const data = await response.json();
       if (!response.ok || data?.success !== true)
@@ -143,9 +177,9 @@ export function EditorialWebsite({
             "Mesajul nu a putut fi trimis. Încearcă din nou sau contactează direct agentul.",
         );
       setSent(true);
-      trackContact("inquiry");
+      trackContact("viewing");
       setStatus(
-        "Mesajul a ajuns la agent. Te poate contacta folosind datele pe care le-ai oferit.",
+        `Cererea pentru ${viewingDateLabel(preferredDate)} a ajuns la agent. Vei fi contactat pentru confirmare.`,
       );
     } catch (error) {
       setStatus(
@@ -235,6 +269,7 @@ export function EditorialWebsite({
           <span>Telefon</span>
           <Phone size={16} aria-hidden="true" />
           <input
+            required
             type="tel"
             name="phone"
             autoComplete="tel"
@@ -244,7 +279,94 @@ export function EditorialWebsite({
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
           />
         </label>
-        <label className="estate-inquiry-field">
+        <fieldset
+          className="viewing-calendar estate-inline-calendar"
+          disabled={busy || sent}
+        >
+          <legend className="sr-only">Data preferată pentru vizionare</legend>
+          <div className="viewing-month">
+            <button
+              type="button"
+              disabled={calendarPreviousDisabled}
+              aria-label="Luna anterioară"
+              onClick={() =>
+                setCalendarMonth(
+                  new Date(
+                    calendarMonth.getFullYear(),
+                    calendarMonth.getMonth() - 1,
+                    1,
+                  ),
+                )
+              }
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <span aria-live="polite">
+              {calendarMonth.toLocaleDateString("ro-RO", {
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
+            <button
+              type="button"
+              disabled={calendarNextDisabled}
+              aria-label="Luna următoare"
+              onClick={() =>
+                setCalendarMonth(
+                  new Date(
+                    calendarMonth.getFullYear(),
+                    calendarMonth.getMonth() + 1,
+                    1,
+                  ),
+                )
+              }
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+          <div className="viewing-weekdays" aria-hidden="true">
+            {["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"].map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+          <div className="viewing-days">
+            {Array.from({ length: calendarFirstWeekday }, (_, i) => (
+              <span key={`empty-${i}`} />
+            ))}
+            {Array.from({ length: calendarDays }, (_, i) => {
+              const key = localDateKey(
+                new Date(
+                  calendarMonth.getFullYear(),
+                  calendarMonth.getMonth(),
+                  i + 1,
+                ),
+              );
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  data-date={key}
+                  disabled={key < calendarTodayKey || key > calendarMaxKey}
+                  aria-label={viewingDateLabel(key)}
+                  aria-pressed={preferredDate === key}
+                  aria-current={key === calendarTodayKey ? "date" : undefined}
+                  onClick={() => {
+                    setPreferredDate(key);
+                    setStatus("");
+                  }}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+          <p className="viewing-selected" aria-live="polite">
+            {preferredDate
+              ? viewingDateLabel(preferredDate)
+              : "Alege data vizionării"}
+          </p>
+        </fieldset>
+        <label className="estate-inquiry-field estate-inquiry-email-field">
           <span>Adresă de e-mail</span>
           <Mail size={16} aria-hidden="true" />
           <input
@@ -253,22 +375,8 @@ export function EditorialWebsite({
             name="email"
             autoComplete="email"
             maxLength={254}
-            placeholder="Adresa de e-mail"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-        </label>
-        <label className="estate-inquiry-field">
-          <span>Mesajul tău (opțional)</span>
-          <MessageSquare size={16} aria-hidden="true" />
-          <textarea
-            name="message"
-            minLength={10}
-            maxLength={2000}
-            rows={3}
-            placeholder="Mesajul tău (opțional)"
-            value={form.message}
-            onChange={(e) => setForm({ ...form, message: e.target.value })}
           />
         </label>
         <div className="honeypot" aria-hidden="true">
