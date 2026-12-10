@@ -140,14 +140,15 @@
   --hero-green: #082c24;
   --hero-cream: #f7e8ce;
   --hero-gutter: clamp(24px, 4.2vw, 72px);
-  --hero-display: "Playfair Display Variable", Georgia, serif;
+  --hero-nav-height: 64px;
+  --hero-thumbnail-height: clamp(60px, 13svh, 150px);
   position: relative;
   isolation: isolate;
   color: #fffaf0;
   background: var(--hero-green);
 }
 .heritage-nav {
-  min-height: clamp(62px, 6.2vw, 82px);
+  min-height: var(--hero-nav-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -160,28 +161,22 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  gap: clamp(12px, 1.65vw, 25px);
+  max-width: 35%;
   margin-right: auto;
   color: var(--hero-cream);
-  font: 600 clamp(17px, 2.45vw, 32px)/1.15 var(--hero-display);
+  font: 500 15px var(--serif);
+  letter-spacing: 0.6px;
   overflow-wrap: anywhere;
 }
-.heritage-wordmark-initials {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding-right: clamp(10px, 1.65vw, 25px);
-  border-right: 1px solid #fffaf078;
-  font: 500 clamp(15px, 2.3vw, 28px)/1.4 var(--sans);
-  color: #fffaf0;
+.heritage-wordmark .agency-wordmark img {
+  max-width: min(156px, 100%);
 }
 .heritage-nav > nav {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: clamp(12px, 2vw, 32px);
-  font-size: clamp(10px, 1vw, 14px);
-  font-weight: 650;
+  gap: clamp(12px, 1.6vw, 30px);
+  font-size: 10px;
 }
 .heritage-nav > nav a {
   padding-block: 15px;
@@ -225,10 +220,14 @@
 }
 .heritage-hero {
   position: relative;
-  min-height: clamp(380px, 46vw, 620px);
+  min-height: clamp(
+    280px,
+    calc(76svh - var(--hero-nav-height) - var(--hero-thumbnail-height)),
+    560px
+  );
   display: flex;
   align-items: center;
-  padding: clamp(28px, 4.5vw, 65px) var(--hero-gutter);
+  padding: clamp(18px, 4.4svh, 48px) var(--hero-gutter);
   pointer-events: none;
 }
 .heritage-hero-stage:not(:has(.heritage-cover img)) .heritage-hero {
@@ -279,20 +278,20 @@
   pointer-events: auto;
 }
 .heritage-hero h1 {
-  font: 600 clamp(42px, 5.2vw, 80px)/1.06 var(--hero-display);
+  font: 600 clamp(36px, 3.65vw, 52px) / 1.15 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .heritage-hero-address {
   max-width: 540px;
-  margin: clamp(12px, 1.8vw, 24px) 0 0;
+  margin: 12px 0 0;
   color: #fff8eb;
-  font-size: clamp(14px, 1.85vw, 23px);
-  line-height: 1.45;
+  font-size: clamp(14px, 1.2vw, 17px);
+  line-height: 1.5;
 }
 .heritage-hero-summary {
-  margin-top: clamp(15px, 2vw, 30px);
+  margin-top: 16px;
 }
 .heritage-facts {
   position: relative;
@@ -319,11 +318,11 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  margin-block: 10px;
-  padding: 2px clamp(14px, 1.8vw, 28px);
+  margin-block: 8px;
+  padding: 2px clamp(12px, 1.5vw, 21px);
   color: #fff8eb;
-  font-size: clamp(12px, 1.42vw, 18px);
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -347,28 +346,28 @@
   flex-direction: column-reverse;
   align-items: flex-start;
   gap: 3px;
-  padding-top: clamp(12px, 1.5vw, 20px);
+  padding-top: 12px;
 }
 .heritage-hero-price dd {
-  font: 720 clamp(30px, 3.6vw, 54px)/1.05 var(--sans);
+  font: 600 clamp(25px, 2.3vw, 36px) / 1.2 var(--sans);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
   max-width: 100%;
 }
 .heritage-hero-price dt {
   color: #e2e5d6;
-  font-size: clamp(12px, 1.3vw, 16px);
+  font-size: 12px;
 }
 .heritage-hero-action {
-  min-height: 46px;
+  min-height: 44px;
   gap: 14px;
-  margin-top: clamp(15px, 2.1vw, 28px);
+  margin-top: 15px;
   padding: 12px clamp(18px, 2.4vw, 34px);
-  font-size: clamp(13px, 1.38vw, 17px);
+  font-size: 13px;
 }
 .heritage-hero-rail {
   position: relative;
-  padding: 0 var(--hero-gutter) clamp(20px, 3.15vw, 43px);
+  padding: 0 var(--hero-gutter) clamp(12px, 2svh, 24px);
 }
 .heritage-hero-thumbnails {
   --thumbnail-gap: clamp(8px, 1vw, 16px);
@@ -380,6 +379,8 @@
 .heritage-hero-thumbnails button {
   display: block;
   min-width: 0;
+  min-height: 44px;
+  max-height: var(--hero-thumbnail-height);
   padding: 0;
   overflow: hidden;
   aspect-ratio: 1.72;
@@ -1118,23 +1119,19 @@
   }
   .heritage-hero-stage {
     --hero-gutter: 5.5%;
+    --hero-nav-height: 60px;
+    --hero-photo-space: clamp(92px, 22svh, 175px);
+    --hero-thumbnail-height: 72px;
   }
   .heritage-nav {
-    min-height: 60px;
     gap: 8px;
   }
   .heritage-nav > nav {
     display: none;
   }
   .heritage-wordmark {
-    font-size: clamp(15px, 4.5vw, 23px);
-  }
-  .heritage-wordmark-initials {
-    display: none;
-  }
-  .heritage-nav .agency-wordmark img {
-    max-width: 30vw;
-    height: 34px;
+    max-width: 56%;
+    font-size: 14px;
   }
   .heritage-mobile-menu {
     display: block;
@@ -1177,9 +1174,8 @@
     width: 12px;
   }
   .heritage-cover {
-    --hero-photo-height: clamp(310px, 83vw, 525px);
     bottom: auto;
-    height: var(--hero-photo-height);
+    height: calc(var(--hero-nav-height) + var(--hero-photo-space) + 77px);
   }
   .heritage-cover > img {
     width: 100%;
@@ -1192,7 +1188,7 @@
   }
   .heritage-hero {
     min-height: 0;
-    padding-block: clamp(173px, 48vw, 334px) 22px;
+    padding-block: var(--hero-photo-space) 14px;
   }
   .heritage-hero-stage:not(:has(.heritage-cover img)) .heritage-hero {
     padding-top: 40px;
@@ -1201,20 +1197,35 @@
     width: 100%;
   }
   .heritage-hero h1 {
-    font-size: clamp(32px, 9.5vw, 58px);
+    font-size: clamp(28px, 7.7vw, 36px);
   }
   .heritage-hero-address {
     margin-top: 8px;
-    font-size: 14px;
+    font-size: 13px;
+  }
+  .heritage-hero-summary {
+    margin-top: 12px;
   }
   .heritage-facts > div:not(.heritage-hero-price) {
-    padding-inline: clamp(8px, 3vw, 18px);
+    margin-block: 6px;
+    padding-inline: clamp(8px, 2.5vw, 16px);
+    font-size: 12px;
+  }
+  .heritage-hero-price dd {
+    font-size: 28px;
+  }
+  .heritage-hero-price dt {
+    font-size: 11px;
+  }
+  .heritage-hero-action {
+    margin-top: 12px;
   }
   .heritage-hero-thumbnails {
-    grid-auto-columns: clamp(90px, 30vw, 154px);
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
+    --thumbnail-gap: 5px;
+  }
+  .heritage-hero-thumbnails button {
+    aspect-ratio: 1.4;
+    border-width: 2px;
   }
   .heritage-section-label {
     margin-bottom: 30px;

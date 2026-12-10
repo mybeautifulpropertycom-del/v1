@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PropertyImage } from "./property-image";
 import { useHeroSlideshow } from "./use-hero-slideshow";
 
@@ -25,22 +25,8 @@ export function HeritageHeroPhotos({
     return [...new Set(candidates.filter(Boolean))].slice(0, 5);
   }, [images, sample]);
   const [focused, setFocused] = useState(false);
-  const rail = useRef<HTMLDivElement>(null);
   const { background, selected, requested, current, showPhoto } =
     useHeroSlideshow(photos, inDisplayOrder, focused);
-
-  useEffect(() => {
-    const strip = rail.current;
-    const active = strip?.querySelector('[aria-pressed="true"]');
-    if (!strip || !active) return;
-    const stripBounds = strip.getBoundingClientRect();
-    const photoBounds = active.getBoundingClientRect();
-    const overflow =
-      photoBounds.left < stripBounds.left
-        ? photoBounds.left - stripBounds.left
-        : Math.max(0, photoBounds.right - stripBounds.right);
-    if (overflow) strip.scrollBy({ left: overflow, behavior: "auto" });
-  }, [current]);
 
   return (
     <>
@@ -64,7 +50,6 @@ export function HeritageHeroPhotos({
       {photos.length > 1 && (
         <div className="heritage-hero-rail">
           <div
-            ref={rail}
             className="heritage-hero-thumbnails"
             role="group"
             aria-label="Fotografii din prezentare"
@@ -85,7 +70,7 @@ export function HeritageHeroPhotos({
                 <PropertyImage
                   src={src}
                   alt=""
-                  sizes="(max-width: 767px) min(30vw, 154px), 18vw"
+                  sizes="18vw"
                   loading="lazy"
                   fetchPriority="low"
                 />

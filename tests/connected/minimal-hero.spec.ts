@@ -56,7 +56,7 @@ for (const source of ["saved", "sample", "published"] as const) {
     ).toHaveText(formatPrice(expected));
     await expect(stage.getByRole("heading", { level: 1 })).toHaveCSS(
       "font-family",
-      /Playfair Display/,
+      /Nunito Sans Variable/,
     );
     await expect(stage.locator(".heritage-nav")).toBeVisible();
     await expect(stage.locator(".heritage-hero-address > svg")).toBeVisible();
@@ -69,8 +69,16 @@ for (const source of ["saved", "sample", "published"] as const) {
     await expect(thumbnails.getByRole("button")).toHaveCount(
       source === "sample" ? 5 : expected.images.length,
     );
-    for (const width of [1440, 1024, 768, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 600],
+      [768, 800],
+      [390, 844],
+      [375, 667],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height });
       const layout = await stage.evaluate((el) => {
         const bounds = (selector: string) =>
           el.querySelector(selector)!.getBoundingClientRect();
@@ -90,13 +98,19 @@ for (const source of ["saved", "sample", "published"] as const) {
           textInside: heading.top >= hero.top && address.top >= heading.bottom,
         };
       });
-      expect(layout).toEqual({
+      expect(layout, `${width} × ${height}`).toEqual({
         pageFits: true,
         summaryFits: true,
         railBelow: true,
         factsAbovePrice: true,
         textInside: true,
       });
+      if (source !== "saved") {
+        for (const thumbnail of await thumbnails.getByRole("button").all())
+          await expect(thumbnail, `${width} × ${height}`).toBeInViewport({
+            ratio: 0.99,
+          });
+      }
       if (source === "saved" && [1440, 390].includes(width))
         await stage.screenshot({ path: `/tmp/minimal-hero-${width}.png` });
     }
@@ -258,9 +272,7 @@ test("Minimal moves the thumbnail with the hero after the next photo decodes", a
         `Afișează fotografia ${index + 1}`,
       );
     }
-    await expect
-      .poll(() => thumbnails.evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0);
+    await expect(active).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate(() => scrollY)).toBe(0);
   } finally {
     releaseNext();

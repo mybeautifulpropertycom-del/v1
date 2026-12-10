@@ -214,23 +214,7 @@ export function HeritageWebsite({
                 {brand ? (
                   <AgencyWordmark brand={brand} />
                 ) : (
-                  <>
-                    {sample && (
-                      <span
-                        className="heritage-wordmark-initials"
-                        aria-hidden="true"
-                      >
-                        {profile.name
-                          .trim()
-                          .split(/\s+/)
-                          .map((name) => name[0])
-                          .slice(0, 2)
-                          .join("")}
-                        <ArrowUpRight size={14} />
-                      </span>
-                    )}
-                    <span>{profile.agency || profile.name}</span>
-                  </>
+                  <span>{profile.agency || profile.name}</span>
                 )}
               </a>
               <nav aria-label="Navigarea proprietății">
