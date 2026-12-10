@@ -902,6 +902,15 @@ body:has(.estate-mobile-contact-dialog[open]) {
   > button[aria-current="date"] {
   border-color: #92a587;
 }
+.estate-contact .estate-inline-calendar .viewing-selected {
+  min-height: 0;
+  margin: 5px 0 0;
+  padding: 5px 0 0;
+  border-top: 1px solid #e7e1d7;
+  color: #4b654c;
+  font-size: 10px;
+  text-transform: capitalize;
+}
 .estate-contact
   :is(
     .estate-inquiry-submit,
@@ -1466,7 +1475,8 @@ body:has(.estate-mobile-contact-dialog[open]) {
     backdrop-filter: blur(5px);
   }
   .estate-hero .estate-facts {
-    grid-template-columns: minmax(0, 1.21fr) minmax(0, 1.05fr)
+    grid-template-columns:
+      minmax(0, 1.21fr) minmax(0, 1.05fr)
       minmax(0, 0.8fr) minmax(0, 0.88fr);
     max-width: 74%;
   }

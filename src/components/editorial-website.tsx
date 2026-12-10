@@ -26,7 +26,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Send,
   UserRound,
   X,
 } from "lucide-react";
@@ -358,6 +357,11 @@ export function EditorialWebsite({
               );
             })}
           </div>
+          <p className="viewing-selected" aria-live="polite">
+            {preferredDate
+              ? viewingDateLabel(preferredDate)
+              : "Alege data vizionării"}
+          </p>
         </fieldset>
         <div className="honeypot" aria-hidden="true">
           <label>
@@ -375,8 +379,12 @@ export function EditorialWebsite({
           className="estate-button estate-inquiry-submit"
           disabled={busy || sent}
         >
-          {sent ? <Check size={16} /> : <Send size={16} />}
-          {busy ? "Se trimite…" : sent ? "Cerere primită" : "Trimite cererea"}
+          {sent ? <Check size={16} /> : <CalendarDays size={16} />}
+          {busy
+            ? "Se trimite…"
+            : sent
+              ? "Cerere primită"
+              : "Programează o vizionare"}
         </button>
         <small>
           Prin trimitere, ești de acord să fii contactat de{" "}
@@ -392,11 +400,6 @@ export function EditorialWebsite({
           </p>
         )}
       </form>
-      {viewingButton(
-        "Programează o vizionare",
-        "estate-overview-viewing",
-        CalendarDays,
-      )}
       <PropertyWhatsAppLink
         phone={profile.phone}
         location={property.location}
