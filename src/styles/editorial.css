@@ -988,134 +988,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
 .estate-contact .estate-overview-whatsapp:hover {
   background: #e0eee2;
 }
-.estate-minimal-content .estate-contact-panel {
-  border-color: #eadfd5;
-  background: #fffdfa;
-  box-shadow: 0 7px 22px #563d2912;
-}
-.estate-minimal-content .estate-agent {
-  border-bottom-color: #eee5dc;
-}
-.estate-minimal-content .estate-agent-monogram {
-  background: #f3ece4;
-  color: #493a2e;
-}
-.estate-minimal-content .estate-agent-identity h3,
-.estate-minimal-content .estate-inquiry h3 {
-  color: #30271f;
-}
-.estate-minimal-content .estate-agent-identity > span,
-.estate-minimal-content .estate-inquiry > small {
-  color: #77685b;
-}
-.estate-minimal-content .estate-agent-links a,
-.estate-minimal-content .estate-inquiry-field > svg {
-  color: #725b48;
-}
-.estate-minimal-content .estate-inquiry-field :is(input, textarea) {
-  border-color: #e5dacf;
-  background: #fffdfa;
-  color: #30271f;
-}
-.estate-minimal-content .estate-inquiry-field :is(input, textarea)::placeholder {
-  color: #77685b;
-}
-.estate-minimal-content .estate-contact .estate-inline-calendar {
-  border-color: #eadfd5;
-  background: #fffaf5;
-}
-.estate-minimal-content .estate-contact .estate-inline-calendar .viewing-month {
-  background: #f2e9df;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-month
-  > span,
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-month
-  > button {
-  color: #3b3027;
-}
-.estate-minimal-content .estate-contact .estate-inline-calendar .viewing-weekdays {
-  color: #756657;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button {
-  border-color: #eee5dc;
-  background: #fffdfa;
-  box-shadow: 0 2px 5px #644d3712;
-  color: #3d332b;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button:disabled {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: #a99d91;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button:hover:not(:disabled):not([aria-pressed="true"]) {
-  background: #f3ebe2;
-  box-shadow: 0 3px 8px #644d3722;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button[aria-current="date"] {
-  border-color: #c4a486;
-}
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button[aria-pressed="true"],
-.estate-minimal-content
-  .estate-contact
-  .estate-inline-calendar
-  .viewing-days
-  > button[aria-pressed="true"]:hover {
-  border-color: #a77954;
-  background: #a77954;
-  box-shadow: 0 3px 8px #644d3740;
-  color: #fff;
-}
-.estate-minimal-content .estate-contact .estate-inline-calendar .viewing-selected {
-  border-top-color: #eee5dc;
-  color: #725b48;
-}
-.estate-minimal-content .estate-contact .estate-inquiry-submit {
-  border-color: #a77954;
-  background: #a77954;
-}
-.estate-minimal-content .estate-contact .estate-inquiry-submit:hover {
-  border-color: #916947;
-  background: #916947;
-}
-.estate-minimal-content .estate-contact .estate-overview-whatsapp {
-  border-color: #25d366;
-  background: #25d366;
-  color: #fff;
-}
-.estate-minimal-content .estate-contact .estate-overview-whatsapp img {
-  filter: brightness(0) invert(1);
-}
-.estate-minimal-content .estate-contact .estate-overview-whatsapp:hover {
-  border-color: #1fb95b;
-  background: #1fb95b;
-}
 .estate-inquiry > small {
   color: #536258;
   font-size: 11px;
@@ -1222,29 +1094,108 @@ body:has(.estate-mobile-contact-dialog[open]) {
   background: transparent;
 }
 .estate-minimal-gallery .estate-gallery-grid {
-  display: block;
-  column-count: 2;
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
-.estate-minimal-gallery .estate-gallery-grid > button {
-  display: inline-block;
+.estate-minimal-mosaic {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, clamp(115px, 14cqw, 165px));
+  gap: 12px;
+  min-width: 0;
+}
+.estate-minimal-mosaic > button {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
-  margin: 0 0 12px;
-  break-inside: avoid;
-  aspect-ratio: 1.45;
+  padding: 0;
+  overflow: hidden;
   border: 3px solid #fff;
   border-radius: 16px;
   background: #fff;
-  vertical-align: top;
   cursor: zoom-in;
 }
-.estate-minimal-gallery .estate-gallery-grid > button:nth-child(5n + 1) {
-  aspect-ratio: 1.15;
+.estate-minimal-mosaic > button:first-child {
+  grid-column: 1 / span 2;
+  grid-row: 1 / span 2;
 }
-.estate-minimal-gallery .estate-gallery-grid > button:nth-child(5n + 3) {
-  aspect-ratio: 1.8;
+.estate-minimal-mosaic.is-count-1 {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
 }
-.estate-minimal-gallery .estate-gallery-grid > button > img {
+.estate-minimal-mosaic.is-count-1 > button {
+  grid-column: 1;
+  grid-row: auto;
+  aspect-ratio: 16 / 9;
+}
+.estate-minimal-mosaic.is-count-1.is-reversed > button:first-child {
+  grid-column: 1;
+}
+.estate-minimal-mosaic:not(.is-reversed) > button:nth-child(2) {
+  grid-column: 3;
+  grid-row: 1;
+}
+.estate-minimal-mosaic:not(.is-reversed) > button:nth-child(3) {
+  grid-column: 4;
+  grid-row: 1;
+}
+.estate-minimal-mosaic:not(.is-reversed) > button:nth-child(4) {
+  grid-column: 3;
+  grid-row: 2;
+}
+.estate-minimal-mosaic:not(.is-reversed) > button:nth-child(5) {
+  grid-column: 4;
+  grid-row: 2;
+}
+.estate-minimal-mosaic.is-reversed > button:first-child {
+  grid-column: 3 / span 2;
+}
+.estate-minimal-mosaic.is-reversed > button:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+.estate-minimal-mosaic.is-reversed > button:nth-child(3) {
+  grid-column: 1;
+  grid-row: 1;
+}
+.estate-minimal-mosaic.is-reversed > button:nth-child(4) {
+  grid-column: 2;
+  grid-row: 2;
+}
+.estate-minimal-mosaic.is-reversed > button:nth-child(5) {
+  grid-column: 1;
+  grid-row: 2;
+}
+.estate-minimal-mosaic.is-count-2:not(.is-reversed) > button:nth-child(2) {
+  grid-column: 3 / span 2;
+  grid-row: 1 / span 2;
+}
+.estate-minimal-mosaic.is-count-2.is-reversed > button:nth-child(2) {
+  grid-column: 1 / span 2;
+  grid-row: 1 / span 2;
+}
+.estate-minimal-mosaic.is-count-3:not(.is-reversed) > button:nth-child(n + 2) {
+  grid-row: 1 / span 2;
+}
+.estate-minimal-mosaic.is-count-3.is-reversed > button:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.estate-minimal-mosaic.is-count-3.is-reversed > button:nth-child(3) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.estate-minimal-mosaic.is-count-4:not(.is-reversed) > button:nth-child(4) {
+  grid-column: 3 / span 2;
+  grid-row: 2;
+}
+.estate-minimal-mosaic.is-count-4.is-reversed > button:nth-child(4) {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+}
+.estate-minimal-mosaic > button > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1253,10 +1204,10 @@ body:has(.estate-mobile-contact-dialog[open]) {
   object-fit: cover;
   transition: transform 0.5s;
 }
-.estate-minimal-gallery .estate-gallery-grid > button:hover > img {
+.estate-minimal-mosaic > button:hover > img {
   transform: scale(1.035);
 }
-.estate-minimal-gallery .estate-gallery-grid > button > span {
+.estate-minimal-mosaic > button > span {
   position: absolute;
   inset: auto 0 0;
   display: flex;
@@ -1971,17 +1922,29 @@ body:has(.estate-mobile-contact-dialog[open]) {
     margin-bottom: 20px;
   }
   .estate-minimal-gallery .estate-gallery-grid {
-    column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .estate-minimal-gallery .estate-gallery-grid > button {
-    margin-bottom: 10px;
-    aspect-ratio: 1.35;
+  .estate-minimal-gallery .estate-minimal-mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: minmax(110px, auto);
+    gap: 10px;
   }
-  .estate-minimal-gallery .estate-gallery-grid > button:nth-child(5n + 1) {
-    aspect-ratio: 1.05;
+  .estate-minimal-gallery
+    .estate-minimal-mosaic:is(.is-count-2, .is-count-3, .is-count-4, .is-count-5)
+    > button:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
   }
-  .estate-minimal-gallery .estate-gallery-grid > button:nth-child(5n + 3) {
-    aspect-ratio: 1.55;
+  .estate-minimal-gallery
+    .estate-minimal-mosaic:is(.is-count-1, .is-count-2, .is-count-3, .is-count-4, .is-count-5)
+    > button:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+  }
+  .estate-minimal-gallery .estate-minimal-mosaic.is-count-2 > button:nth-child(2),
+  .estate-minimal-gallery .estate-minimal-mosaic.is-count-4 > button:nth-child(4) {
+    grid-column: 1 / -1;
   }
   .estate-gallery-grid > button > span {
     padding: 20px 13px 13px;

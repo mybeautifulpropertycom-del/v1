@@ -734,23 +734,58 @@ export function EditorialWebsite({
                 </h2>
               </div>
               <div className="estate-gallery-grid">
-                {property.images.map((image, index) => (
-                  <button
-                    key={`${image}-${index}`}
-                    type="button"
-                    aria-label={`Mărește fotografia proprietății ${index + 1}`}
-                    onClick={() => setLightbox(index)}
-                  >
-                    <PropertyImage
-                      src={image}
-                      alt={`${property.title} — fotografia ${index + 1}`}
-                      loading="lazy"
-                    />
-                    <span>
-                      <Expand size={17} />
-                    </span>
-                  </button>
-                ))}
+                {bodyOnly
+                  ? Array.from(
+                      { length: Math.ceil(property.images.length / 5) },
+                      (_, groupIndex) => {
+                        const start = groupIndex * 5;
+                        const images = property.images.slice(start, start + 5);
+                        return (
+                          <div
+                            key={`minimal-mosaic-${groupIndex}`}
+                            className={`estate-minimal-mosaic is-count-${images.length}${groupIndex % 2 ? " is-reversed" : ""}`}
+                          >
+                            {images.map((image, imageIndex) => {
+                              const index = start + imageIndex;
+                              return (
+                                <button
+                                  key={`${image}-${index}`}
+                                  type="button"
+                                  aria-label={`Mărește fotografia proprietății ${index + 1}`}
+                                  onClick={() => setLightbox(index)}
+                                >
+                                  <PropertyImage
+                                    src={image}
+                                    alt={`${property.title} — fotografia ${index + 1}`}
+                                    loading="lazy"
+                                  />
+                                  <span>
+                                    <Expand size={17} />
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      },
+                    )
+                  : property.images.map((image, index) => (
+                      <button
+                        key={`${image}-${index}`}
+                        type="button"
+                        aria-label={`Mărește fotografia proprietății ${index + 1}`}
+                        onClick={() => setLightbox(index)}
+                      >
+                        <PropertyImage
+                          src={image}
+                          alt={`${property.title} — fotografia ${index + 1}`}
+                          loading="lazy"
+                        />
+                        <span>
+                          <Expand size={17} />
+                        </span>
+                      </button>
+                    ))}
               </div>
               {!property.images.length && (
                 <p className="estate-gallery-empty">
