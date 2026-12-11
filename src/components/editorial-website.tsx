@@ -720,7 +720,14 @@ export function EditorialWebsite({
               fullWidthSchedule
               eyebrow="SIMULATOR DE CREDIT IPOTECAR"
             />
-            <section className="estate-gallery" id="gallery">
+            <section
+              className={
+                bodyOnly
+                  ? "estate-gallery estate-minimal-gallery"
+                  : "estate-gallery"
+              }
+              id="gallery"
+            >
               <div className="estate-section-heading">
                 <h2 className="presentation-section-heading">
                   {presentationCopy.gallery.accent}
