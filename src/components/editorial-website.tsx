@@ -543,7 +543,13 @@ export function EditorialWebsite({
           </div>
         </section>
         )}
-        <div className="estate-content estate-pad">
+        <div
+          className={
+            bodyOnly
+              ? "estate-content estate-pad estate-minimal-content"
+              : "estate-content estate-pad"
+          }
+        >
           <div className="estate-main-content">
             <section
               className="estate-details estate-overview-content"
