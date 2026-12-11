@@ -143,7 +143,9 @@
   --hero-nav-height: 64px;
   --hero-content-shift: 25px;
   --hero-bottom-extension: 24px;
-  --hero-min-height: calc(100dvh + var(--hero-bottom-extension));
+  --hero-min-height: calc(
+    100dvh + var(--hero-bottom-extension) + var(--hero-content-shift)
+  );
   position: relative;
   isolation: isolate;
   display: flex;
