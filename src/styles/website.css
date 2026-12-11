@@ -540,6 +540,7 @@
 }
 .website-minimal .landing-hero-copy {
   padding: 40px 2% 15px;
+  transform: translateY(10px);
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 30px;
