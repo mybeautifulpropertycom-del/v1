@@ -268,7 +268,7 @@ function Neighbourhood({
         zoom: 15,
         mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID!.trim(),
         mapTypeControl: false,
-        streetViewControl: false,
+        streetViewControl: true,
         fullscreenControl: true,
         zoomControl: true,
         colorScheme: "LIGHT",
