@@ -108,39 +108,6 @@
   height: clamp(480px, 43vw, 640px);
   background: #e9e8da;
 }
-.neighbourhood-street-view-control {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: 10px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 1px 4px #0004;
-  cursor: pointer;
-  text-decoration: none;
-}
-.neighbourhood-street-view-control:hover {
-  background: #f5f5f5;
-}
-.neighbourhood-street-view-control:focus-visible {
-  outline: 2px solid #426445;
-  outline-offset: 2px;
-}
-.neighbourhood-street-view-control svg {
-  width: 14px;
-  height: 18px;
-  fill: none;
-  stroke: #d49a00;
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.neighbourhood-street-view-control svg circle {
-  fill: #fbbc04;
-}
 .neighbourhood-address {
   display: flex;
   align-items: center;

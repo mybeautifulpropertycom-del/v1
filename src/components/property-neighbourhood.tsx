@@ -64,21 +64,6 @@ function nearbyPlaceIcon(
   )?.id;
 }
 
-function bearingToLocation(
-  from: google.maps.LatLngLiteral,
-  to: google.maps.LatLngLiteral,
-) {
-  const radians = (value: number) => (value * Math.PI) / 180;
-  const latitude1 = radians(from.lat);
-  const latitude2 = radians(to.lat);
-  const longitudeDelta = radians(to.lng - from.lng);
-  const y = Math.sin(longitudeDelta) * Math.cos(latitude2);
-  const x =
-    Math.cos(latitude1) * Math.sin(latitude2) -
-    Math.sin(latitude1) * Math.cos(latitude2) * Math.cos(longitudeDelta);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
-
 export function hasPropertyNeighbourhood(
   property: MappedProperty,
   sample = false,
@@ -221,28 +206,6 @@ function Neighbourhood({
     }
   }
 
-  function showStreetView() {
-    if (!centre.current || !map.current) return;
-    const panorama = map.current.getStreetView();
-    if (panorama.getVisible()) {
-      panorama.setVisible(false);
-      return;
-    }
-    panorama.setOptions({ enableCloseButton: true });
-    panorama.setPov({ heading: 0, pitch: 0 });
-    const positionListener = panorama.addListener("position_changed", () => {
-      const position = panorama.getPosition();
-      if (!position || !centre.current) return;
-      panorama.setPov({
-        heading: bearingToLocation(position.toJSON(), centre.current),
-        pitch: 0,
-      });
-      positionListener.remove();
-    });
-    panorama.setPosition(centre.current);
-    panorama.setVisible(true);
-  }
-
   async function openMap() {
     if (opening.current || map.current) return;
     opening.current = true;
@@ -252,13 +215,12 @@ function Neighbourhood({
     let initialized = false;
     try {
       const maps = await loadGoogleMaps();
-      const [mapsLibrary, placesLibrary, markerLibrary, coreLibrary] =
+      const [mapsLibrary, placesLibrary, markerLibrary] =
         await withMapsTimeout(
           Promise.all([
             maps.importLibrary("maps") as Promise<google.maps.MapsLibrary>,
             maps.importLibrary("places") as Promise<google.maps.PlacesLibrary>,
             maps.importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
-            maps.importLibrary("core") as Promise<google.maps.CoreLibrary>,
           ]),
         );
       if (request !== currentRequest.current) return;
@@ -314,20 +276,6 @@ function Neighbourhood({
         clickableIcons: false,
         gestureHandling: "cooperative",
       });
-      const streetViewButton = document.createElement("button");
-      streetViewButton.type = "button";
-      streetViewButton.className = "neighbourhood-street-view-control";
-      streetViewButton.setAttribute(
-        "aria-label",
-        "Deschide Street View la adresa proprietății",
-      );
-      streetViewButton.title = "Street View la adresa proprietății";
-      streetViewButton.innerHTML =
-        '<svg viewBox="0 0 20 24" aria-hidden="true"><circle cx="11" cy="4" r="2.3"/><path d="M9.5 7 7.3 11l2.2 2.4-2.7 5.2m3-4.8 4 2.5 1.7 4.1M9.5 7l4.6 2.4 2.3-.6M9.1 8 5.7 10.5"/></svg>';
-      streetViewButton.addEventListener("click", showStreetView);
-      map.current.controls[coreLibrary.ControlPosition.RIGHT_TOP].push(
-        streetViewButton,
-      );
       const label = document.createElement("div");
       label.className = "neighbourhood-home-pin";
       const caption = document.createElement("span");
