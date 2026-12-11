@@ -120,6 +120,7 @@
   background: #fff;
   box-shadow: 0 1px 4px #0004;
   cursor: pointer;
+  text-decoration: none;
 }
 .neighbourhood-street-view-control:hover {
   background: #f5f5f5;
@@ -127,10 +128,6 @@
 .neighbourhood-street-view-control:focus-visible {
   outline: 2px solid #426445;
   outline-offset: 2px;
-}
-.neighbourhood-street-view-control:disabled {
-  cursor: wait;
-  opacity: 0.6;
 }
 .neighbourhood-street-view-control svg {
   width: 14px;
@@ -143,23 +140,6 @@
 }
 .neighbourhood-street-view-control svg circle {
   fill: #fbbc04;
-}
-.neighbourhood-street-view-message {
-  position: absolute;
-  z-index: 1;
-  right: 12px;
-  bottom: 34px;
-  left: 12px;
-  width: fit-content;
-  max-width: calc(100% - 24px);
-  margin: 0 auto;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 10px #0002;
-  color: #17332d;
-  font-size: 11px;
-  line-height: 1.4;
 }
 .neighbourhood-address {
   display: flex;
