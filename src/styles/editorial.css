@@ -1130,6 +1130,14 @@ body:has(.estate-mobile-contact-dialog[open]) {
   border-radius: 12px;
   object-fit: cover;
 }
+.estate-minimal-gallery .estate-section-heading {
+  margin-bottom: 30px;
+}
+@media (min-width: 768px) {
+  .estate-minimal-gallery .estate-gallery-grid > button:nth-child(10n + 6) {
+    grid-column: 3 / span 2;
+  }
+}
 .estate-gallery-grid > button > img {
   width: 100%;
   height: 100%;
@@ -1826,6 +1834,9 @@ body:has(.estate-mobile-contact-dialog[open]) {
   }
   .estate-gallery-grid > button:nth-child(5n + 1) {
     aspect-ratio: 1.8;
+  }
+  .estate-minimal-gallery .estate-section-heading {
+    margin-bottom: 20px;
   }
   .estate-minimal-gallery .estate-gallery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
