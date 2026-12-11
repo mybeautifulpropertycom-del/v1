@@ -560,6 +560,14 @@
   border-radius: 0 0 13px 13px;
 }
 @media (min-width: 1001px) {
+  .estate-minimal-content
+    .estate-overview-content
+    :is(#estate-specifications-title, #estate-amenities-title) {
+    font-size: calc(var(--estate-detail-heading-size) - 3px);
+  }
+  .estate-minimal-gallery .estate-section-heading h2 {
+    font-size: calc(1em - 2px);
+  }
   .estate-overview-content h2 {
     font-size: calc(var(--estate-detail-heading-size) + 2px);
   }
