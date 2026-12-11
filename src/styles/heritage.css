@@ -232,7 +232,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  transform: translateY(10px);
+  transform: translateY(15px);
   padding: clamp(18px, 4svh, 48px) var(--hero-gutter);
   pointer-events: none;
 }
@@ -370,7 +370,7 @@
 }
 .heritage-hero-rail {
   position: relative;
-  transform: translateY(10px);
+  transform: translateY(15px);
   padding: 0 var(--hero-gutter) calc(clamp(12px, 2svh, 24px) + 14px);
 }
 .heritage-hero-thumbnails {
