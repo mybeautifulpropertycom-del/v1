@@ -1036,10 +1036,11 @@ body:has(.estate-mobile-contact-dialog[open]) {
 }
 @media (min-width: 1001px) {
   .estate-gallery {
-    padding-block-start: calc(var(--estate-gallery-padding) - 6px);
+    padding-block-start: calc(var(--estate-gallery-padding) - 16px);
+    padding-block-end: calc(var(--estate-gallery-padding) - 10px);
   }
   .estate-main-content > .property-mortgage + .estate-gallery {
-    margin-block-start: -20px;
+    margin-block-start: -30px;
   }
 }
 .estate-gallery-grid {
