@@ -497,7 +497,9 @@ function Neighbourhood({
     isWideNeighbourhood,
     () => true,
   );
-  const stacked = property.template === "editorial" && wide;
+  const editorialLayout =
+    property.template === "editorial" || property.template === "minimal";
+  const stacked = editorialLayout && wide;
   const filters = (
     <>
       <div
@@ -587,7 +589,7 @@ function Neighbourhood({
         <div className="neighbourhood-panel">
           <h3>
             Locuri aproape de noua ta locuință
-            {property.template === "editorial" ? "." : ""}
+            {editorialLayout ? "." : ""}
           </h3>
           {!stacked && filters}
           <p className="neighbourhood-note">
