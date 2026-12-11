@@ -369,7 +369,7 @@
 }
 .heritage-hero-rail {
   position: relative;
-  padding: 0 clamp(16px, 2.6vw, 48px) calc(clamp(12px, 2svh, 24px) + 14px);
+  padding: 0 var(--hero-gutter) calc(clamp(12px, 2svh, 24px) + 14px);
 }
 .heritage-hero-thumbnails {
   display: grid;
