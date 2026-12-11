@@ -924,7 +924,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
   border-top: 1px solid #e7e1d7;
   color: #4b654c;
   font-size: 10px;
-  text-transform: capitalize;
 }
 .estate-contact
   :is(
