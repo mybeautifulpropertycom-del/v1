@@ -1164,6 +1164,9 @@ body:has(.estate-mobile-contact-dialog[open]) {
   display: inline;
   vertical-align: middle;
 }
+.estate-website .viewing-dialog .viewing-intro h2 {
+  font-size: calc(clamp(34px, 5vw, 65px) - 13px);
+}
 .viewing-dialog {
   width: min(1000px, calc(100% - 40px));
   max-width: none;
@@ -1800,8 +1803,10 @@ body:has(.estate-mobile-contact-dialog[open]) {
     font-size: 7px;
     padding-right: 15px;
   }
+  .estate-website .viewing-dialog .viewing-intro h2 {
+    font-size: 35px;
+  }
   .viewing-dialog .viewing-intro h2 {
-    font-size: 37px;
     margin-top: 20px;
     letter-spacing: -1.3px;
   }
