@@ -53,7 +53,8 @@ export function EditorialWebsite({
   videoPanel,
   videoIncluded = true,
   previewBackLink,
-}: PropertyWebsiteProps) {
+  bodyOnly = false,
+}: PropertyWebsiteProps & { bodyOnly?: boolean }) {
   const [viewing, setViewing] = useState(false);
   const [mobileContactOpen, setMobileContactOpen] = useState(false);
   const mobileContactDialog = useRef<HTMLDialogElement>(null);
@@ -411,7 +412,7 @@ export function EditorialWebsite({
 
   return (
     <div className="property-website website-editorial estate-website">
-      {isPreview && (
+      {!bodyOnly && isPreview && (
         <div className="preview-bar">
           <Link
             href={
@@ -438,6 +439,7 @@ export function EditorialWebsite({
         </div>
       )}
       <main>
+        {!bodyOnly && (
         <section className="estate-hero" id="home">
           <EditorialHeroPhotos
             key={property.id}
@@ -540,6 +542,7 @@ export function EditorialWebsite({
             )}
           </div>
         </section>
+        )}
         <div className="estate-content estate-pad">
           <div className="estate-main-content">
             <section

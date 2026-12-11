@@ -141,7 +141,7 @@
   --hero-cream: #f7e8ce;
   --hero-gutter: clamp(24px, 4.2vw, 72px);
   --hero-nav-height: 64px;
-  --hero-content-shift: 25px;
+  --hero-content-shift: 35px;
   --hero-bottom-extension: 24px;
   --hero-min-height: calc(
     100dvh + var(--hero-bottom-extension) + var(--hero-content-shift)
