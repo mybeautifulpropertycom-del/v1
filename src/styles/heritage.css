@@ -232,6 +232,7 @@
   display: flex;
   flex: 1;
   align-items: center;
+  transform: translateY(10px);
   padding: clamp(18px, 4svh, 48px) var(--hero-gutter);
   pointer-events: none;
 }
@@ -277,7 +278,6 @@
 .heritage-hero-copy {
   width: min(57%, 830px);
   margin-block-start: clamp(12px, calc(12svh - 8px), 72px);
-  transform: translateY(10px);
   pointer-events: auto;
 }
 .heritage-hero h1 {
@@ -370,6 +370,7 @@
 }
 .heritage-hero-rail {
   position: relative;
+  transform: translateY(10px);
   padding: 0 var(--hero-gutter) calc(clamp(12px, 2svh, 24px) + 14px);
 }
 .heritage-hero-thumbnails {
