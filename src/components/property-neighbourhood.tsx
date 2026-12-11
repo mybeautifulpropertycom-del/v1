@@ -64,6 +64,21 @@ function nearbyPlaceIcon(
   )?.id;
 }
 
+function bearingToLocation(
+  from: google.maps.LatLngLiteral,
+  to: google.maps.LatLngLiteral,
+) {
+  const radians = (value: number) => (value * Math.PI) / 180;
+  const latitude1 = radians(from.lat);
+  const latitude2 = radians(to.lat);
+  const longitudeDelta = radians(to.lng - from.lng);
+  const y = Math.sin(longitudeDelta) * Math.cos(latitude2);
+  const x =
+    Math.cos(latitude1) * Math.sin(latitude2) -
+    Math.sin(latitude1) * Math.cos(latitude2) * Math.cos(longitudeDelta);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
 export function hasPropertyNeighbourhood(
   property: MappedProperty,
   sample = false,
@@ -145,6 +160,7 @@ function Neighbourhood({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [streetViewMessage, setStreetViewMessage] = useState("");
   const [category, setCategory] = useState<NearbyCategory>(nearbyCategories[0]);
   const [transportMode, setTransportMode] = useState<NearbyTransportMode>(
     nearbyTransportModes[0],
@@ -206,22 +222,68 @@ function Neighbourhood({
     }
   }
 
+  async function openStreetView(button: HTMLButtonElement) {
+    if (!centre.current || !map.current || button.disabled) return;
+    button.disabled = true;
+    setStreetViewMessage("Se caută imagini Street View în apropiere…");
+    try {
+      const maps = await loadGoogleMaps();
+      const streetViewLibrary = (await withMapsTimeout(
+        maps.importLibrary(
+          "streetView",
+        ) as Promise<google.maps.StreetViewLibrary>,
+      )) as google.maps.StreetViewLibrary;
+      const response = await withMapsTimeout(
+        new streetViewLibrary.StreetViewService().getPanorama({
+          location: centre.current,
+          radius: 150,
+          preference: streetViewLibrary.StreetViewPreference.NEAREST,
+        }),
+      );
+      const pano = response.data?.location;
+      if (!pano?.pano || !pano.latLng) {
+        setStreetViewMessage(
+          "Street View nu este disponibilă în apropierea acestei adrese.",
+        );
+        return;
+      }
+      const panorama = map.current?.getStreetView();
+      if (!panorama || !centre.current) return;
+      panorama.setPano(pano.pano);
+      panorama.setPov({
+        heading: bearingToLocation(pano.latLng.toJSON(), centre.current),
+        pitch: 0,
+      });
+      panorama.setVisible(true);
+      setStreetViewMessage("");
+    } catch {
+      setStreetViewMessage(
+        "Street View nu s-a putut încărca. Încearcă din nou.",
+      );
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function openMap() {
     if (opening.current || map.current) return;
     opening.current = true;
     const request = ++currentRequest.current;
     setBusy(true);
     setError("");
+    setStreetViewMessage("");
     let initialized = false;
     try {
       const maps = await loadGoogleMaps();
-      const [mapsLibrary, placesLibrary, markerLibrary] = await withMapsTimeout(
-        Promise.all([
-          maps.importLibrary("maps") as Promise<google.maps.MapsLibrary>,
-          maps.importLibrary("places") as Promise<google.maps.PlacesLibrary>,
-          maps.importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
-        ]),
-      );
+      const [mapsLibrary, placesLibrary, markerLibrary, coreLibrary] =
+        await withMapsTimeout(
+          Promise.all([
+            maps.importLibrary("maps") as Promise<google.maps.MapsLibrary>,
+            maps.importLibrary("places") as Promise<google.maps.PlacesLibrary>,
+            maps.importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
+            maps.importLibrary("core") as Promise<google.maps.CoreLibrary>,
+          ]),
+        );
       if (request !== currentRequest.current) return;
       let placeId = property.google_place_id;
       const searchAddress = resolveSampleAddress
@@ -268,13 +330,29 @@ function Neighbourhood({
         zoom: 15,
         mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID!.trim(),
         mapTypeControl: false,
-        streetViewControl: true,
+        streetViewControl: false,
         fullscreenControl: true,
         zoomControl: true,
         colorScheme: "LIGHT",
         clickableIcons: false,
         gestureHandling: "cooperative",
       });
+      const streetViewButton = document.createElement("button");
+      streetViewButton.type = "button";
+      streetViewButton.className = "neighbourhood-street-view-control";
+      streetViewButton.setAttribute(
+        "aria-label",
+        "Deschide Street View la adresa proprietății",
+      );
+      streetViewButton.title = "Street View la adresa proprietății";
+      streetViewButton.innerHTML =
+        '<svg viewBox="0 0 20 24" aria-hidden="true"><circle cx="11" cy="4" r="2.3"/><path d="M9.5 7 7.3 11l2.2 2.4-2.7 5.2m3-4.8 4 2.5 1.7 4.1M9.5 7l4.6 2.4 2.3-.6M9.1 8 5.7 10.5"/></svg>';
+      streetViewButton.addEventListener("click", () => {
+        void openStreetView(streetViewButton);
+      });
+      map.current.controls[coreLibrary.ControlPosition.RIGHT_TOP].push(
+        streetViewButton,
+      );
       const label = document.createElement("div");
       label.className = "neighbourhood-home-pin";
       const caption = document.createElement("span");
@@ -567,6 +645,11 @@ function Neighbourhood({
             className="neighbourhood-map"
             aria-label="Harta proprietății și a locurilor din apropiere"
           />
+          {streetViewMessage && (
+            <p className="neighbourhood-street-view-message" role="status">
+              {streetViewMessage}
+            </p>
+          )}
           {!ready && (
             <div className="neighbourhood-map-status">
               <p role="status">{error || "Se încarcă harta cartierului…"}</p>
