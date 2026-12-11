@@ -899,6 +899,21 @@ body:has(.estate-mobile-contact-dialog[open]) {
 .estate-contact
   .estate-inline-calendar
   .viewing-days
+  > button:hover:not(:disabled):not([aria-pressed="true"]) {
+  color: #17332d;
+  background: transparent;
+}
+.estate-contact
+  .estate-inline-calendar
+  .viewing-days
+  > button[aria-pressed="true"]:hover:not(:disabled) {
+  color: #fff;
+  background: #264d3b;
+  border-color: #264d3b;
+}
+.estate-contact
+  .estate-inline-calendar
+  .viewing-days
   > button[aria-current="date"] {
   border-color: #92a587;
 }
