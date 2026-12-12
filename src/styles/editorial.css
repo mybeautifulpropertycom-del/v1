@@ -426,6 +426,9 @@
     --estate-mobile-gutter: 6vw;
     padding-inline: var(--estate-mobile-gutter);
   }
+  .estate-content.estate-minimal-content {
+    padding-block-start: 20px;
+  }
   .estate-main-content > :is(.property-neighbourhood, .property-mortgage) {
     margin-inline: calc(-1 * var(--estate-mobile-gutter));
   }
