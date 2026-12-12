@@ -75,7 +75,7 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   ).toBeVisible();
   await publishedStep.getByRole("button", { name: /^The Heritage/ }).click();
   await publishedStep
-    .getByRole("button", { name: "Publică prezentarea" })
+    .getByRole("button", { name: "Salvează și deschide prezentarea" })
     .click();
   await expect(page).toHaveURL(previewUrl);
   await expect(page.getByRole("dialog")).toHaveCount(0);

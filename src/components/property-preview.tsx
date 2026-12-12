@@ -3,12 +3,20 @@ import Link from "next/link";
 import { OwnerVideoDownload } from "./owner-video-download";
 import { AgentGuide } from "./agent-guide";
 import { useEffect, useRef, useState } from "react";
-import { Pencil, Save, Globe2, ExternalLink } from "lucide-react";
+import {
+  Pencil,
+  Save,
+  Globe2,
+  ExternalLink,
+  LayoutTemplate,
+} from "lucide-react";
 import { usePropertyPublication } from "./property-publication";
-import { publicPath } from "@/lib/model";
+import { publicPath, type TemplateId } from "@/lib/model";
 import { useWorkspace } from "./workspace-provider";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { PropertyWebsite, type EditableField } from "./property-website";
+import { PropertyEditorDialog } from "./property-editor-dialog";
+import { PropertyTemplateChoices } from "./property-template-choices";
 import {
   applyFallbackPropertyStory,
   editWebsiteCopy,
@@ -33,6 +41,7 @@ export function PropertyPreview({ id }: { id: string }) {
   const savedProperty = properties.find((p) => p.id === id);
   const [property, setProperty] = useState(savedProperty);
   const [editing, setEditing] = useState(false);
+  const [nextTemplate, setNextTemplate] = useState<TemplateId | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
@@ -240,14 +249,24 @@ export function PropertyPreview({ id }: { id: string }) {
           <Link
             className="text-button"
             data-guide-back
-            href={paths.edit(id)}
+            href={`${paths.edit(id)}#detalii-proprietate`}
             onClick={(e) => {
               if (dirty && !confirm("Pleci fără să salvezi modificările?"))
                 e.preventDefault();
             }}
           >
-            Detaliile proprietății
+            Editează detaliile
           </Link>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy || preparing}
+            aria-haspopup="dialog"
+            onClick={() => setNextTemplate(property.template)}
+          >
+            <LayoutTemplate size={14} aria-hidden="true" />
+            Schimbă modelul de prezentare
+          </button>
           {editing ? (
             <>
               <button
@@ -322,6 +341,37 @@ export function PropertyPreview({ id }: { id: string }) {
           )}
         </div>
       </div>
+      {nextTemplate !== null && (
+        <PropertyEditorDialog
+          labelledBy="property-template-dialog-title"
+          onClose={() => setNextTemplate(null)}
+        >
+          <div className="publish-dialog-heading">
+            <h2 id="property-template-dialog-title">
+              Schimbă modelul de prezentare
+            </h2>
+            <p>Poți vedea modelul ales pe pagină înainte de salvare.</p>
+          </div>
+          <PropertyTemplateChoices
+            value={nextTemplate}
+            image={property.images[0]}
+            onChange={setNextTemplate}
+          />
+          <button
+            type="button"
+            className="button primary"
+            disabled={nextTemplate === property.template}
+            onClick={() => {
+              setProperty({ ...property, template: nextTemplate });
+              setDirty(true);
+              setEditing(true);
+              setNextTemplate(null);
+            }}
+          >
+            Aplică modelul
+          </button>
+        </PropertyEditorDialog>
+      )}
       <AgentGuide preview />
       <div className="property-video-status-strip">
         {publication.videoStatus}

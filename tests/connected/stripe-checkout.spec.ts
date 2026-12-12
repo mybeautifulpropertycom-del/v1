@@ -407,7 +407,7 @@ test("one dashboard form publishes directly on mobile and can retry a failed req
     editor.getByRole("button", { name: /^The Heritage/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await publish.click();
-  await expect(page).toHaveURL("/print-test-address");
+  await expect(page).toHaveURL(`/previzualizare/${id}`);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(setup.posts).toBe(1);
   expect(setup.state.property.status).toBe("published");
@@ -459,7 +459,7 @@ test("returning from card verification resumes publication of the saved property
     (window as unknown as { __paymentCompleted: boolean }).__paymentCompleted =
       true;
   });
-  await expect(dialog).toContainText("Proprietatea este publicată.");
+  await expect(page).toHaveURL(`/previzualizare/${id}`);
   expect(setup.posts).toBe(0);
 });
 

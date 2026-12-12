@@ -148,7 +148,7 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
     .setInputFiles("public/images/villa.jpg");
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
   await page.getByRole("button", { name: "Publică prezentarea" }).click();
-  await expect(page).toHaveURL("/print-test-address");
+  await expect(page).toHaveURL(new RegExp(`/previzualizare/cont/${seller.id}/[^/]+$`));
   const propertyId = managed!.id;
   expect(upload).toContain(`/${seller.id}/${propertyId}/`);
   expect(publications).toBe(1);

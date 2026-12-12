@@ -222,11 +222,12 @@ test("publishing prepares the page after the photos and template are selected", 
   const state = await workspace(page);
   const storyResponse = Promise.withResolvers<void>();
   let requests = 0;
-  await page.route("**/api/billing/checkout", (route) =>
-    route.fulfill({
+  await page.route("**/api/billing/checkout", (route) => {
+    state.property.status = "published";
+    return route.fulfill({
       json: { published: true, publicPath: "/print-test-address" },
-    }),
-  );
+    });
+  });
   await page.route("**/api/property-story", async (route) => {
     requests++;
     await storyResponse.promise;
@@ -248,7 +249,7 @@ test("publishing prepares the page after the photos and template are selected", 
   } finally {
     storyResponse.resolve();
   }
-  await expect(page).toHaveURL("/print-test-address");
+  await expect(page).toHaveURL(`/previzualizare/${id}`);
   expect(state.property.website_copy?.description).toBe(
     storyFixture(state.property).description,
   );
@@ -259,11 +260,12 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   page,
 }) => {
   const state = await workspace(page, { description: "" });
-  await page.route("**/api/billing/checkout", (route) =>
-    route.fulfill({
+  await page.route("**/api/billing/checkout", (route) => {
+    state.property.status = "published";
+    return route.fulfill({
       json: { published: true, publicPath: "/print-test-address" },
-    }),
-  );
+    });
+  });
   await page.route("**/api/property-story", (route) =>
     route.fulfill({
       status: 503,
@@ -288,7 +290,7 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   await page
     .getByRole("button", { name: "Continuă cu textul de bază" })
     .click();
-  await expect(page).toHaveURL("/print-test-address");
+  await expect(page).toHaveURL(`/previzualizare/${id}`);
 });
 
 test("private preview reports a platform timeout and lets the agent retry in place", async ({

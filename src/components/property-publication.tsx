@@ -208,7 +208,9 @@ export function usePropertyPublication(options: {
   disabled: boolean;
   prepare: () => Promise<Property | null>;
   returnUrl?: string;
-  onPublished: () => Promise<void>;
+  onPublished: (propertyId: string) => Promise<void>;
+  onPublicationComplete?: (propertyId: string) => void;
+  packageInEditor?: boolean;
   publishDemo?: () => Promise<void>;
 }) {
   const { isAdmin = false, managedOwnerId } = options;
@@ -267,7 +269,7 @@ export function usePropertyPublication(options: {
     ) {
       reported.current = true;
       try {
-        await current.current.onPublished();
+        await current.current.onPublished(id);
       } catch (e) {
         reported.current = false;
         throw e;
@@ -299,6 +301,8 @@ export function usePropertyPublication(options: {
     ])
       url.searchParams.delete(key);
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setSelectedPackage("video");
+    attemptedPackage.current = "video";
     setOpen(true);
     if (failed)
       setError(
@@ -317,6 +321,7 @@ export function usePropertyPublication(options: {
         if (!active) return;
         if (result?.published) {
           setPhase("success");
+          if (id) current.current.onPublicationComplete?.(id);
           return;
         }
         if (result?.mode !== "live" && result?.paid) {
@@ -347,7 +352,7 @@ export function usePropertyPublication(options: {
       active = false;
       clearTimeout(timer);
     };
-  }, [open, phase, refresh]);
+  }, [id, open, phase, refresh]);
   useEffect(() => {
     if (
       !id ||
@@ -371,7 +376,8 @@ export function usePropertyPublication(options: {
     setPayment(null);
     try {
       attemptedPackage.current = selected;
-      if (!selected) preparedProperty.current = prepared ?? null;
+      if (selected) setSelectedPackage(selected);
+      if (prepared || !selected) preparedProperty.current = prepared ?? null;
       const property =
         preparedProperty.current || (await current.current.prepare());
       if (!property)
@@ -417,7 +423,7 @@ export function usePropertyPublication(options: {
       if (attempt !== generation.current) return;
       if (result.publicationError) throw new Error(result.publicationError);
       if (result.published) {
-        await current.current.onPublished();
+        await current.current.onPublished(property.id);
         reported.current = true;
         setStatus((s) => ({
           ...s,
@@ -433,6 +439,7 @@ export function usePropertyPublication(options: {
               : null,
         }));
         setPhase("success");
+        current.current.onPublicationComplete?.(property.id);
       } else if (result.processing) {
         setPhase("confirming");
       } else if (result.testPaid) {
@@ -471,6 +478,7 @@ export function usePropertyPublication(options: {
   }, []);
   const close = () => {
     generation.current++;
+    preparedProperty.current = null;
     setOpen(false);
     setPayment(null);
   };
@@ -659,16 +667,18 @@ export function usePropertyPublication(options: {
               setPhase("error");
             }}
           />
-          <button
-            type="button"
-            className="text-button publish-change-package"
-            onClick={() => {
-              setPayment(null);
-              setPhase("choose");
-            }}
-          >
-            Schimbă varianta de publicare
-          </button>
+          {!options.packageInEditor && (
+            <button
+              type="button"
+              className="text-button publish-change-package"
+              onClick={() => {
+                setPayment(null);
+                setPhase("choose");
+              }}
+            >
+              Schimbă varianta de publicare
+            </button>
+          )}
           <p className="publish-secure">
             <LockKeyhole size={14} />
             Plată securizată prin Stripe

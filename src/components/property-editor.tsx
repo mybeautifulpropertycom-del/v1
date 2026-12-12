@@ -54,12 +54,17 @@ import {
   propertyFloorLabel,
   propertyTypeOptions,
   publicPath,
-  templates,
   type Property,
   type TemplateId,
 } from "@/lib/model";
 import { useWorkspace } from "./workspace-provider";
 import { TemplateMiniature } from "./template-miniature";
+import { PropertyTemplateChoices } from "./property-template-choices";
+import { PublicationPackagePicker } from "./publication-package-picker";
+import {
+  publicationPackages,
+  type PublicationPackage,
+} from "@/lib/publication-packages";
 import {
   applyFallbackPropertyStory,
   hasWebsiteDescriptions,
@@ -189,6 +194,9 @@ function PropertyEditorForm({
   });
   const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
+  const [checkoutActive, setCheckoutActive] = useState(false);
+  const [selectedPackage, setSelectedPackage] =
+    useState<PublicationPackage>("photos");
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const publishingLock = useRef(false);
@@ -225,7 +233,8 @@ function PropertyEditorForm({
   );
   const isPublished = property.status === "published";
   const canPublishPresentation = !intake && (!agencyProperty || isPublished);
-  const publicationEnabled = !intake && !agencyProperty && checkoutReturn;
+  const publicationEnabled =
+    !intake && !agencyProperty && (checkoutReturn || checkoutActive);
   useEffect(() => {
     if (intake) {
       setReady(true);
@@ -234,7 +243,15 @@ function PropertyEditorForm({
     const checkout = new URLSearchParams(window.location.search).get(
       "checkout",
     );
-    setCheckoutReturn(checkout === "return");
+    if (checkout === "return") {
+      setSelectedPackage("video");
+      setCheckoutReturn(true);
+    }
+    if (window.location.hash === "#detalii-proprietate") {
+      document
+        .getElementById("detalii-proprietate")
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }, []);
   useEffect(() => {
     function beforeUnload(e: BeforeUnloadEvent) {
@@ -347,18 +364,22 @@ function PropertyEditorForm({
     demo,
     isAdmin,
     managedOwnerId,
-    disabled: busy || uploading || !publicationEnabled,
+    disabled: busy || uploading,
+    packageInEditor: true,
     returnUrl: publicationEnabled
       ? `${paths.edit(property.id)}?checkout=return`
       : undefined,
     prepare: () => persist({ redirect: false, forPublication: true }),
-    onPublished: async () => {
-      const current = await workspace?.refreshProperty(property.id);
+    onPublished: async (propertyId) => {
+      const current = await workspace?.refreshProperty(propertyId);
       if (current) setProperty(current);
     },
+    onPublicationComplete: (propertyId) =>
+      router.replace(paths.preview(propertyId)),
     publishDemo: async () => {
       const current = await saveEditingProperty(property, true);
       setProperty(current);
+      router.replace(paths.preview(current.id));
     },
   });
   async function startPublication(fallback = false) {
@@ -382,12 +403,18 @@ function PropertyEditorForm({
       });
       if (!value) return;
 
+      if (value.status !== "published" && selectedPackage === "video") {
+        setCheckoutActive(true);
+        await publication.publish("video", value);
+        return;
+      }
+
       if (demo) {
         if (value.status !== "published")
           await saveEditingProperty(value, true);
         router.replace(paths.preview(value.id));
       } else if (value.status === "published") {
-        router.replace(publicPath(value));
+        router.replace(paths.preview(value.id));
       } else {
         if (!isAdmin) rememberPublicationAttempt(value);
         const result = isAdmin
@@ -401,14 +428,11 @@ function PropertyEditorForm({
           : await publishFreePresentation(value.id);
 
         if (result.publicationError) throw new Error(result.publicationError);
-        if (
-          !result.published ||
-          !result.publicPath?.startsWith("/") ||
-          result.publicPath.startsWith("//")
-        )
+        if (!result.published)
           throw new Error("Publicarea nu s-a încheiat. Încearcă din nou.");
         if (!isAdmin) void reportPublicationConversion(value.id);
-        router.replace(result.publicPath);
+        await workspace?.refreshProperty(value.id);
+        router.replace(paths.preview(value.id));
       }
       navigating = true;
     } catch (reason) {
@@ -708,7 +732,10 @@ function PropertyEditorForm({
             data-guide-requirement={presentationRequirement}
             data-guide-photo-count={property.images.length}
           >
-            <section className={intake ? "form-card" : "editor-form-section"}>
+            <section
+              id={intake ? undefined : "detalii-proprietate"}
+              className={intake ? "form-card" : "editor-form-section"}
+            >
               <div className="form-section-title">
                 {intake && <span>01</span>}
                 <h2 data-guide-details-title>{t.details}</h2>
@@ -1153,34 +1180,26 @@ function PropertyEditorForm({
                 Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
                 spune povestea ta.
               </p>
-              <div className="template-choices" data-guide-design-input>
-                {templates.map((template) => (
-                  <button
-                    key={template.id}
-                    className={`template-choice ${property.template === template.id ? "selected" : ""}`}
-                    data-guide-template-choice
-                    aria-pressed={property.template === template.id}
-                    onClick={() => update("template", template.id)}
-                  >
-                    <TemplateMiniature
-                      template={template.id}
-                      image={property.images[0]}
-                    />
-                    <div>
-                      <span>
-                        <strong>{template.name}</strong>
-                        <small>{template.tag}</small>
-                      </span>
-                      <span className="radio-circle">
-                        {property.template === template.id && (
-                          <Check size={14} />
-                        )}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <PropertyTemplateChoices
+                value={property.template}
+                image={property.images[0]}
+                onChange={(template) => update("template", template)}
+                guide
+              />
             </section>
+            {canPublishPresentation && !isPublished && (
+              <section className="editor-form-section">
+                <div className="form-section-title">
+                  <h2 id="editor-publication-packages-title">Alege pachetul</h2>
+                </div>
+                <PublicationPackagePicker
+                  value={selectedPackage}
+                  onChange={setSelectedPackage}
+                  administrator={isAdmin}
+                  editorHeadingId="editor-publication-packages-title"
+                />
+              </section>
+            )}
             {intake ? (
               intake.account(property, presentationRequirement)
             ) : (
@@ -1212,10 +1231,22 @@ function PropertyEditorForm({
                     ? preparingPresentation
                     : publishing
                       ? "Publicăm prezentarea…"
-                      : canPublishPresentation
-                        ? "Publică prezentarea"
-                        : "Previzualizează proprietatea"}
+                      : !canPublishPresentation
+                        ? "Previzualizează proprietatea"
+                        : isPublished
+                          ? "Salvează și deschide prezentarea"
+                          : "Publică prezentarea"}
                 </button>
+                {!isPublished &&
+                  selectedPackage === "video" &&
+                  !demo &&
+                  !isAdmin && (
+                    <small className="publication-payment-note">
+                      Prezentarea se publică după confirmarea plății de{" "}
+                      {publicationPackages.video.price} RON. Videoclipul se
+                      adaugă când este gata.
+                    </small>
+                  )}
               </div>
             )}
           </div>
