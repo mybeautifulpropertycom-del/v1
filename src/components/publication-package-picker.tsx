@@ -1,6 +1,5 @@
 "use client";
-import { useState } from "react";
-import { Images, Play, Video } from "lucide-react";
+import { useId, useState } from "react";
 import {
   publicationPackages,
   type PublicationPackage,
@@ -23,6 +22,7 @@ export function PublicationPackagePicker({
   editorHeadingId?: string;
 }) {
   const [exampleOpen, setExampleOpen] = useState(false);
+  const packageId = useId();
   return (
     <fieldset
       className={
@@ -37,7 +37,15 @@ export function PublicationPackagePicker({
       <div className="publication-package-options">
         {(["photos", "video"] as const).map((id) => {
           const offer = publicationPackages[id];
-          const Icon = offer.includesVideo ? Video : Images;
+          const priceId = `${packageId}-${id}-price`;
+          const price =
+            administrator || offer.price === 0 ? (
+              "Gratuit"
+            ) : (
+              <>
+                {offer.price} <small>RON</small>
+              </>
+            );
           const terms = administrator
             ? offer.includesVideo
               ? "Generarea videoclipului folosește credite API."
@@ -57,34 +65,20 @@ export function PublicationPackagePicker({
                   name="publication-package"
                   value={id}
                   checked={value === id}
+                  aria-describedby={editorHeadingId ? priceId : undefined}
                   disabled={locked && value !== id}
                   onChange={() => onChange(id)}
                 />
                 <span className="publication-package-content">
-                  <span className="publication-package-name">
-                    {editorHeadingId && (
-                      <span className="publication-package-icon">
-                        <Icon size={17} aria-hidden="true" />
-                      </span>
-                    )}
-                    {offer.name}
-                  </span>
-                  <strong>
-                    {administrator || offer.price === 0 ? (
-                      "Gratuit"
-                    ) : (
-                      <>
-                        {offer.price} <small>RON</small>
-                      </>
-                    )}
-                  </strong>
+                  <span className="publication-package-name">{offer.name}</span>
+                  {!editorHeadingId && <strong>{price}</strong>}
                   <span>{offer.description}</span>
-                  {!editorHeadingId && <small>{terms}</small>}
+                  <small>{terms}</small>
                 </span>
               </label>
               {editorHeadingId && (
                 <div className="publication-package-footer">
-                  <small>{terms}</small>
+                  <strong id={priceId}>{price}</strong>
                   {offer.includesVideo && (
                     <button
                       type="button"
@@ -92,7 +86,6 @@ export function PublicationPackagePicker({
                       aria-haspopup="dialog"
                       onClick={() => setExampleOpen(true)}
                     >
-                      <Play size={14} aria-hidden="true" />
                       Vezi exemplu
                     </button>
                   )}

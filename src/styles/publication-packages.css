@@ -124,13 +124,13 @@ body:has(.property-editor-dialog[open]) {
   flex-direction: column;
   padding: 0;
   border-color: #e4e0d9;
-  background: #fcfbf8;
+  background: #fff;
   color: var(--ink);
 }
 .publication-packages-editor .publication-package[data-selected="true"] {
   border-color: #b49c7f;
-  background: #f8f1e8;
-  box-shadow: inset 0 0 0 1px #b49c7f35;
+  background: #fffdfa;
+  box-shadow: none;
 }
 .publication-packages-editor .publication-package:focus-within {
   outline: none;
@@ -141,36 +141,19 @@ body:has(.property-editor-dialog[open]) {
 }
 .publication-packages-editor .publication-package > label {
   flex: 1;
-  padding: 16px 18px 14px;
+  padding: 16px 18px 13px;
 }
 .publication-packages-editor .publication-package input {
-  top: 24px;
+  top: 18px;
   right: 18px;
   accent-color: #97714f;
 }
 .publication-packages-editor .publication-package-content {
-  gap: 9px;
+  gap: 7px;
 }
 .publication-packages-editor .publication-package-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding-right: 24px;
-  font: 700 14px/1.35 var(--workspace-font);
-}
-.publication-package-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #eee8df;
-  color: #74573d;
-}
-.publication-packages-editor .publication-package-content > strong {
-  font: 750 25px/1.15 var(--workspace-font);
-  letter-spacing: -0.02em;
+  font: 700 15px/1.35 var(--workspace-font);
 }
 .publication-packages-editor .publication-package-content > span:last-of-type {
   line-height: 1.55;
@@ -182,19 +165,21 @@ body:has(.property-editor-dialog[open]) {
   align-items: center;
   justify-content: space-between;
   column-gap: 12px;
-  min-height: 44px;
+  min-height: 46px;
   margin-inline: 18px;
   border-top: 1px solid #e4e0d9;
 }
-.publication-package-footer > small {
-  padding-block: 6px;
+.publication-package-footer > strong {
+  font: 750 18px/1.2 var(--workspace-font);
+}
+.publication-package-footer > strong small {
   color: #62685d;
-  font: 600 11px/1.4 var(--workspace-font);
+  font-size: 11px;
+  font-weight: 600;
 }
 .publication-example-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   min-height: 36px;
   border: 0;
   border-radius: 4px;
@@ -205,6 +190,11 @@ body:has(.property-editor-dialog[open]) {
 }
 .publication-example-button:hover {
   text-decoration: underline;
+}
+@media (max-width: 767px) {
+  .publication-packages-editor .publication-package-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .publish-choice-continue {
   width: 100%;
