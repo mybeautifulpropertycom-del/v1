@@ -36,8 +36,8 @@ test("first successful profile completion confirms save then redirects once, lat
   await expect(page).toHaveURL(/\/panou$/, { timeout: 6000 });
   await page.goto("/panou/profil");
   await page
-    .getByLabel("O scurtă prezentare")
-    .fill("A thoughtful approach to finding your next home.");
+    .getByLabel("Număr de telefon", { exact: true })
+    .fill("+1 555 123 4568");
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
     .click();

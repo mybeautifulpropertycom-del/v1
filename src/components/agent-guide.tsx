@@ -16,7 +16,7 @@ import {
 } from "@/lib/property-guide";
 import { guidePlacement } from "@/lib/guide-placement";
 
-const profileGuideFields = ["agency", "phone", "bio"] as const;
+const profileGuideFields = ["agency", "phone"] as const;
 type ProfileGuideField = (typeof profileGuideFields)[number];
 
 type Tip = {

@@ -14,12 +14,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
-import {
-  MAX_PROFILE_BIO_LENGTH,
-  profileErrors,
-  type Profile,
-} from "@/lib/model";
-import { requestProfileBio } from "@/lib/profile-bio-client";
+import { profileErrors, type Profile } from "@/lib/model";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 import {
   isProfileBioRole,
@@ -32,7 +27,7 @@ export function ProfileEditor() {
   const router = useRouter();
   const fileStatusId = useId();
   const [fileName, setFileName] = useState("");
-  const { profile, saveProfile, uploadAvatar, notify, demo, managedOwnerId } =
+  const { profile, saveProfile, uploadAvatar, notify, managedOwnerId } =
     useWorkspace();
   const {
     access: agencyAccess,
@@ -56,28 +51,6 @@ export function ProfileEditor() {
   const focusRoleNext = useRef(false);
   const role = agencyName ? "agent" : form.profile_role;
   const displayAgencyName = agencyName || form.agency;
-  const [remaining, setRemaining] = useState<number | null>(null);
-  const [generatingBio, setGeneratingBio] = useState(false);
-  const [bioError, setBioError] = useState("");
-  const bioTooLong =
-    form.bio !== profile.bio && form.bio.length > MAX_PROFILE_BIO_LENGTH;
-  useEffect(() => {
-    if (demo) return;
-    const controller = new AbortController();
-    void requestProfileBio(
-      undefined,
-      AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-      managedOwnerId,
-    )
-      .then(({ remaining: count }) => {
-        if (!controller.signal.aborted && count !== undefined)
-          setRemaining((current) => Math.min(current ?? count, count));
-      })
-      .catch(() => {
-        // A failed quota check leaves manual editing and generation available.
-      });
-    return () => controller.abort();
-  }, [demo, profile.id, managedOwnerId]);
   useEffect(() => {
     if (!redirecting) return;
     const timer = setTimeout(() => router.push(home), 3000);
@@ -96,13 +69,12 @@ export function ProfileEditor() {
     setForm((current) => ({ ...current, profile_role: value }));
     setEditingRole(false);
     setSaved(false);
-    setBioError("");
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (uploading || busy || generatingBio || redirecting) return;
+    if (uploading || busy || redirecting) return;
     setError("");
-    const updatedProfile = { ...form, profile_role: role };
+    const updatedProfile = { ...form, profile_role: role, bio: profile.bio };
     const errors = profileErrors(updatedProfile);
     if (errors.length) {
       setError(errors.join(" "));
@@ -122,45 +94,6 @@ export function ProfileEditor() {
       );
     } finally {
       setBusy(false);
-    }
-  }
-  async function generateBio() {
-    if (
-      !role ||
-      generatingBio ||
-      busy ||
-      uploading ||
-      redirecting ||
-      remaining === 0
-    )
-      return;
-    setGeneratingBio(true);
-    setBioError("");
-    try {
-      const result = await requestProfileBio(
-        {
-          role,
-          agency: role === "agent" ? displayAgencyName : "",
-          previousBio: form.bio.slice(0, 1000),
-        },
-        undefined,
-        managedOwnerId,
-      );
-      if (result.remaining !== undefined) setRemaining(result.remaining);
-      if (result.error) throw new Error(result.error);
-      const bio = result.bio;
-      if (!bio || bio.length > MAX_PROFILE_BIO_LENGTH)
-        throw new Error("Prezentarea generată nu a putut fi citită.");
-      setForm((current) => ({ ...current, bio }));
-      setSaved(false);
-    } catch (error) {
-      setBioError(
-        error instanceof Error && error.name === "Error"
-          ? error.message
-          : "Prezentarea nu a putut fi generată. Încearcă din nou.",
-      );
-    } finally {
-      setGeneratingBio(false);
     }
   }
   return (
@@ -295,7 +228,7 @@ export function ProfileEditor() {
                     ref={focusRoleField}
                     data-profile-guide-field="agency"
                     value=""
-                    disabled={generatingBio || busy}
+                    disabled={busy}
                     onChange={(event) => {
                       if (isProfileBioRole(event.target.value))
                         chooseRole(event.target.value);
@@ -342,7 +275,7 @@ export function ProfileEditor() {
                   <button
                     type="button"
                     className="text-button"
-                    disabled={generatingBio || busy}
+                    disabled={busy}
                     onClick={() => {
                       focusRoleNext.current = true;
                       setEditingRole(true);
@@ -383,72 +316,6 @@ export function ProfileEditor() {
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
               />
             </label>
-            <div className="full-width">
-              <label>
-                {t.bio}
-                <textarea
-                  data-profile-guide-field="bio"
-                  data-guide-issue={
-                    bioTooLong
-                      ? "Scurtează prezentarea înainte de salvare."
-                      : undefined
-                  }
-                  rows={4}
-                  maxLength={MAX_PROFILE_BIO_LENGTH}
-                  aria-describedby="profile-bio-hint"
-                  aria-invalid={bioTooLong}
-                  readOnly={generatingBio}
-                  placeholder="Câteva cuvinte despre tine și felul în care lucrezi..."
-                  value={form.bio}
-                  onChange={(e) => {
-                    setSaved(false);
-                    setForm({ ...form, bio: e.target.value });
-                  }}
-                />
-              </label>
-              <div className="profile-bio-footer">
-                <small id="profile-bio-hint">
-                  {form.bio.length} / {MAX_PROFILE_BIO_LENGTH} caractere.{" "}
-                  {bioTooLong
-                    ? "Scurtează prezentarea înainte de salvare."
-                    : form.bio.length > MAX_PROFILE_BIO_LENGTH
-                      ? "Poți păstra textul actual. Un text nou poate avea cel mult 300 de caractere."
-                      : "Scrie simplu, personal și sincer."}
-                </small>
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => void generateBio()}
-                  title={
-                    demo
-                      ? "Generarea este disponibilă după autentificare."
-                      : remaining === 0
-                        ? "Limita de generări AI a fost atinsă."
-                        : !role
-                          ? "Alege tipul de profil înainte de generare."
-                          : undefined
-                  }
-                  disabled={
-                    demo ||
-                    !role ||
-                    generatingBio ||
-                    busy ||
-                    uploading ||
-                    redirecting ||
-                    remaining === 0
-                  }
-                >
-                  {generatingBio
-                    ? "Generăm descrierea…"
-                    : "Generează descrierea"}
-                </button>
-              </div>
-              {bioError && (
-                <p className="form-error" role="alert">
-                  {bioError}
-                </p>
-              )}
-            </div>
           </div>
           {error && (
             <p className="form-error" role="alert">
@@ -463,7 +330,7 @@ export function ProfileEditor() {
             <button
               data-guide-profile-save
               className="button primary"
-              disabled={busy || uploading || generatingBio || redirecting}
+              disabled={busy || uploading || redirecting}
             >
               <Save size={16} />
               {busy ? ro.common.saving : ro.common.save}
@@ -492,7 +359,6 @@ export function ProfileEditor() {
             {role === "agent" && displayAgencyName.trim() && (
               <span>{displayAgencyName}</span>
             )}
-            <p>{form.bio || "Prezentarea ta va apărea aici."}</p>
             <div className="preview-contact">
               <span>
                 <Mail size={16} />

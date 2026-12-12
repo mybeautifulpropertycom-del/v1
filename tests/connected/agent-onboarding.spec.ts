@@ -189,10 +189,6 @@ test("a new agent gets an automatic compact hint once, with only a red point aft
   ).toBeFocused();
   await page.getByLabel("Număr de telefon", { exact: true }).fill("0755436284");
   await page.getByLabel("Număr de telefon", { exact: true }).press("Tab");
-  const bio = page.locator('[data-profile-guide-field="bio"]');
-  await expect(bio).toHaveAttribute("data-guide-highlight", "true");
-  await bio.fill("Te ajut să găsești locuința potrivită.");
-  await bio.press("Tab");
   await expect(page.locator("[data-guide-profile-save]")).toHaveAttribute(
     "data-guide-highlight",
     "true",
@@ -800,11 +796,7 @@ test("the profile tour starts at the optional agency and Tab skips the signup em
   await expect(phone).toHaveAttribute("data-guide-highlight", "true");
   await phone.fill("0755436284");
   await phone.press("Tab");
-  const bio = page.locator('[data-profile-guide-field="bio"]');
-  await expect(bio).toBeFocused();
-  await expect(bio).toHaveAttribute("data-guide-highlight", "true");
-  await bio.fill("");
-  await bio.press("Tab");
+  await expect(page.locator("[data-guide-profile-save]")).toBeFocused();
   await expect(page.locator("[data-guide-profile-save]")).toHaveAttribute(
     "data-guide-highlight",
     "true",
@@ -829,8 +821,7 @@ for (const width of [1440, 390]) {
     await tip.getByRole("button", { name: "Restrânge indiciul" }).click();
     for (const [field, value, next] of [
       ["agency", "Agenția Exemplu", '[data-profile-guide-field="phone"]'],
-      ["phone", "0755436284", '[data-profile-guide-field="bio"]'],
-      ["bio", "", "[data-guide-profile-save]"],
+      ["phone", "0755436284", "[data-guide-profile-save]"],
     ]) {
       const control = page.locator(`[data-profile-guide-field="${field}"]`);
       for (const edge of ["above", "below"]) {

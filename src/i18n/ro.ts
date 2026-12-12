@@ -13,9 +13,9 @@ export const ro = {
   },
   profile: {
     eyebrow: "OMUL DIN SPATELE PROPRIETĂȚILOR",
-    title: "Câteva cuvinte despre tine.",
+    title: "Profilul meu",
     intro:
-      "Prezintă-te o singură dată. Detaliile tale vor apărea pe toate paginile proprietăților.",
+      "Actualizează datele de contact afișate pe paginile proprietăților tale.",
     saved:
       "Profilul tău a fost salvat. Toate site-urile proprietăților sunt actualizate.",
     contactTitle: "Detalii de contact.",
@@ -25,7 +25,6 @@ export const ro = {
     agency: "Agenție imobiliară",
     email: "E-mail public de contact",
     phone: "Număr de telefon",
-    bio: "O scurtă prezentare",
     sync: "Un singur profil. Toate proprietățile.",
     syncDescription:
       "Actualizează detaliile aici, iar proprietățile publicate vor afișa automat modificările.",

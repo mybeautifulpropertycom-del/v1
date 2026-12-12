@@ -45,30 +45,12 @@ test("profile uploads use owned storage and the saved portrait survives a reload
   await expect(page.locator(".profile-preview-avatar img")).toHaveCount(0);
 });
 
-test("profile introductions can be generated three times and edited, with an empty agency", async ({
+test("profile roles can be changed without editing the saved introduction", async ({
   page,
 }) => {
   const state = await workspace(page);
   const original = state.profile.bio;
   state.profile.agency = "";
-  let remaining = 3;
-  const roles: string[] = [];
-  await page.route("**/api/profile-bio", async (route) => {
-    expect(route.request().headers().authorization).toBe(
-      `Bearer ${state.token}`,
-    );
-    if (route.request().method() === "GET")
-      return route.fulfill({ json: { remaining } });
-    const { role, agency } = route.request().postDataJSON();
-    expect(agency).toBe("");
-    roles.push(role);
-    const bio =
-      role === "owner"
-        ? "Îți prezint proprietatea mea și răspund la întrebări."
-        : "Prezint proprietățile prin informații clare și organizez vizionări.";
-    return route.fulfill({ json: { bio, remaining: --remaining } });
-  });
-
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/panou/profil");
   const bio = page.getByRole("textbox", {
@@ -88,9 +70,9 @@ test("profile introductions can be generated three times and edited, with an emp
   });
   const generate = page.getByRole("button", { name: "Generează descrierea" });
   const agency = page.getByLabel("Agenție imobiliară", { exact: true });
-  await expect(bio).toHaveAttribute("maxlength", "300");
+  await expect(bio).toHaveCount(0);
   await expect(role).toHaveValue("");
-  await expect(generate).toBeDisabled();
+  await expect(generate).toHaveCount(0);
   await expect(agency).toHaveCount(0);
   await role.selectOption("agent");
   await expect(role).toHaveCount(0);
@@ -110,52 +92,22 @@ test("profile introductions can be generated three times and edited, with an emp
   await expect(
     page.getByRole("combobox", { name: "Tipul prezentării" }),
   ).toHaveCount(0);
-  await generate.click();
-  await expect(bio).toHaveValue(
-    "Îți prezint proprietatea mea și răspund la întrebări.",
-  );
-  expect(state.profile.bio).toBe(original);
   await save.click();
   await expect(page.getByRole("status")).toContainText("salvat");
   expect(state.profile.profile_role).toBe("owner");
   expect(state.profile.agency).toBe("");
+  expect(state.profile.bio).toBe(original);
   await page.reload();
   await expect(agency).toHaveCount(0);
   await expect(role).toHaveCount(0);
   await changeRole.click();
   await role.selectOption("agent");
-  await generate.click();
-  await expect(bio).toHaveValue(
-    "Prezint proprietățile prin informații clare și organizez vizionări.",
-  );
-  await expect(
-    page.getByText(
-      /Mai ai .* generăr|Mai ai o generare|Până la trei generări AI/,
-    ),
-  ).toHaveCount(0);
-  await expect(generate).toHaveCSS("min-height", "30px");
-  const hintBox = (await page.locator("#profile-bio-hint").boundingBox())!;
-  const generateBox = (await generate.boundingBox())!;
-  const bioBox = (await bio.boundingBox())!;
-  expect(
-    Math.abs(
-      hintBox.y + hintBox.height / 2 - generateBox.y - generateBox.height / 2,
-    ),
-  ).toBeLessThan(2);
-  expect(hintBox.y - (bioBox.y + bioBox.height)).toBeLessThan(12);
-  await generate.click();
-  await expect(generate).toBeDisabled();
-  expect(roles).toEqual(["owner", "agent", "agent"]);
-  await bio.fill("Îți răspund la întrebări și stabilim împreună o vizionare.");
   await save.click();
   await expect(page.getByRole("status")).toContainText("salvat");
   await page.reload();
-  await expect(generate).toBeDisabled();
-  await expect(bio).toHaveValue(
-    "Îți răspund la întrebări și stabilim împreună o vizionare.",
-  );
   await expect(agency).toHaveValue("");
   expect(state.profile.profile_role).toBe("agent");
+  expect(state.profile.bio).toBe(original);
 });
 
 test("deleting a property removes its page entry and saved photos but keeps its lead", async ({

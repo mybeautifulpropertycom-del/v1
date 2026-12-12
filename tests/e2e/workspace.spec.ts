@@ -393,7 +393,7 @@ test("mobile dashboard, editor, and three designs fit the viewport", async ({
   await page.getByRole("button", { name: "Deschide meniul" }).click();
   await page.getByRole("link", { name: "Profilul meu", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Câteva cuvinte despre tine." }),
+    page.getByRole("heading", { name: "Profilul meu", exact: true }),
   ).toBeVisible();
   for (const route of [
     "/panou",

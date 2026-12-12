@@ -213,12 +213,6 @@ test("the selected account keeps its own profile, inbox, templates and promotion
     viewing_scheduled_time: null,
   };
   const home = `/panou/cont/${agent.id}`;
-  await page.route("**/api/profile-bio?**", (route) => {
-    expect(new URL(route.request().url()).searchParams.get("owner")).toBe(
-      agent.id,
-    );
-    return route.fulfill({ json: { remaining: 3 } });
-  });
   await page.route("**/api/admin/**", (route) => {
     expect(route.request().headers().authorization).toBe(
       `Bearer ${session.token}`,
