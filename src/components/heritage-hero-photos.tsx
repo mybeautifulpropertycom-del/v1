@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { PropertyImage } from "./property-image";
+import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { useHeroSlideshow } from "./use-hero-slideshow";
 
 const demoPhotoOrder = [0, 2, 1, 5, 6];
@@ -25,8 +26,12 @@ export function HeritageHeroPhotos({
     return [...new Set(candidates.filter(Boolean))].slice(0, 5);
   }, [images, sample]);
   const [focused, setFocused] = useState(false);
-  const { background, selected, requested, current, showPhoto } =
-    useHeroSlideshow(photos, inDisplayOrder, focused);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const { background, selected, requested, current } = useHeroSlideshow(
+    photos,
+    inDisplayOrder,
+    focused || lightbox !== null,
+  );
 
   return (
     <>
@@ -63,9 +68,10 @@ export function HeritageHeroPhotos({
               <button
                 key={src}
                 type="button"
-                aria-label={`Afișează fotografia ${index + 1}`}
-                aria-pressed={index === current}
-                onClick={() => showPhoto(index)}
+                aria-label={`Deschide galeria la fotografia ${index + 1}`}
+                aria-haspopup="dialog"
+                data-current={index === current ? "" : undefined}
+                onClick={() => setLightbox(images.indexOf(src))}
               >
                 <PropertyImage
                   src={src}
@@ -82,6 +88,14 @@ export function HeritageHeroPhotos({
             ))}
           </div>
         </div>
+      )}
+      {lightbox !== null && images[lightbox] && (
+        <PropertyPhotoDialog
+          images={images}
+          title={title}
+          initial={lightbox}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </>
   );

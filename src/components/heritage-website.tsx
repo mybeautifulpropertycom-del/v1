@@ -3,11 +3,12 @@ import { EditorialWebsite } from "./editorial-website";
 import { PropertySectionLinks } from "./property-section-links";
 import { HeritageHeroPhotos } from "./heritage-hero-photos";
 import { AgencyWordmark } from "./agency-wordmark";
+import { usePropertyContactConversion } from "./property-contact-conversions";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, MapPin, Menu } from "lucide-react";
-import { formatPrice } from "@/lib/model";
+import { useState } from "react";
+import { ArrowLeft, ArrowUpRight, MapPin, Phone } from "lucide-react";
+import { formatPrice, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { ViewingDialog } from "./viewing-dialog";
 import { EditableText } from "./website-editable-text";
@@ -25,7 +26,8 @@ export function HeritageWebsite({
   previewBackLink,
 }: PropertyWebsiteProps) {
   const [viewing, setViewing] = useState(false);
-  const mobileMenu = useRef<HTMLDetailsElement>(null);
+  const trackContact = usePropertyContactConversion();
+  const phone = safePhone(profile.phone);
   const isPreview = preview || sample;
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const size = `${property.area.toLocaleString("ro-RO")} ${unit}`;
@@ -36,16 +38,12 @@ export function HeritageWebsite({
       : "Preț de vânzare";
   const bedrooms = `${property.bedrooms} ${property.bedrooms === 1 ? "dormitor" : "dormitoare"}`;
   const bathrooms = `${property.bathrooms} ${property.bathrooms === 1 ? "baie" : "băi"}`;
-  const openViewing = () => {
-    if (mobileMenu.current) mobileMenu.current.open = false;
-    setViewing(true);
-  };
   const tourButton = (className = "heritage-button") => (
     <button
       type="button"
       className={className}
       aria-haspopup="dialog"
-      onClick={openViewing}
+      onClick={() => setViewing(true)}
     >
       Programează o vizionare <ArrowUpRight size={15} />
     </button>
@@ -100,30 +98,20 @@ export function HeritageWebsite({
                   <PropertySectionLinks property={property} sample={sample} />
                 </nav>
                 <div className="heritage-nav-actions">
-                  <details
-                    className="heritage-mobile-menu"
-                    ref={mobileMenu}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape" && event.currentTarget.open) {
-                        event.currentTarget.open = false;
-                        event.currentTarget.querySelector("summary")?.focus();
+                  {/\d/.test(phone) && (
+                    <a
+                      className="heritage-nav-call"
+                      href={`tel:${phone}`}
+                      aria-label={
+                        profile.profile_role === "owner"
+                          ? "Apelează proprietarul"
+                          : "Apelează agentul"
                       }
-                    }}
-                  >
-                    <summary aria-label="Meniu">
-                      <Menu size={18} aria-hidden="true" />
-                    </summary>
-                    <nav aria-label="Navigarea proprietății">
-                      <PropertySectionLinks
-                        property={property}
-                        sample={sample}
-                        onNavigate={() => {
-                          if (mobileMenu.current)
-                            mobileMenu.current.open = false;
-                        }}
-                      />
-                    </nav>
-                  </details>
+                      onClick={() => trackContact("phone")}
+                    >
+                      <Phone size={16} aria-hidden="true" />
+                    </a>
+                  )}
                   {tourButton("heritage-nav-tour")}
                 </div>
               </header>

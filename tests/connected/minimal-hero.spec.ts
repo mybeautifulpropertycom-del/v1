@@ -255,9 +255,9 @@ test("Minimal moves the thumbnail with the hero after the next photo decodes", a
     const thumbnails = page.getByRole("group", {
       name: "Fotografii din prezentare",
     });
-    const active = thumbnails.getByRole("button", { pressed: true });
+    const active = thumbnails.locator("button[data-current]");
     await expect(cover.locator("img")).toHaveCount(1);
-    await expect(active).toHaveAccessibleName("Afișează fotografia 1");
+    await expect(active).toHaveAccessibleName("Deschide galeria la fotografia 1");
     expect(fullSizeRequests).not.toContain(
       "/images/template-property/03-exterior.webp",
     );
@@ -270,10 +270,10 @@ test("Minimal moves the thumbnail with the hero after the next photo decodes", a
       )
       .toBe(true);
     await expect(current).toHaveAttribute("data-hero-photo-index", "0");
-    await expect(active).toHaveAccessibleName("Afișează fotografia 1");
+    await expect(active).toHaveAccessibleName("Deschide galeria la fotografia 1");
     releaseNext();
     await expect(current).toHaveAttribute("data-hero-photo-index", "1");
-    await expect(active).toHaveAccessibleName("Afișează fotografia 2");
+    await expect(active).toHaveAccessibleName("Deschide galeria la fotografia 2");
     await expect(current).toHaveCSS("transition-duration", "1.8s");
     for (const index of [2, 3, 4]) {
       await page.clock.fastForward(8000);
@@ -282,7 +282,7 @@ test("Minimal moves the thumbnail with the hero after the next photo decodes", a
         String(index),
       );
       await expect(active).toHaveAccessibleName(
-        `Afișează fotografia ${index + 1}`,
+        `Deschide galeria la fotografia ${index + 1}`,
       );
     }
     await expect(active).toBeInViewport({ ratio: 0.99 });

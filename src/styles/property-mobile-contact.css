@@ -75,6 +75,7 @@
   }
 
   .property-mobile-contact[data-has-form]:not([hidden]) {
+    position: sticky;
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }

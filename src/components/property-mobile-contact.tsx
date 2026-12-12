@@ -50,19 +50,12 @@ export function PropertyMobileContact({
       }
       const bottom = window.innerHeight;
       const footerRect = footer.getBoundingClientRect();
-      const browsing =
+      const showInContent =
         start.getBoundingClientRect().top < bottom &&
-        contact.getBoundingClientRect().top >= bottom;
-      // A tall phone may still show the end of the contact form above the footer.
+        (hasForm || contact.getBoundingClientRect().top >= bottom);
       const atFooter = footerRect.top < bottom && footerRect.bottom > 0;
       setPosition(
-        atFooter
-          ? hasForm
-            ? "hidden"
-            : "footer"
-          : browsing
-            ? "content"
-            : "hidden",
+        atFooter ? "footer" : showInContent ? "content" : "hidden",
       );
     };
     const schedule = () => {
