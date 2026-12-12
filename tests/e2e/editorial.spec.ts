@@ -270,11 +270,32 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
   await contact
     .getByRole("button", { name: "Închide formularul de vizionare" })
     .click();
+  await page.locator("#contact").evaluate((section) =>
+    section.scrollIntoView({ block: "start", behavior: "instant" }),
+  );
+  await expect(dock).toBeHidden();
+
+  const footer = page.locator(".estate-footer");
+  const revealFooter = (fraction: number) =>
+    footer.evaluate((element, visibleFraction) => {
+      const rect = element.getBoundingClientRect();
+      window.scrollBy({
+        top: rect.top + rect.height * visibleFraction - window.innerHeight,
+        behavior: "instant",
+      });
+    }, fraction);
+  await revealFooter(0.25);
+  await expect(dock).toBeHidden();
+  await revealFooter(0.75);
+  await expect(dock).toBeInViewport();
+
   await page.evaluate(() =>
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: "instant",
+    }),
   );
   await expect(dock).toBeInViewport();
-  const footer = page.locator(".estate-footer");
   await expect(footer).toBeInViewport({ ratio: 0.99 });
   const footerBounds = (await footer.boundingBox())!;
   const dockBounds = (await dock.boundingBox())!;

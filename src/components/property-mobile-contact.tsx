@@ -52,8 +52,11 @@ export function PropertyMobileContact({
       const footerRect = footer.getBoundingClientRect();
       const showInContent =
         start.getBoundingClientRect().top < bottom &&
-        (hasForm || contact.getBoundingClientRect().top >= bottom);
-      const atFooter = footerRect.top < bottom && footerRect.bottom > 0;
+        contact.getBoundingClientRect().top >= bottom;
+      const footerThreshold = hasForm
+        ? footerRect.top + footerRect.height / 2
+        : footerRect.top;
+      const atFooter = footerThreshold < bottom && footerRect.bottom > 0;
       setPosition(
         atFooter ? "footer" : showInContent ? "content" : "hidden",
       );

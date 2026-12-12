@@ -120,11 +120,7 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     );
 
     await bringIntoView("#contact");
-    if (hasViewingForm) {
-      await expect(bar).toBeVisible();
-    } else {
-      await expect(bar).toBeHidden();
-    }
+    await expect(bar).toBeHidden();
     await bringIntoView(".property-footer");
     await expect(bar).toBeVisible();
     const position = await bar.evaluate((element) => {
