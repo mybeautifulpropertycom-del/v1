@@ -38,10 +38,6 @@ export function PublicationPackagePicker({
         {(["photos", "video"] as const).map((id) => {
           const offer = publicationPackages[id];
           const priceId = `${packageId}-${id}-price`;
-          const recommendationId =
-            editorHeadingId && offer.includesVideo
-              ? `${packageId}-${id}-recommendation`
-              : undefined;
           const price =
             administrator || offer.price === 0 ? (
               "Gratuit"
@@ -63,27 +59,13 @@ export function PublicationPackagePicker({
               key={id}
               data-selected={value === id}
             >
-              {recommendationId && (
-                <span
-                  className="publication-package-recommendation"
-                  id={recommendationId}
-                >
-                  Recomandat
-                </span>
-              )}
               <label>
                 <input
                   type="radio"
                   name="publication-package"
                   value={id}
                   checked={value === id}
-                  aria-describedby={
-                    recommendationId
-                      ? `${recommendationId} ${priceId}`
-                      : editorHeadingId
-                        ? priceId
-                        : undefined
-                  }
+                  aria-describedby={editorHeadingId ? priceId : undefined}
                   disabled={locked && value !== id}
                   onChange={() => onChange(id)}
                 />

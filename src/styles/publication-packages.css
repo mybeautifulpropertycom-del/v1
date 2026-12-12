@@ -137,21 +137,6 @@ body:has(.property-editor-dialog[open]) {
   background: #fffefc;
   box-shadow: none;
 }
-.publication-package-recommendation {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 18px;
-  transform: translateY(-50%);
-  padding: 3px 9px;
-  border: 1px solid #e4d7c5;
-  border-radius: 999px;
-  background: #f8f0e2;
-  color: #66503a;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.2;
-  pointer-events: none;
-}
 .publication-packages-editor .publication-package:focus-within {
   outline: none;
 }
@@ -238,7 +223,6 @@ body:has(.property-editor-dialog[open]) {
 @media (max-width: 767px) {
   .publication-packages-editor .publication-package-options {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 17px;
   }
 }
 .publish-choice-continue {
