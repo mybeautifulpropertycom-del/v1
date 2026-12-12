@@ -141,7 +141,7 @@ body:has(.property-editor-dialog[open]) {
 }
 .publication-packages-editor .publication-package > label {
   flex: 1;
-  padding: 16px 18px 13px;
+  padding: 17px 18px 14px;
 }
 .publication-packages-editor .publication-package input {
   top: 18px;
@@ -149,7 +149,7 @@ body:has(.property-editor-dialog[open]) {
   accent-color: #97714f;
 }
 .publication-packages-editor .publication-package-content {
-  gap: 7px;
+  gap: 6px;
 }
 .publication-packages-editor .publication-package-name {
   padding-right: 24px;
@@ -165,17 +165,24 @@ body:has(.property-editor-dialog[open]) {
   align-items: center;
   justify-content: space-between;
   column-gap: 12px;
-  min-height: 46px;
+  min-height: 57px;
   margin-inline: 18px;
-  border-top: 1px solid #e4e0d9;
+  padding-block: 7px;
+  border-top: 1px solid #ebe5de;
 }
-.publication-package-footer > strong {
+.publication-package-cost {
+  display: grid;
+  gap: 2px;
+}
+.publication-package-cost > strong {
   font: 750 18px/1.2 var(--workspace-font);
 }
-.publication-package-footer > strong small {
+.publication-package-cost > small,
+.publication-package-cost > strong small {
   color: #62685d;
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.4;
 }
 .publication-example-button {
   display: inline-flex;

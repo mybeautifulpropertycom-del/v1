@@ -73,12 +73,15 @@ export function PublicationPackagePicker({
                   <span className="publication-package-name">{offer.name}</span>
                   {!editorHeadingId && <strong>{price}</strong>}
                   <span>{offer.description}</span>
-                  <small>{terms}</small>
+                  {!editorHeadingId && <small>{terms}</small>}
                 </span>
               </label>
               {editorHeadingId && (
                 <div className="publication-package-footer">
-                  <strong id={priceId}>{price}</strong>
+                  <span className="publication-package-cost" id={priceId}>
+                    <strong>{price}</strong>
+                    <small>{terms}</small>
+                  </span>
                   {offer.includesVideo && (
                     <button
                       type="button"
