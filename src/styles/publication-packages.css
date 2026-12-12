@@ -132,8 +132,8 @@ body:has(.property-editor-dialog[open]) {
   color: var(--ink);
 }
 .publication-packages-editor .publication-package[data-selected="true"] {
-  border-color: #bca88f;
-  background: #fffefa;
+  border-color: #c8b7a4;
+  background: #fffefc;
   box-shadow: none;
 }
 .publication-packages-editor .publication-package:focus-within {
@@ -150,7 +150,7 @@ body:has(.property-editor-dialog[open]) {
 .publication-packages-editor .publication-package input {
   top: 20px;
   right: 19px;
-  accent-color: #90765d;
+  accent-color: #9a8167;
 }
 .publication-packages-editor .publication-package-content {
   gap: 7px;
@@ -173,13 +173,13 @@ body:has(.property-editor-dialog[open]) {
   margin: 0 7px 7px;
   padding: 8px 11px;
   border-radius: 8px;
-  background: #f7f5f0;
+  background: #faf8f4;
   color: #39352f;
 }
 .publication-packages-editor
   [data-selected="true"]
   .publication-package-footer {
-  background: linear-gradient(110deg, #faf6ef, #f5eddf);
+  background: linear-gradient(110deg, #fcfaf6, #f8f2e8);
   color: #3d362e;
 }
 .publication-package-cost {
