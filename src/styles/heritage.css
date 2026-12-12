@@ -143,8 +143,10 @@
   --hero-nav-height: 64px;
   --hero-content-shift: 35px;
   --hero-bottom-extension: 24px;
+  --hero-viewport-height: 100dvh;
   --hero-min-height: calc(
-    100dvh + var(--hero-bottom-extension) + var(--hero-content-shift)
+    var(--hero-viewport-height) + var(--hero-bottom-extension) +
+    var(--hero-content-shift)
   );
   position: relative;
   isolation: isolate;
@@ -1128,6 +1130,8 @@
     --hero-gutter: 5.5%;
     --hero-nav-height: 60px;
     --hero-bottom-extension: 40px;
+    /* Keep the hero the same height when the browser toolbar retracts. */
+    --hero-viewport-height: 100svh;
   }
   .heritage-nav {
     gap: 8px;
