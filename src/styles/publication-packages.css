@@ -140,7 +140,7 @@ body:has(.property-editor-dialog[open]) {
 .publication-package-recommendation {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-end: 14px;
+  inset-inline-start: 18px;
   transform: translateY(-50%);
   padding: 3px 9px;
   border: 1px solid #e4d7c5;
