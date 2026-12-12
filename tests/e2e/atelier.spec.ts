@@ -39,29 +39,37 @@ test("Atelier navigation, feature details, tour popup and sample film work", asy
   const desktopNav = page.getByRole("navigation", {
     name: "Navigarea proprietății",
   });
-  const menuButton = page.getByRole("button", { name: "Meniu", exact: true });
-  await expect(desktopNav.getByRole("link", { name: "Detalii" })).toBeVisible();
-  await expect(menuButton).toBeHidden();
-  await expect(page.locator(".atelier-nav-tour")).toBeVisible();
+  const header = page.locator(".atelier-nav");
+  const schedule = header.getByRole("button", {
+    name: "Programează o vizionare",
+  });
+  const call = header.getByRole("link", { name: "Apelează agentul" });
+  const neighbourhood = await page.locator("#neighbourhood").count();
+  await expect(header.locator(".atelier-brand")).toHaveText("The Atelier");
+  await expect(desktopNav.getByRole("link")).toHaveText([
+    "Detalii",
+    "Galerie foto",
+    ...(neighbourhood ? ["Cunoaște zona"] : []),
+    "Calculator de credit",
+    "Contact",
+  ]);
+  await expect(call).toBeHidden();
+  await expect(schedule).toBeVisible();
 
   const desktopViewport = page.viewportSize()!;
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(desktopNav).toBeHidden();
-  await menuButton.click();
-  await expect(page.locator("#atelier-menu")).toBeVisible();
-  await page
-    .locator("#atelier-menu")
-    .getByRole("link", { name: "Detalii" })
-    .click();
-  await expect(page.locator("#atelier-menu")).toHaveCount(0);
-  await menuButton.click();
-  await page
-    .locator("#atelier-menu")
-    .getByRole("link", { name: "Galerie Foto" })
-    .click();
+  await expect(call).toBeVisible();
+  await expect(call).toHaveAttribute("href", "tel:0759773692");
+  await schedule.click();
+  await expect(
+    page.getByRole("dialog", { name: /Să ne întâlnim/ }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.setViewportSize(desktopViewport);
+  await desktopNav.getByRole("link", { name: "Galerie foto" }).click();
   await expect(page).toHaveURL(/#gallery$/);
   await expect(page.locator("#details #gallery")).toBeVisible();
-  await page.setViewportSize(desktopViewport);
   const amenitiesHeading = page
     .locator("#details")
     .getByRole("heading", { name: "Dotările locuinței" });

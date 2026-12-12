@@ -24,8 +24,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Plus,
-  X,
 } from "lucide-react";
 import { formatPrice, safePhone } from "@/lib/model";
 import {
@@ -52,7 +50,6 @@ export function AtelierWebsite({
 }: PropertyWebsiteProps) {
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [viewing, setViewing] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -75,11 +72,8 @@ export function AtelierWebsite({
   const hasConstructionYear = property.construction_year != null;
   const secondary = property.images[1] || property.images[0];
   const detailIndex = Math.min(2, property.images.length - 1);
-  const initials = profile.name
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("");
+  const phone = safePhone(profile.phone || "");
+  const phoneHref = /\d/.test(phone) ? `tel:${phone}` : undefined;
   const text = (field: WebsiteCopyField) => (
     <EditableText field={`copy.${field}`} value={copy[field]} onEdit={onEdit} />
   );
@@ -87,10 +81,8 @@ export function AtelierWebsite({
     <button
       type="button"
       className={className}
-      onClick={() => {
-        setMenu(false);
-        setViewing(true);
-      }}
+      onClick={() => setViewing(true)}
+      aria-haspopup="dialog"
     >
       Programează o vizionare <Icon size={17} />
     </button>
@@ -185,49 +177,29 @@ export function AtelierWebsite({
           {brand ? (
             <AgencyWordmark brand={brand} />
           ) : (
-            <>
-              <span className="atelier-brand-mark">
-                {initials || "A"}
-                <ArrowUpRight size={17} />
-              </span>
-              <span>
-                {profile.agency || profile.name || "Agentul tău"}
-                <small>O PERSPECTIVĂ MAI PERSONALĂ</small>
-              </span>
-            </>
+            profile.agency || profile.name || "Agentul tău"
           )}
         </a>
         <nav aria-label="Navigarea proprietății">
           <PropertySectionLinks property={property} sample={sample} />
         </nav>
         <div className="atelier-nav-actions">
+          {phoneHref && (
+            <a
+              className="atelier-nav-call"
+              href={phoneHref}
+              aria-label={
+                profile.profile_role === "owner"
+                  ? "Apelează proprietarul"
+                  : "Apelează agentul"
+              }
+              onClick={() => trackContact("phone")}
+            >
+              <Phone size={15} aria-hidden="true" />
+            </a>
+          )}
           {tour("atelier-button atelier-nav-tour")}
-          <button
-            type="button"
-            className="atelier-menu-button"
-            aria-expanded={menu}
-            aria-controls="atelier-menu"
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? "Închide" : "Meniu"}
-            {menu ? <X size={18} /> : <Plus size={18} />}
-          </button>
         </div>
-        {menu && (
-          <nav
-            id="atelier-menu"
-            className="atelier-menu"
-            aria-label="Mai multe secțiuni ale proprietății"
-          >
-            <PropertySectionLinks
-              property={property}
-              sample={sample}
-              onNavigate={() => setMenu(false)}
-              showArrow
-            />
-            {tour("atelier-button atelier-menu-tour")}
-          </nav>
-        )}
       </header>
       <main>
         <section
@@ -542,11 +514,8 @@ export function AtelierWebsite({
             </div>
             {profile.bio && <p>{profile.bio}</p>}
             <div className="atelier-agent-links">
-              {profile.phone && (
-                <a
-                  href={`tel:${safePhone(profile.phone)}`}
-                  onClick={() => trackContact("phone")}
-                >
+              {phoneHref && (
+                <a href={phoneHref} onClick={() => trackContact("phone")}>
                   <Phone size={17} />
                   {profile.phone}
                   <ArrowUpRight size={15} />

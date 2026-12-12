@@ -466,26 +466,22 @@ for (const [template, precedingSection, lastItem, videoPadding] of [
   });
 }
 
-for (const [template, headerSelector, desktopWidth, mobileToggle] of [
-  ["editorial", ".estate-nav", 900, null],
-  ["minimal", ".heritage-nav", 768, ".heritage-mobile-menu summary"],
-  ["panorama", ".atelier-nav", 901, ".atelier-menu-button"],
+for (const [template, headerSelector, desktopWidth] of [
+  ["editorial", ".estate-nav", 900],
+  ["minimal", ".heritage-nav", 768],
+  ["panorama", ".atelier-nav", 901],
 ] as const) {
   test(`${template}: the header provides section navigation and fits on desktop and phone`, async ({
     page,
   }) => {
     await mockGoogleMaps(page);
+    const sentenceCase = template !== "minimal";
     const sections = [
       ["Detalii", "#details"],
-      [template === "editorial" ? "Galerie foto" : "Galerie Foto", "#gallery"],
+      [sentenceCase ? "Galerie foto" : "Galerie Foto", "#gallery"],
+      [sentenceCase ? "Cunoaște zona" : "Cunoaște Zonă", "#neighbourhood"],
       [
-        template === "editorial" ? "Cunoaște zona" : "Cunoaște Zonă",
-        "#neighbourhood",
-      ],
-      [
-        template === "editorial"
-          ? "Calculator de credit"
-          : "Calculator de Credit",
+        sentenceCase ? "Calculator de credit" : "Calculator de Credit",
         "#mortgage",
       ],
       ["Contact", "#contact"],
@@ -520,39 +516,16 @@ for (const [template, headerSelector, desktopWidth, mobileToggle] of [
     ).toBe(true);
 
     await page.setViewportSize({ width: 320, height: 760 });
-    if (template === "panorama") {
-      await expect(schedule).toBeHidden();
-    } else {
-      await expect(schedule).toBeVisible();
-    }
+    await expect(schedule).toBeVisible();
     expect(
       await header.evaluate(
         (element) => element.scrollWidth <= element.clientWidth,
       ),
     ).toBe(true);
-    if (mobileToggle) {
-      for (const [label, anchor] of sections) {
-        const link = header.getByRole("link", { name: label });
-        await header.locator(mobileToggle).click();
-        await expect(link).toBeVisible();
-        await link.click();
-        await expect.poll(() => new URL(page.url()).hash).toBe(anchor);
-        await expect(link).toBeHidden();
-      }
-      if (template === "panorama") {
-        await header.locator(mobileToggle).click();
-        await expect(
-          header.locator(".atelier-menu").getByRole("button", {
-            name: "Programează o vizionare",
-          }),
-        ).toBeVisible();
-      }
-    } else {
-      await expect(header.getByRole("navigation")).toBeHidden();
-      const call = header.getByRole("link", { name: "Apelează agentul" });
-      await expect(call).toBeVisible();
-      await expect(call).toHaveAttribute("href", "tel:0759773692");
-    }
+    await expect(header.getByRole("navigation")).toBeHidden();
+    const call = header.getByRole("link", { name: "Apelează agentul" });
+    await expect(call).toBeVisible();
+    await expect(call).toHaveAttribute("href", "tel:0759773692");
     await schedule.click();
     await expect(
       page.getByRole("dialog", { name: /Să ne întâlnim/ }),

@@ -108,31 +108,19 @@
 .atelier-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 14px;
+  font: 500 clamp(20px, 1.65vw, 29px)/1.2 var(--sans);
+  letter-spacing: -0.02em;
   min-width: 0;
-  max-width: 45%;
+  max-width: 32%;
   overflow-wrap: anywhere;
 }
-.atelier-brand small {
-  display: block;
-  font-size: 7px;
-  letter-spacing: 0.14em;
-  margin-top: 7px;
+.atelier-brand .agency-wordmark > svg {
+  display: none;
 }
-.atelier-brand-mark {
-  font: 30px var(--serif);
-  display: flex;
-  align-items: center;
-  border-right: 1px solid var(--at-line);
-  padding-right: 16px;
-  white-space: nowrap;
+.atelier-brand .agency-wordmark img {
+  max-width: min(156px, 100%);
 }
-.atelier-brand-mark > svg {
-  font: 17px var(--sans);
-  margin-left: 3px;
-}
-.atelier-nav > nav:not(.atelier-menu) {
+.atelier-nav > nav {
   display: flex;
   flex-shrink: 0;
   gap: clamp(14px, 1.7vw, 28px);
@@ -148,44 +136,20 @@
 .atelier-nav-tour {
   gap: 8px;
   padding: 10px 12px;
+  border-color: #123a25;
+  border-radius: 6px;
+  background: #123a25;
   font-size: 11px;
+}
+.atelier-nav-tour:hover {
+  border-color: #235239;
+  background: #235239;
 }
 .atelier-nav-tour svg {
   flex-shrink: 0;
 }
-.atelier-menu-tour {
+.atelier-nav-call {
   display: none;
-}
-.atelier-menu-button {
-  display: none;
-  align-items: center;
-  gap: 22px;
-  font-size: 11px;
-  border: 0;
-  background: none;
-  padding: 14px 0;
-}
-.atelier-menu {
-  position: absolute;
-  right: 3vw;
-  top: 85px;
-  background: #fff;
-  box-shadow: 0 12px 50px #23272118;
-  border: 1px solid var(--at-line);
-  padding: 25px;
-  display: none;
-  gap: 10px;
-  min-width: 280px;
-}
-.atelier-menu > a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 0;
-  font-size: 14px;
-}
-.atelier-menu > a > svg {
-  width: 16px;
 }
 .atelier-mosaic {
   display: grid;
@@ -975,28 +939,133 @@
     margin-inline: auto;
   }
 }
-@media (max-width: 900px) {
+@media (min-width: 1001px) {
   .atelier-nav {
-    height: 80px;
-    padding: 0 24px;
-  }
-  .atelier-nav > nav:not(.atelier-menu) {
-    display: none;
+    height: clamp(78px, 5.4vw, 94px);
   }
   .atelier-nav-tour {
+    padding: 11px 15px;
+  }
+  .atelier-hero-stage {
+    padding: clamp(14px, 1.3vw, 25px) 3vw 0;
+  }
+  .atelier-mosaic {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 7px;
+    margin: 0;
+    height: clamp(295px, min(35vw, calc(100svh - 260px)), 580px);
+  }
+  .atelier-mosaic-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .atelier-mosaic .atelier-cover,
+  .atelier-mosaic > .atelier-no-photo {
+    border-radius: 10px;
+  }
+  .atelier-cover::after,
+  .atelier-cover-note {
     display: none;
   }
-  .atelier-menu-button {
+  .atelier-cover-label {
+    left: 18px;
+    top: 18px;
+    border-radius: 5px;
+  }
+  .atelier-mosaic-side {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .atelier-mosaic-side > button {
+    border-radius: 7px;
+  }
+  .atelier-mosaic .atelier-all-photos {
+    right: 14px;
+    bottom: 14px;
+    padding: 10px 13px;
+    background: #fffffff5;
+    font-size: 11px;
+  }
+  .atelier-intro {
+    grid-template-columns:
+      minmax(0, 1.6fr) minmax(0, 1.12fr) minmax(0, 0.9fr)
+      max-content;
+    gap: clamp(14px, 1.7vw, 32px);
+    margin-top: 12px;
+    padding: 18px clamp(16px, 1.65vw, 31px);
+    border: 1px solid #e8e4da;
+    border-radius: 10px;
+    background: #f7f5ee;
+  }
+  .atelier-intro h1 {
+    font-size: clamp(28px, 2.85vw, 47px);
+    line-height: 1.08;
+  }
+  .atelier-intro-address {
+    color: #5d6758;
+  }
+  .atelier-intro-price {
     display: flex;
+    flex-direction: column-reverse;
+    gap: 4px;
   }
-  .atelier-menu {
-    display: grid;
+  .atelier-intro-price > small {
+    margin: 0;
   }
-  .atelier-menu-tour {
-    display: inline-flex;
+  .atelier-intro-price .atelier-price {
+    font-size: clamp(22px, 2.15vw, 34px);
+  }
+  .atelier-facts {
+    padding: 0;
+    border-inline: 0;
+    gap: 7px 0;
+  }
+  .atelier-facts > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-inline: clamp(8px, 1.08vw, 20px);
+  }
+  .atelier-facts dt {
+    font-size: 10px;
+    color: #62685d;
+  }
+  .atelier-facts dd {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .atelier-intro-action .atelier-button {
+    border-radius: 6px;
+    padding: 13px 15px;
+  }
+}
+@media (max-width: 900px) {
+  .atelier-nav {
+    --at-nav-action-height: 40px;
+    height: 80px;
+    gap: 12px;
+    padding: 0 24px;
+  }
+  .atelier-nav > nav {
+    display: none;
   }
   .atelier-brand {
-    max-width: 80%;
+    max-width: none;
+  }
+  .atelier-nav-actions {
+    gap: 8px;
+  }
+  .atelier-nav-call {
+    display: grid;
+    place-items: center;
+    width: var(--at-nav-action-height);
+    height: var(--at-nav-action-height);
+    border: 1px solid #d1d6cb;
+    border-radius: 9px;
+    color: #23392d;
+  }
+  .atelier-nav-tour {
+    min-height: var(--at-nav-action-height);
+    font-weight: 700;
   }
   .atelier-intro {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1033,27 +1102,19 @@
 @media (max-width: 640px) {
   .atelier-nav {
     height: 76px;
+    padding-inline: clamp(14px, 5vw, 24px);
   }
   .atelier-brand {
-    font-size: 11px;
-    gap: 10px;
+    font-size: clamp(17px, 4.7vw, 22px);
   }
-  .atelier-brand-mark {
-    font-size: 25px;
-    padding-right: 10px;
+  .atelier-nav-tour {
+    gap: 6px;
+    padding-inline: 9px;
+    font-size: 10.5px;
   }
-  .atelier-brand small {
-    font-size: 6px;
-    letter-spacing: 0.06em;
-  }
-  .atelier-menu-button {
-    gap: 8px;
-  }
-  .atelier-menu {
-    left: 15px;
-    right: 15px;
-    top: 70px;
-    min-width: 0;
+  .atelier-nav-tour svg {
+    width: 13px;
+    height: 13px;
   }
   .atelier-mosaic {
     height: calc(clamp(180px, calc(100svh - 440px), 360px) + 110px);

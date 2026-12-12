@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import type { PublicProperty } from "@/lib/model";
 import { hasPropertyMortgage } from "./property-mortgage";
 import { hasPropertyNeighbourhood } from "./property-neighbourhood";
@@ -6,25 +5,22 @@ import { hasPropertyNeighbourhood } from "./property-neighbourhood";
 export function PropertySectionLinks({
   property,
   sample,
-  onNavigate,
-  showArrow = false,
 }: {
   property: PublicProperty;
   sample: boolean;
-  onNavigate?: () => void;
-  showArrow?: boolean;
 }) {
   const editorial = property.template === "editorial";
+  const sentenceCase = editorial || property.template === "panorama";
   const gallery = {
     id: "gallery",
-    label: editorial ? "Galerie foto" : "Galerie Foto",
+    label: sentenceCase ? "Galerie foto" : "Galerie Foto",
   };
   const locationAndFinancing = [
     ...(hasPropertyNeighbourhood(property, sample)
       ? [
           {
             id: "neighbourhood",
-            label: editorial ? "Cunoaște zona" : "Cunoaște Zonă",
+            label: sentenceCase ? "Cunoaște zona" : "Cunoaște Zonă",
           },
         ]
       : []),
@@ -32,7 +28,9 @@ export function PropertySectionLinks({
       ? [
           {
             id: "mortgage",
-            label: editorial ? "Calculator de credit" : "Calculator de Credit",
+            label: sentenceCase
+              ? "Calculator de credit"
+              : "Calculator de Credit",
           },
         ]
       : []),
@@ -46,9 +44,8 @@ export function PropertySectionLinks({
   ];
 
   return links.map(({ id, label }) => (
-    <a key={id} href={`#${id}`} onClick={onNavigate}>
+    <a key={id} href={`#${id}`}>
       {label}
-      {showArrow && <ArrowUpRight aria-hidden="true" />}
     </a>
   ));
 }
