@@ -114,8 +114,8 @@ export function PublicationPackagePicker({
           </div>
           <video
             className="publication-example-video"
-            src="/videos/template-property-tour.mp4"
-            poster="/videos/template-property-tour-poster.webp"
+            src="/videos/publication-video-example.mp4"
+            poster="/videos/publication-video-example-poster.webp"
             aria-label="Videoclip demonstrativ al unei proprietăți"
             controls
             playsInline
