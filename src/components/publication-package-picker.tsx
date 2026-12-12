@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { Images, Play, Video } from "lucide-react";
 import {
   publicationPackages,
   type PublicationPackage,
@@ -37,6 +37,14 @@ export function PublicationPackagePicker({
       <div className="publication-package-options">
         {(["photos", "video"] as const).map((id) => {
           const offer = publicationPackages[id];
+          const Icon = offer.includesVideo ? Video : Images;
+          const terms = administrator
+            ? offer.includesVideo
+              ? "Generarea videoclipului folosește credite API."
+              : "Fără generare video și fără consum de credite video."
+            : offer.price === 0
+              ? "Publicare gratuită · Fără card"
+              : "Plată unică · Fără abonament";
           return (
             <div
               className="publication-package"
@@ -53,7 +61,14 @@ export function PublicationPackagePicker({
                   onChange={() => onChange(id)}
                 />
                 <span className="publication-package-content">
-                  <span className="publication-package-name">{offer.name}</span>
+                  <span className="publication-package-name">
+                    {editorHeadingId && (
+                      <span className="publication-package-icon">
+                        <Icon size={17} aria-hidden="true" />
+                      </span>
+                    )}
+                    {offer.name}
+                  </span>
                   <strong>
                     {administrator || offer.price === 0 ? (
                       "Gratuit"
@@ -64,27 +79,24 @@ export function PublicationPackagePicker({
                     )}
                   </strong>
                   <span>{offer.description}</span>
-                  <small>
-                    {administrator
-                      ? offer.includesVideo
-                        ? "Generarea videoclipului folosește credite API."
-                        : "Fără generare video și fără consum de credite video."
-                      : offer.price === 0
-                        ? "Publicare gratuită · Fără card"
-                        : "Plată unică · Fără abonament"}
-                  </small>
+                  {!editorHeadingId && <small>{terms}</small>}
                 </span>
               </label>
-              {editorHeadingId && offer.includesVideo && (
-                <button
-                  type="button"
-                  className="button secondary publication-example-button"
-                  aria-haspopup="dialog"
-                  onClick={() => setExampleOpen(true)}
-                >
-                  <Play size={14} aria-hidden="true" />
-                  Vezi exemplu
-                </button>
+              {editorHeadingId && (
+                <div className="publication-package-footer">
+                  <small>{terms}</small>
+                  {offer.includesVideo && (
+                    <button
+                      type="button"
+                      className="publication-example-button"
+                      aria-haspopup="dialog"
+                      onClick={() => setExampleOpen(true)}
+                    >
+                      <Play size={14} aria-hidden="true" />
+                      Vezi exemplu
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           );
