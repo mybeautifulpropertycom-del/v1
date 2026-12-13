@@ -33,38 +33,7 @@ async function swipe(
   await new Promise((resolve) => setTimeout(resolve, 350));
 }
 
-test("Panorama opens the inline Details photograph by tapping the image or expand icon", async ({
-  page,
-  context,
-}) => {
-  await page.goto("/modele/panorama");
-  const client = await context.newCDPSession(page);
-  const gallery = page.locator("#details .atelier-mobile-gallery");
-  const count = gallery.locator(".atelier-mobile-gallery-count");
-  await expect(count).toHaveText("3 / 40");
-  await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
-  await expect(count).toHaveText("4 / 40");
-  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
-  await gallery.scrollIntoViewIfNeeded();
-  const box = (await gallery.boundingBox())!;
-  await swipe(client, -180, 0, false, box.y + box.height / 2);
-  await expect(count).toHaveText("4 / 40");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  for (const target of [
-    ".atelier-mobile-gallery-stage img",
-    ".atelier-mobile-gallery-expand",
-  ]) {
-    await gallery.locator(target).tap();
-    await expect(page.locator(".property-photo-count")).toHaveText("4 / 40");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  }
-  await expect(page.locator("main > section#gallery")).toHaveCount(0);
-  await expect(page.locator("#details #gallery")).toBeVisible();
-  await client.detach();
-});
-
-for (const theme of ["minimal", "editorial"]) {
+for (const theme of ["minimal", "editorial", "panorama"]) {
   test(`${theme}: details photos swipe inline and vertical gestures scroll the page`, async ({
     page,
     context,

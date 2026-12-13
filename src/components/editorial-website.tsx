@@ -29,7 +29,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { propertyStory } from "@/lib/property-story";
+import { propertyIntroductionField, propertyStory } from "@/lib/property-story";
 import { formatPrice, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { EditableText } from "./website-editable-text";
@@ -41,6 +41,11 @@ import { localDateKey, viewingDateLabel } from "@/lib/viewing-date";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
+
+type PresentationHeroControls = {
+  openPhoto: (index: number) => void;
+  openViewing: () => void;
+};
 
 export function EditorialWebsite({
   property,
@@ -54,7 +59,11 @@ export function EditorialWebsite({
   videoIncluded = true,
   previewBackLink,
   bodyOnly = false,
-}: PropertyWebsiteProps & { bodyOnly?: boolean }) {
+  renderHero,
+}: PropertyWebsiteProps & {
+  bodyOnly?: boolean;
+  renderHero?: (controls: PresentationHeroControls) => React.ReactNode;
+}) {
   const [viewing, setViewing] = useState(false);
   const [mobileContactOpen, setMobileContactOpen] = useState(false);
   const mobileContactDialog = useRef<HTMLDialogElement>(null);
@@ -115,6 +124,11 @@ export function EditorialWebsite({
   const isPreview = preview || sample;
   const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
   const copy = propertyStory(property);
+  const isPanorama = property.template === "panorama";
+  const showEditorialHero = !bodyOnly && !renderHero;
+  const descriptionField = isPanorama
+    ? propertyIntroductionField(property)
+    : "storyBody";
   const priceLabel =
     property.transaction === "rent" ? "Chirie lunară" : "Preț de vânzare";
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
@@ -411,8 +425,10 @@ export function EditorialWebsite({
   );
 
   return (
-    <div className="property-website website-editorial estate-website">
-      {!bodyOnly && isPreview && (
+    <div
+      className={`property-website estate-website ${isPanorama ? "website-panorama" : "website-editorial"}`}
+    >
+      {showEditorialHero && isPreview && (
         <div className="preview-bar">
           <Link
             href={
@@ -439,109 +455,113 @@ export function EditorialWebsite({
         </div>
       )}
       <main>
-        {!bodyOnly && (
-        <section className="estate-hero" id="home">
-          <EditorialHeroPhotos
-            key={property.id}
-            photos={heroPhotos}
-            title={property.title}
-            shuffle={!sample}
-          />
-          <header className="estate-nav">
-            <a href="#home" className="estate-wordmark">
-              {brand ? (
-                <AgencyWordmark brand={brand} />
-              ) : (
-                profile.agency || profile.name
-              )}
-            </a>
-            <nav aria-label="Navigarea proprietății">
-              <PropertySectionLinks property={property} sample={sample} />
-            </nav>
-            {phoneHref && (
-              <a
-                className="estate-nav-call"
-                href={phoneHref}
-                aria-label={
-                  profile.profile_role === "owner"
-                    ? "Apelează proprietarul"
-                    : "Apelează agentul"
-                }
-                onClick={() => trackContact("phone")}
-              >
-                <Phone size={16} aria-hidden="true" />
+        {renderHero?.({
+          openPhoto: setLightbox,
+          openViewing: () => setViewing(true),
+        })}
+        {showEditorialHero && (
+          <section className="estate-hero" id="home">
+            <EditorialHeroPhotos
+              key={property.id}
+              photos={heroPhotos}
+              title={property.title}
+              shuffle={!sample}
+            />
+            <header className="estate-nav">
+              <a href="#home" className="estate-wordmark">
+                {brand ? (
+                  <AgencyWordmark brand={brand} />
+                ) : (
+                  profile.agency || profile.name
+                )}
               </a>
-            )}
-            {viewingButton("Programează o vizionare", "estate-nav-cta")}
-          </header>
-          <div className="estate-hero-content">
-            <h1>
-              <EditableText
-                field="title"
-                value={property.title || "Un loc căruia să-i spui acasă."}
-                onEdit={onEdit}
-              />
-            </h1>
-            <p className="estate-location property-hero-address">
-              <MapPin size={16} aria-hidden="true" />
-              <span>
+              <nav aria-label="Navigarea proprietății">
+                <PropertySectionLinks property={property} sample={sample} />
+              </nav>
+              {phoneHref && (
+                <a
+                  className="estate-nav-call"
+                  href={phoneHref}
+                  aria-label={
+                    profile.profile_role === "owner"
+                      ? "Apelează proprietarul"
+                      : "Apelează agentul"
+                  }
+                  onClick={() => trackContact("phone")}
+                >
+                  <Phone size={16} aria-hidden="true" />
+                </a>
+              )}
+              {viewingButton("Programează o vizionare", "estate-nav-cta")}
+            </header>
+            <div className="estate-hero-content">
+              <h1>
                 <EditableText
-                  field="location"
-                  value={property.location || "Adresa proprietății tale"}
+                  field="title"
+                  value={property.title || "Un loc căruia să-i spui acasă."}
                   onEdit={onEdit}
                 />
-              </span>
-            </p>
-          </div>
-          <div className="estate-hero-actions">
-            {viewingButton("Programează o vizionare")}
-          </div>
-          <div className="estate-hero-bottom">
-            <dl className="estate-facts">
-              <div className="estate-hero-price">
-                <dd>{formatPrice(property)}</dd>
-                <dt>
-                  {sample ? (
-                    <>
-                      <span className="estate-price-example">
-                        Date exemplificative
-                      </span>
-                      <span className="estate-price-transaction">
-                        {priceLabel}
-                      </span>
-                    </>
-                  ) : (
-                    priceLabel
-                  )}
-                </dt>
-              </div>
-              <div>
-                <dd>{property.bedrooms}</dd>
-                <dt>{property.bedrooms === 1 ? "dormitor" : "dormitoare"}</dt>
-              </div>
-              <div>
-                <dd>{property.bathrooms}</dd>
-                <dt>{property.bathrooms === 1 ? "baie" : "băi"}</dt>
-              </div>
-              <div className="estate-hero-area">
-                <dd>
-                  {property.area.toLocaleString("ro-RO")} {unit}
-                </dd>
-                <dt>Suprafață locuibilă</dt>
-              </div>
-            </dl>
-            {property.images.length > 0 && (
-              <button
-                type="button"
-                className="estate-photo-count"
-                aria-haspopup="dialog"
-                onClick={() => setLightbox(0)}
-              >
-                Vezi fotografiile
-              </button>
-            )}
-          </div>
-        </section>
+              </h1>
+              <p className="estate-location property-hero-address">
+                <MapPin size={16} aria-hidden="true" />
+                <span>
+                  <EditableText
+                    field="location"
+                    value={property.location || "Adresa proprietății tale"}
+                    onEdit={onEdit}
+                  />
+                </span>
+              </p>
+            </div>
+            <div className="estate-hero-actions">
+              {viewingButton("Programează o vizionare")}
+            </div>
+            <div className="estate-hero-bottom">
+              <dl className="estate-facts">
+                <div className="estate-hero-price">
+                  <dd>{formatPrice(property)}</dd>
+                  <dt>
+                    {sample ? (
+                      <>
+                        <span className="estate-price-example">
+                          Date exemplificative
+                        </span>
+                        <span className="estate-price-transaction">
+                          {priceLabel}
+                        </span>
+                      </>
+                    ) : (
+                      priceLabel
+                    )}
+                  </dt>
+                </div>
+                <div>
+                  <dd>{property.bedrooms}</dd>
+                  <dt>{property.bedrooms === 1 ? "dormitor" : "dormitoare"}</dt>
+                </div>
+                <div>
+                  <dd>{property.bathrooms}</dd>
+                  <dt>{property.bathrooms === 1 ? "baie" : "băi"}</dt>
+                </div>
+                <div className="estate-hero-area">
+                  <dd>
+                    {property.area.toLocaleString("ro-RO")} {unit}
+                  </dd>
+                  <dt>Suprafață locuibilă</dt>
+                </div>
+              </dl>
+              {property.images.length > 0 && (
+                <button
+                  type="button"
+                  className="estate-photo-count"
+                  aria-haspopup="dialog"
+                  onClick={() => setLightbox(0)}
+                >
+                  Vezi fotografiile
+                </button>
+              )}
+            </div>
+          </section>
         )}
         <div
           className={
@@ -560,8 +580,8 @@ export function EditorialWebsite({
                 <h2 id="estate-details-title">Descrierea proprietății</h2>
                 <p>
                   <EditableText
-                    field="copy.storyBody"
-                    value={copy.storyBody}
+                    field={`copy.${descriptionField}`}
+                    value={copy[descriptionField]}
                     onEdit={onEdit}
                   />
                 </p>
@@ -579,6 +599,7 @@ export function EditorialWebsite({
                 </div>
                 <PropertyDetailsGallery
                   className="estate-details-gallery"
+                  id={isPanorama ? "details-gallery" : undefined}
                   showCounterIcon
                   images={property.images}
                   title={property.title}
@@ -858,6 +879,9 @@ export function EditorialWebsite({
           <FooterIdentityLogo brand={brand} />
           <div className="footer-agent-details">
             <a href="#home">{brand?.name || profile.agency || profile.name}</a>
+            {isPanorama && (
+              <span className="footer-mobile-address">{property.location}</span>
+            )}
           </div>
         </div>
         <FooterBrand />
@@ -866,6 +890,7 @@ export function EditorialWebsite({
         phone={profile.phone}
         location={property.location}
         profileRole={profile.profile_role}
+        startSection={isPanorama ? "details-gallery" : "details"}
         onOpenForm={() => setMobileContactOpen(true)}
       />
       {viewing && (

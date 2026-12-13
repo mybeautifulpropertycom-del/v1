@@ -267,25 +267,18 @@ test("each template has working gallery controls and honest preview contact beha
   for (const template of ["editorial", "minimal", "panorama"]) {
     await page.goto(`/modele/${template}`);
     await expect(page.locator(`.website-${template}`)).toBeVisible();
-    const inlineOnly = template === "panorama";
-    const gallery = page.locator(
-      inlineOnly ? ".property-photo-thumbnails" : "#gallery",
-    );
-    const opener =
-      template === "panorama"
-        ? page.locator(".atelier-cover")
-        : gallery.getByRole("button", {
-            name: "Mărește fotografia proprietății 1",
-            exact: true,
-          });
+    const gallery = page.locator("#gallery");
+    const opener = gallery.getByRole("button", {
+      name: "Mărește fotografia proprietății 1",
+      exact: true,
+    });
     await opener.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(gallery.locator("img")).toHaveCount(40);
     await page.keyboard.press("ArrowRight");
     await expect(page.locator(".property-photo-count")).toHaveText("2 / 40");
-    if (!inlineOnly) await page.keyboard.press("Escape");
-    // Offscreen photographs load lazily. Check them after bringing each
-    // gallery image into view, rather than requiring every image at page load.
+    await page.keyboard.press("Escape");
+    // Offscreen photographs load lazily when brought into view.
     for (const photo of await gallery.locator("img").all()) {
       await photo.scrollIntoViewIfNeeded();
       await expect
@@ -294,19 +287,15 @@ test("each template has working gallery controls and honest preview contact beha
         )
         .toBeGreaterThan(0);
     }
-    if (inlineOnly) await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
-  await page.getByLabel("Numele tău").fill("Alex Popescu");
-  await page.getByLabel("Adresă de e-mail").fill("alex@example.com");
-  await page
-    .getByLabel("Mesajul tău")
-    .fill("I would love to arrange a showing.");
-  await page
-    .getByRole("button", { name: "Încearcă formularul de contact" })
-    .click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Aceasta este o previzualizare. Nu a fost trimis niciun mesaj.",
+  const form = page.locator("#contact form");
+  await form.getByLabel("Numele tău").fill("Alex Popescu");
+  await form.getByLabel("Telefon", { exact: true }).fill("0712345678");
+  await form.locator(".viewing-days button:enabled").first().click();
+  await form.getByRole("button", { name: "Programează o vizionare" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    "Aceasta este o previzualizare. Nu a fost trimisă nicio cerere.",
   );
 });
 

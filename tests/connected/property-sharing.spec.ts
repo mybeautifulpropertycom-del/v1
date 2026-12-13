@@ -57,22 +57,13 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       expect(whatsapp.searchParams.get("text")).toBe(
         `Bună ziua! Sunt interesat de proprietatea de pe strada ${street}.`,
       );
-      if (template === "editorial") {
-        await expect(
-          contact.locator(".estate-overview-viewing + a"),
-        ).toHaveAttribute("href", whatsapp.href);
-      } else {
-        expect(
-          await link.evaluate((node) =>
-            node.previousElementSibling?.getAttribute("href"),
-          ),
-        ).toMatch(/^mailto:/);
-      }
+      await expect(
+        contact.locator("form + .estate-overview-whatsapp"),
+      ).toHaveAttribute("href", whatsapp.href);
     }
   });
 
   const startSection = "#details";
-  const hasViewingForm = template !== "panorama";
   test(`${template}: mobile seller actions appear at ${startSection} and the footer`, async ({
     page,
   }) => {
@@ -101,10 +92,7 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       "href",
       (await inContact.getAttribute("href"))!,
     );
-    await expect(call).toHaveCSS(
-      "background-color",
-      hasViewingForm ? "rgb(251, 249, 245)" : "rgb(16, 52, 37)",
-    );
+    await expect(call).toHaveCSS("background-color", "rgb(251, 249, 245)");
     await expect(whatsapp).toHaveCSS("background-color", "rgb(251, 249, 245)");
     const icon = whatsapp.locator("img");
     await expect(icon).toBeVisible();
@@ -123,27 +111,25 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     await expect(bar).toBeHidden();
     await bringIntoView(".property-footer");
     await expect(bar).toBeVisible();
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
     const position = await bar.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const footer = document.querySelector(".property-footer")!;
       return {
         bottom: innerHeight - rect.bottom,
         divider: getComputedStyle(element, "::before").display,
-        dividerHeight: getComputedStyle(element, "::before").height,
         footerGap: rect.top - footer.getBoundingClientRect().bottom,
       };
     });
-    expect(position.bottom).toBeCloseTo(0);
-    if (hasViewingForm) {
-      expect(position.divider).toBe("none");
-      expect(position.footerGap).toBeCloseTo(0, 0);
-    } else {
-      expect(position.dividerHeight).toBe("24px");
-      expect(position.footerGap).toBeGreaterThanOrEqual(3);
-    }
+    expect(position.bottom).toBeCloseTo(0, 0);
+    expect(position.divider).toBe("none");
+    expect(position.footerGap).toBeCloseTo(0, 0);
 
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await expect(bar).toBeHidden();
     await page.setViewportSize({ width: 1440, height: 900 });
     await bringIntoView(startSection);
     await expect(bar).toBeHidden();

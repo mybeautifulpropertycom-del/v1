@@ -420,51 +420,32 @@ test("Minimal has no separator when the map immediately follows Details", async 
   await expect(map).toHaveCSS("border-top-width", "0px");
 });
 
-for (const [template, precedingSection, lastItem, videoPadding] of [
-  ["panorama", ".atelier-details", ".atelier-details-tour", "54px"],
-]) {
-  test(`${template}: balances the spacing above the map when the film section is absent`, async ({
-    page,
-  }) => {
-    await mockGoogleMaps(page);
-    await page.goto(`/photos-test-${template}`);
-    await expect(page.locator("#film")).toHaveCount(0);
-    const map = page.locator(`${precedingSection} + .property-neighbourhood`);
-    await expect(map).toBeVisible();
+test("Panorama keeps the map in the main content column, including when there is no film", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/photos-test-panorama");
+  await expect(page.locator("#film")).toHaveCount(0);
+  const map = page.locator("#details + .property-neighbourhood");
+  await expect(map).toBeVisible();
 
-    for (const [width, spacing] of [
-      [1600, 56],
-      [390, 32],
-    ]) {
-      await page.setViewportSize({ width, height: 900 });
-      const gaps = await map.evaluate((section, selector) => {
-        const top = section.getBoundingClientRect().top;
-        const content =
-          section.previousElementSibling!.querySelector(selector)!;
-        const heading = section.querySelector(".neighbourhood-heading")!;
-        const border = parseFloat(getComputedStyle(section).borderTopWidth);
-        return {
-          belowContent: top - content.getBoundingClientRect().bottom,
-          aboveHeading: heading.getBoundingClientRect().top - top - border,
-        };
-      }, lastItem);
-      expect(gaps.belowContent).toBeCloseTo(spacing);
-      expect(gaps.aboveHeading).toBeCloseTo(spacing);
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const mapBox = (await map.boundingBox())!;
+    const detailsBox = (await page.locator("#details").boundingBox())!;
+    const contactBox = (await page.locator("#contact").boundingBox())!;
+    expect(mapBox.y).toBeGreaterThan(detailsBox.y + detailsBox.height);
+    if (width >= 1001) {
+      expect(mapBox.x).toBeCloseTo(detailsBox.x);
+      expect(contactBox.x).toBeGreaterThan(mapBox.x + mapBox.width);
     }
+  }
 
-    await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(`/modele/${template}`);
-    await expect(page.locator("#film + .property-neighbourhood")).toBeVisible();
-    await expect(page.locator(precedingSection)).toHaveCSS(
-      "padding-bottom",
-      videoPadding,
-    );
-    await expect(page.locator(".property-neighbourhood")).toHaveCSS(
-      "padding-top",
-      "90px",
-    );
-  });
-}
+  await page.goto("/modele/panorama");
+  await expect(
+    page.locator(".estate-main-content > #film + .property-neighbourhood"),
+  ).toBeVisible();
+});
 
 for (const [template, headerSelector, desktopWidth] of [
   ["editorial", ".estate-nav", 900],

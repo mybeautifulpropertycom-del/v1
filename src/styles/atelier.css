@@ -38,30 +38,6 @@
   outline: 2px solid #a47830;
   outline-offset: 5px;
 }
-.atelier-pad {
-  padding-inline: clamp(24px, 6vw, 110px);
-}
-.atelier-website h2 {
-  font: 600 clamp(27px, 3.44vw, 52px)/1.2 var(--serif);
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.atelier-website h2 em {
-  display: block;
-  font-weight: 400;
-  color: #7b826e;
-}
-.atelier-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 10px;
-  line-height: 1.7;
-  letter-spacing: 0.16em;
-  font-weight: 500;
-  text-transform: uppercase;
-}
 .atelier-website p {
   font-size: 14px;
   line-height: 1.9;
@@ -83,16 +59,6 @@
 }
 .atelier-button:hover {
   background: #505647;
-}
-.atelier-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  font-size: 12px;
-  background: none;
-  color: inherit;
-  border: 0;
-  padding: 8px 0;
 }
 .atelier-nav {
   height: 100px;
@@ -250,7 +216,6 @@
   opacity: 0;
   transition: opacity 0.2s;
 }
-.atelier-story-photo > .atelier-expand,
 .atelier-website button:hover > .atelier-expand,
 .atelier-website button:focus-visible > .atelier-expand {
   opacity: 1;
@@ -379,555 +344,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.atelier-story {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 10%;
-  padding-block: 84px 96px;
-  align-items: center;
-}
-.atelier-story figure {
-  min-width: 0;
-}
-.atelier-story-photo {
-  width: 100%;
-  aspect-ratio: 1/0.95;
-  border: 0;
-  padding: 0;
-  position: relative;
-  background: #e0e3d8;
-  overflow: hidden;
-}
-.atelier-story-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-@media (min-width: 901px) {
-  .atelier-story-copy {
-    position: sticky;
-    top: clamp(96px, 16vh, 144px);
-  }
-}
-.atelier-story-copy .atelier-kicker {
-  margin-bottom: 26px;
-}
-.atelier-story-copy p {
-  margin-top: 28px;
-  white-space: pre-line;
-}
-.atelier-round-link {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-block: 1px solid var(--at-line);
-  margin-top: 40px;
-  padding: 20px 0;
-  font-size: 11px;
-}
-.atelier-round-link > svg {
-  border: 1px solid var(--at-line);
-  border-radius: 50%;
-  width: 45px;
-  height: 45px;
-  padding: 12px;
-}
-.atelier-details {
-  --at-details-border: #dcd9cf;
-  --at-details-label: #715b3f;
-  --at-details-green: #263e32;
-  --at-details-value-size: clamp(16px, 1.5vw, 21px);
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 24px clamp(22px, 3vw, 54px);
-  padding-block: 54px;
-  background: #f8f7f0;
-}
-.atelier-details-heading {
-  grid-column: 1 / -1;
-}
-.atelier-details-heading .atelier-kicker {
-  color: var(--at-details-label);
-}
-.atelier-details-heading h2 {
-  margin-top: 8px;
-  font-size: clamp(28px, 3.2vw, 48px);
-  text-wrap: pretty;
-}
-.atelier-details-heading h2 em {
-  display: inline;
-}
-.atelier-details-copy {
-  min-width: 0;
-}
-.atelier-extras h3 {
-  margin-bottom: 12px;
-  font: 600 clamp(14px, calc(1.4vw - 1px), 20px)/1.25 var(--sans);
-  letter-spacing: -0.02em;
-}
-.atelier-spec-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.atelier-spec-grid > div,
-.atelier-extras li {
-  min-width: 0;
-  border: 1px solid var(--at-details-border);
-  border-radius: 10px;
-  background: #ffffff45;
-  box-shadow: 0 1px 2px #34322909;
-}
-.atelier-spec-grid > div {
-  padding: 12px clamp(10px, 1.25vw, 18px);
-}
-.atelier-spec-grid dt,
-.atelier-details-summary dt {
-  margin: 0 0 4px;
-  color: var(--at-details-label);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  overflow-wrap: anywhere;
-}
-.atelier-spec-grid dd,
-.atelier-details-summary dd {
-  margin: 0;
-  font: 650 var(--at-details-value-size) / 1.25 var(--sans);
-  overflow-wrap: anywhere;
-}
-.atelier-spec-grid dd {
-  font-size: calc(var(--at-details-value-size) - 1px);
-}
-.atelier-spec-grid dd small {
-  font: inherit;
-}
-.atelier-extras {
-  margin-top: 22px;
-  padding-top: 19px;
-  border-top: 1px solid var(--at-details-border);
-}
-.atelier-extras ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.atelier-extras li {
-  padding: 10px 13px;
-  overflow-wrap: anywhere;
-  font: 600 14px/1.4 var(--sans);
-}
-.atelier-details .atelier-details-summary {
-  display: flex;
-  align-items: center;
-  gap: clamp(14px, 2vw, 25px);
-  margin-top: 22px;
-  padding: 17px clamp(15px, 2vw, 24px);
-  border-radius: 13px;
-  background: var(--at-details-green);
-  color: #fcfaf2;
-}
-.atelier-details-summary > div {
-  min-width: 0;
-}
-.atelier-details-summary dt {
-  color: #e2d1a9;
-}
-.atelier-details-summary dd {
-  font-size: clamp(19px, 1.9vw, 26px);
-}
-.atelier-details-summary .atelier-spec-location {
-  flex: 1;
-  padding-inline-start: clamp(14px, 2vw, 25px);
-  border-inline-start: 1px solid #ffffff48;
-}
-.atelier-details-summary .atelier-spec-location dd {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.atelier-details-tour {
-  grid-column: 1;
-}
-.atelier-details-tour .atelier-button {
-  width: 100%;
-  min-height: 46px;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-color: var(--at-details-border);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--at-ink);
-  font-size: 13px;
-  font-weight: 650;
-}
-.atelier-details-tour .atelier-button:hover {
-  border-color: var(--at-ink);
-  background: #efeee6;
-}
-.atelier-detail-image {
-  position: relative;
-  min-width: 0;
-  min-height: 350px;
-}
-.atelier-detail-cover {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 14px;
-  overflow: hidden;
-  padding: 0;
-  background: #e7e8de;
-}
-.atelier-detail-cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.atelier-detail-cover .atelier-expand {
-  opacity: 1;
-}
-.atelier-mobile-gallery {
-  display: none;
-}
-@media (max-width: 767px) {
-  .atelier-details {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding-block: 30px;
-  }
-  .atelier-spec-grid,
-  .atelier-extras ul {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .atelier-spec-grid > div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 6px 9px;
-  }
-  .atelier-spec-grid dt {
-    margin: 0;
-  }
-  .atelier-spec-grid dd {
-    font-size: 14px;
-    text-align: right;
-  }
-  .atelier-extras {
-    margin-top: 16px;
-    padding-top: 13px;
-  }
-  .atelier-extras li {
-    padding: 8px 11px;
-    font-size: 13px;
-  }
-  .atelier-details .atelier-details-summary {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-top: 17px;
-  }
-  .atelier-details-summary .atelier-spec-location {
-    padding: 9px 0 0;
-    border-inline-start: 0;
-    border-top: 1px solid #ffffff48;
-  }
-  .atelier-detail-image {
-    grid-row: 2;
-    min-height: 0;
-  }
-  .atelier-detail-cover {
-    display: none;
-  }
-  .atelier-mobile-gallery {
-    position: relative;
-    isolation: isolate;
-    display: block;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 15px;
-    background: #e7e8de;
-  }
-  .atelier-mobile-gallery-stage,
-  .atelier-mobile-gallery-stage img {
-    width: 100%;
-    height: 100%;
-  }
-  .atelier-mobile-gallery-stage {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    touch-action: pan-y pinch-zoom;
-  }
-  .atelier-website .atelier-mobile-gallery-stage:focus-visible {
-    outline-offset: -4px;
-  }
-  .atelier-mobile-gallery-stage img {
-    display: block;
-    object-fit: cover;
-  }
-  .atelier-mobile-gallery::after {
-    position: absolute;
-    inset: 60% 0 0;
-    background: linear-gradient(transparent, #15161187);
-    content: "";
-    pointer-events: none;
-  }
-  .atelier-mobile-gallery-control {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: #faf7eedf;
-    color: var(--at-ink);
-  }
-  .atelier-mobile-gallery-expand,
-  .atelier-mobile-gallery-arrows,
-  .atelier-mobile-gallery-count {
-    position: absolute;
-    z-index: 1;
-  }
-  .atelier-mobile-gallery-expand {
-    top: 12px;
-    right: 12px;
-  }
-  .atelier-mobile-gallery-arrows {
-    display: flex;
-    gap: 7px;
-    bottom: 12px;
-    left: 12px;
-  }
-  .atelier-mobile-gallery-count {
-    right: 16px;
-    bottom: 21px;
-    color: #fff;
-    font: 700 13px/1.4 var(--sans);
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-  }
-}
-.atelier-film {
-  padding-block: 70px 90px;
-  background: #eaece3;
-}
-.atelier-film-heading {
-  display: flex;
-  justify-content: flex-start;
-  gap: 40px;
-  align-items: center;
-  margin-bottom: 40px;
-}
-.atelier-film-heading h2 {
-  font-size: clamp(27px, 3.04vw, 43px);
-}
-.atelier-film video,
-.atelier-film-placeholder {
-  width: 100%;
-  aspect-ratio: 16/8;
-  object-fit: cover;
-  background: #30372e;
-}
-.atelier-film-placeholder {
-  background-size: cover;
-  background-position: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 15px;
-  color: #fff;
-  text-align: center;
-  padding: 25px;
-}
-.atelier-film-placeholder > span {
-  font: normal clamp(26px, 4vw, 50px) var(--serif);
-}
-.atelier-film-placeholder p,
-.atelier-film-placeholder small {
-  color: #f1f1e8;
-  font-size: 11px;
-}
-.atelier-film-placeholder small {
-  opacity: 0.8;
-  font-size: 9px;
-}
-.atelier-contact {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12%;
-  padding-block: 110px;
-}
-.property-mortgage + .atelier-contact {
-  padding-top: 66px;
-}
-@media (min-width: 1001px) {
-  .atelier-contact {
-    padding-block: 71.5px;
-  }
-  .property-mortgage + .atelier-contact {
-    padding-inline: max(6%, calc((100% - 1280px) / 2));
-    padding-top: 34px;
-  }
-  .property-neighbourhood + .atelier-contact {
-    padding-inline: max(6%, calc((100% - 1440px) / 2));
-  }
-}
-.atelier-contact h2 {
-  margin: 25px 0 35px;
-  font-size: clamp(28px, 3.2vw, 45px);
-}
-.atelier-contact .landing-agent > p {
-  color: var(--at-muted);
-}
-.atelier-contact .landing-agent-profile {
-  margin: 30px 0;
-  gap: 15px;
-}
-.atelier-contact .landing-agent-profile strong {
-  font-weight: 600;
-}
-.atelier-avatar {
-  width: 65px;
-  height: 65px;
-  border-radius: 50%;
-  background: #e7e8de;
-  display: grid;
-  place-items: center;
-  font: 25px var(--serif);
-  flex-shrink: 0;
-}
-.atelier-agent-links {
-  margin: 25px 0 30px;
-}
-.atelier-agent-links > a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-top: 1px solid var(--at-line);
-  padding: 17px 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.atelier-agent-links > a:last-child {
-  border-bottom: 1px solid var(--at-line);
-}
-.atelier-agent-links > a > svg {
-  flex-shrink: 0;
-}
-.atelier-agent-links > a > svg:last-child {
-  margin-left: auto;
-}
-.atelier-contact .landing-inquiry {
-  background: #f0f1e9;
-  border: 1px solid #e1e3d8;
-  padding: 35px;
-  border-radius: 2px;
-  align-self: start;
-}
-.atelier-contact .landing-inquiry h3 {
-  font: 600 30px/1.2 var(--serif);
-  letter-spacing: -0.02em;
-}
-.atelier-contact .landing-inquiry > p {
-  font-size: 12px;
-  margin: 12px 0 24px;
-}
-.atelier-contact .landing-inquiry label {
-  font-size: 11px;
-}
-.atelier-contact .landing-inquiry input,
-.atelier-contact .landing-inquiry textarea {
-  padding-inline: 20px;
-  background: #fafbf6;
-  color: #292e29;
-  border-color: #d7dbcd;
-  border-radius: 1px;
-  font-size: 12px;
-}
-.atelier-contact .landing-inquiry input::placeholder,
-.atelier-contact .landing-inquiry textarea::placeholder {
-  color: #6b7166;
-  opacity: 1;
-}
-.atelier-contact .landing-inquiry .landing-button {
-  background: #292e29;
-  border-radius: 1px;
-  color: #fff;
-  padding: 16px;
-  font-size: 12px;
-}
-.atelier-contact .landing-inquiry small {
-  font-size: 10px;
-  color: #646a5c;
-}
-.atelier-invitation {
-  padding-block: 85px;
-  text-align: center;
-  background: #e8dfcc;
-  position: relative;
-  border-block: 1px solid #d7ceb9;
-}
-.atelier-invitation .atelier-kicker {
-  justify-content: center;
-}
-.atelier-invitation h2 {
-  max-width: 850px;
-  margin: 30px auto 25px;
-  font-size: clamp(28px, 3.2vw, 45px);
-}
-.atelier-invitation h2 em {
-  color: #7b735e;
-}
-.atelier-invitation p {
-  max-width: 480px;
-  margin: 0 auto 20px;
-  color: #6f695b;
-}
-.atelier-invitation-footnote {
-  display: block;
-  margin-top: 22px;
-  font-size: 10px;
-  color: #786f5d;
-}
-.atelier-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 30px;
-  padding-block: 14px;
-}
-.atelier-footer > a {
-  font-size: 11px;
-}
-.atelier-footer > a:first-child {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.atelier-footer p {
-  font-size: 9px;
-}
-.atelier-footer strong {
-  font-size: 12px;
-}
 @media (min-width: 1700px) {
-  .atelier-website main,
-  .atelier-nav,
-  .atelier-footer {
+  .atelier-hero-stage,
+  .atelier-nav {
     max-width: 1920px;
     margin-inline: auto;
   }
@@ -1091,20 +510,6 @@
     border: 0;
     padding: 0;
   }
-  .atelier-story {
-    gap: 6%;
-    padding-block: 54px 58px;
-  }
-  .atelier-contact {
-    gap: 6%;
-    padding-block: 75px;
-  }
-  .property-mortgage + .atelier-contact {
-    padding-top: 45px;
-  }
-  .atelier-contact .landing-inquiry {
-    padding: 24px;
-  }
 }
 @media (max-width: 640px) {
   .atelier-nav {
@@ -1207,67 +612,6 @@
   .atelier-facts dd {
     font-size: 13px;
   }
-  .atelier-story {
-    grid-template-columns: 1fr;
-    gap: 35px;
-    padding-block: 42px 45px;
-  }
-  .atelier-story-photo {
-    aspect-ratio: 1/1;
-  }
-  .atelier-round-link {
-    margin-top: 25px;
-  }
-  .atelier-film {
-    padding-block: 45px;
-  }
-  .atelier-film-heading {
-    display: block;
-  }
-  .atelier-film-heading h2 {
-    margin-top: 0;
-  }
-  .atelier-film-placeholder,
-  .atelier-film video {
-    aspect-ratio: 4/3;
-  }
-  .atelier-website .property-neighbourhood {
-    padding-top: 42px;
-  }
-  .atelier-contact {
-    grid-template-columns: 1fr;
-    gap: 44px;
-    padding-block: 55px;
-    padding-top: 28.6px;
-  }
-  .property-mortgage + .atelier-contact {
-    padding-top: 17.16px;
-  }
-  .atelier-contact .landing-inquiry {
-    margin-top: 0;
-    padding: 24px 20px;
-  }
-  .atelier-invitation {
-    padding-block: 55px;
-  }
-  .atelier-invitation .atelier-kicker {
-    font-size: 9px;
-  }
-  .atelier-invitation h2 {
-    font-size: calc(clamp(25px, 7.3vw, 32px) + 1px);
-  }
-  .atelier-invitation-title,
-  .atelier-invitation h2 em > span {
-    white-space: nowrap;
-  }
-  .atelier-invitation h2 em > span {
-    display: block;
-  }
-  .atelier-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .atelier-website * {
@@ -1282,34 +626,91 @@
   }
 }
 
-.atelier-invitation {
-  isolation: isolate;
-  overflow: hidden;
-}
-.atelier-invitation > .atelier-invitation-background {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  opacity: 0.15;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.atelier-website .viewing-dialog {
+.website-panorama .viewing-dialog {
   --estate-paper: #fafaf6;
   --estate-ink: #282b27;
   --estate-sage: #7b826e;
   --estate-muted: #71756a;
   --estate-line: #dcded5;
 }
-.atelier-website .viewing-intro > p {
+.website-panorama .viewing-intro > p {
   margin: 24px 0 31px;
-  color: var(--at-muted);
+  color: var(--estate-muted);
 }
-.atelier-website .viewing-fields > .viewing-privacy {
+.website-panorama .viewing-fields > .viewing-privacy {
   margin-top: 20px;
   font-size: 11px;
+}
+
+/* Panorama uses the shared presentation layout with warm, lightly framed surfaces. */
+.website-panorama .estate-content {
+  --estate-detail-surface: #fffdf8;
+  --estate-detail-border: #e6e0d4;
+  background: #faf9f5;
+}
+.website-panorama .estate-details-copy {
+  padding-top: 15px;
+  border-top: 1px solid #d8d0bf;
+}
+.website-panorama .estate-overview-content {
+  gap: clamp(20px, 2vw, 30px);
+}
+.website-panorama .estate-details-gallery {
+  --details-photo-radius: 8px;
+  --details-thumbnail-radius: 6px;
+}
+.website-panorama :is(.estate-specifications, .estate-amenities) {
+  border-radius: 8px;
+  text-align: left;
+}
+.website-panorama :is(.estate-specifications > div, .estate-amenities li) {
+  padding-inline: 12px;
+}
+.website-panorama .estate-amenities li {
+  justify-items: start;
+}
+.website-panorama .estate-contact-panel {
+  border-color: #e6e0d4;
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 6px 24px #4435250d;
+}
+.website-panorama .estate-mobile-contact-dialog {
+  border-radius: 12px 12px 0 0;
+}
+.website-panorama .estate-agent {
+  padding: 11px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2eee3;
+}
+.website-panorama .estate-agent-monogram {
+  width: clamp(52px, 4.6vw, 66px);
+  background: #ebe6d9;
+}
+.website-panorama .estate-inquiry-submit {
+  border-color: #123a25;
+  background: #123a25;
+}
+.website-panorama .estate-main-content > .estate-gallery {
+  border-radius: 12px;
+  background: #f1eee6;
+}
+.website-panorama .estate-gallery-grid {
+  gap: 8px;
+}
+.website-panorama .estate-gallery-grid > button {
+  border-radius: 6px;
+}
+@media (min-width: 1001px) {
+  .website-panorama .estate-gallery-grid > button:nth-child(5n + 1) {
+    grid-column: auto;
+    aspect-ratio: 1.35;
+  }
+  .website-panorama
+    .estate-gallery-grid
+    > button:is(:nth-child(10n + 1), :nth-child(10n + 7)) {
+    grid-column: span 2;
+    aspect-ratio: 2.7;
+  }
 }

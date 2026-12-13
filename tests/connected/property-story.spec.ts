@@ -55,7 +55,9 @@ test("facilities are saved before generation and refresh the second section with
     ).toBeVisible();
     expect(state.property.description.length).toBeGreaterThanOrEqual(30);
     await page.goto(`/previzualizare/${id}`);
-    await expect(page.locator(".atelier-story-copy > p")).toHaveText(copy[i]);
+    await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+      copy[i],
+    );
     expect(requests).toBe(i + 1);
   }
 });
@@ -170,7 +172,7 @@ test("rewriting an existing introduction only saves the reviewed section", async
     });
   });
   await page.goto(`/previzualizare/${id}`);
-  const introduction = page.locator(".atelier-story-copy > p");
+  const introduction = page.locator("#details .estate-details-copy > p");
   await expect(introduction).toHaveText(previous);
   await page.getByRole("button", { name: "Rescrie introducerea" }).click();
   await expect(introduction).toHaveText(replacement);
@@ -384,10 +386,9 @@ test("Atelier uses separate photo-based paragraphs and saves inline section edit
   await expect(page.locator(".atelier-intro-address")).toHaveText(
     state.property.location,
   );
-  await expect(page.locator(".atelier-story-copy > p")).toHaveText(
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
     draft.content.introBody,
   );
-  await expect(page.locator(".atelier-details-copy > p")).toHaveCount(0);
   await page
     .getByRole("textbox", {
       name: "Editează Textul introducerii",
@@ -401,8 +402,7 @@ test("Atelier uses separate photo-based paragraphs and saves inline section edit
     page.getByText("Modificările site-ului au fost salvate.", { exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.locator(".atelier-story-copy > p")).toHaveText(
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
     "A personal perspective on this home. Come and discover it for yourself.",
   );
-  await expect(page.locator(".atelier-details-copy > p")).toHaveCount(0);
 });

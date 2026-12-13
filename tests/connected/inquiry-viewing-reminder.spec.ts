@@ -37,7 +37,7 @@ const formConversion = {
 };
 
 for (const theme of ["editorial", "minimal", "panorama"]) {
-  test(`the ${theme} contact form sends a message without an email checkbox`, async ({
+  test(`the ${theme} contact form sends a viewing date without requiring email`, async ({
     page,
   }) => {
     const conversions = await observeConversions(page);
@@ -46,26 +46,28 @@ for (const theme of ["editorial", "minimal", "panorama"]) {
       await expect(
         page.locator("#contact .estate-agent-identity > span"),
       ).toHaveText("Proprietar");
-    const form = page
-      .locator("form")
-      .filter({ has: page.locator('input[name="email"]') });
+    const form = page.locator("#contact form");
     await expect(form.getByRole("checkbox")).toHaveCount(0);
+    await expect(form.locator('input[name="email"]')).toHaveCount(0);
     await form.locator('input[name="name"]').fill("Alex Ionescu");
-    await form.locator('input[name="email"]').fill("contact@example.com");
     await form.locator('input[name="phone"]').fill("0712345678");
+    const day = form.locator(".viewing-days button:enabled").first();
+    const preferredDate = await day.getAttribute("data-date");
+    await day.click();
     const submitted = page.waitForResponse((response) =>
       response.url().endsWith("/api/inquiries"),
     );
-    await form.locator("button").click();
+    await form.locator('button[type="submit"]').click();
     const response = await submitted;
     expect(response.ok()).toBe(true);
-    expect(response.request().postDataJSON()).not.toHaveProperty(
+    expect(response.request().postDataJSON()).toHaveProperty(
       "preferredDate",
+      preferredDate,
     );
     expect(response.request().postDataJSON()).not.toHaveProperty(
       "wantsFollowup",
     );
-    await expect(form.getByRole("status")).toContainText("Mesajul a ajuns");
+    await expect(form.getByRole("status")).toContainText("a ajuns la agent");
     await expect.poll(() => conversions).toEqual([formConversion]);
   });
 }
@@ -83,9 +85,9 @@ test("rejected form submissions do not count as Google Ads conversions", async (
   await page.goto("/owner-contact-test-editorial");
   const form = page.locator("#contact form");
   await form.locator('input[name="name"]').fill("Alex Ionescu");
-  await form.locator('input[name="email"]').fill("contact@example.com");
   await form.locator('input[name="phone"]').fill("0712345678");
-  await form.getByRole("button").click();
+  await form.locator(".viewing-days button:enabled").first().click();
+  await form.locator('button[type="submit"]').click();
   await expect(form.getByRole("status")).toContainText("Ai trimis deja");
   expect(conversions).toEqual([]);
 });

@@ -8,189 +8,62 @@ import {
 } from "../../src/lib/presentation-copy";
 import { TEMPLATE_LOCATION } from "../../src/lib/template-location";
 
-const designs = [
-  ["editorial", "estate", null],
-  ["minimal", "heritage", ".heritage-story-copy h2"],
-  ["panorama", "atelier", ".atelier-story-copy h2"],
-] as const;
-
-async function checkPresentation(
-  page: Page,
-  prefix: string,
-  introduction: string | null,
-  address: string,
-) {
-  if (introduction === null) {
-    await expect(page.locator("#story")).toHaveCount(0);
-  } else if (prefix !== "heritage") {
-    await expect(page.locator(introduction)).toContainText(
-      "Proprietatea perfectă",
-    );
-    await expect(page.locator(`${introduction} em`)).toHaveText(
-      "pentru tine și familia ta",
-    );
-  } else {
-    await expect(page.locator(introduction)).toBeVisible();
-    await expect(
-      page.locator(".heritage-story > .heritage-section-heading"),
-    ).toHaveCount(0);
-  }
-  const gallery = page.locator(`#gallery h2`);
-  if (prefix === "atelier") {
-    await expect(gallery).toHaveCount(0);
-    await expect(page.locator("#details #gallery")).toBeVisible();
-  } else {
-    await expect(gallery).toHaveText("Fotografii care reflectă realitatea");
-    if (prefix === "estate") {
-      await expect(gallery).toHaveCSS("color", "rgb(23, 51, 45)");
-      await expect(gallery).toHaveCSS("font-style", "normal");
-      await expect(gallery.locator("em")).toHaveCount(0);
-    }
-  }
+async function checkPresentation(page: Page, address: string) {
+  await expect(page.locator("#details h2")).toHaveText(
+    "Descrierea proprietății",
+  );
+  const gallery = page.locator("#gallery h2");
+  await expect(gallery).toHaveText("Fotografii care reflectă realitatea");
+  await expect(gallery).toHaveCSS("font-style", "normal");
   await expect(page.locator(".mortgage-intro h2")).toHaveText(
     "Estimează bugetul cu ușurință",
   );
   await expect(page.locator(".mortgage-intro p")).toHaveText(
     presentationCopy.mortgage.subtitle,
   );
-  if (prefix === "heritage") {
-    await expect(
-      page.locator(".heritage-details-copy > .heritage-kicker"),
-    ).toHaveCount(0);
-    await expect(page.locator("#heritage-details-title")).toContainText(
-      "O locuință potrivită",
-    );
-    await expect(page.locator("#heritage-details-title em")).toHaveText(
-      "pe termen lung",
-    );
-    await expect(page.locator("#heritage-details-title em")).toHaveCSS(
-      "font-style",
-      "normal",
-    );
-    await expect(page.locator("#heritage-details-title")).toHaveClass(
-      "presentation-section-heading",
-    );
-    await expect(page.locator("#heritage-details-title em")).toHaveCSS(
-      "color",
-      "rgb(137, 149, 117)",
-    );
-  }
-  if (prefix === "atelier") {
-    await expect(page.locator("#details .atelier-kicker")).toHaveText(
-      "Caracteristici principale",
-    );
-    await expect(page.locator("#details h2")).toHaveText(
-      "Detalii de care te vei bucura zilnic",
-    );
-  }
   const contact = page.locator("#contact");
-  if (prefix === "estate") {
-    await expect(contact.locator("#estate-agent-name")).not.toBeEmpty();
-    await expect(contact.locator("form h3")).toHaveText(
-      "Programează vizionarea",
-    );
-    const phone = contact.getByLabel("Telefon", { exact: true });
-    await expect(phone).toHaveAttribute("placeholder", "Număr de telefon");
-    await expect(phone).toHaveJSProperty("required", false);
-    await expect(
-      contact.getByRole("button", { name: "Trimite cererea" }),
-    ).toBeVisible();
-    const whatsapp = contact.locator(".estate-overview-viewing + a");
-    await expect(whatsapp).toHaveAccessibleName("Trimite mesaj pe WhatsApp");
-    await expect(whatsapp).toHaveAttribute(
-      "href",
-      /^https:\/\/wa\.me\/\d+\?text=/,
-    );
-    await expect(whatsapp.locator("img")).toHaveAttribute(
-      "src",
-      "/images/whatsapp-mark.svg",
-    );
-    await expect(whatsapp.locator("svg")).toHaveCount(0);
-    await expect(contact.locator(".estate-agent summary")).toHaveCount(0);
-    const reference =
-      page.viewportSize()!.width === 390 ? "28.08px" : "41.472px";
-    if (await page.locator(".estate-film h2").count())
-      await expect(page.locator(".estate-film h2")).toHaveCSS(
-        "font-size",
-        reference,
-      );
-  } else {
-    await expect(contact.locator(".presentation-agent-heading")).toHaveText(
-      "Comunică eficient cu vânzătorul",
-    );
-    const kicker = contact.locator(".presentation-agent-kicker");
-    await expect(kicker).toHaveText(
-      "Obține răspuns rapid la toate întrebările.",
-    );
-    expect(
-      await kicker.evaluate((el) =>
-        Boolean(el.nextElementSibling?.matches(".presentation-agent-heading")),
-      ),
-    ).toBe(true);
-    await expect(contact.locator(".presentation-agent-heading em")).toHaveCount(
-      0,
-    );
-    await expect(contact.locator("form h3")).toHaveText(
-      presentationCopy.inquiry.title,
-    );
-    await expect(contact.locator("form h3 em")).toHaveCount(0);
-    await expect(contact.locator("form > p").first()).toHaveText(
-      presentationCopy.inquiry.subtitle,
-    );
-  }
-  const invitation = page.locator(`.${prefix}-invitation`);
+  await expect(contact.locator("#estate-agent-name")).not.toBeEmpty();
+  await expect(contact.locator("form h3")).toHaveText("Programează vizionarea");
+  await expect(contact.getByLabel("Telefon", { exact: true })).toHaveAttribute(
+    "placeholder",
+    "Număr de telefon",
+  );
+  await expect(
+    contact.getByRole("group", {
+      name: "Data preferată pentru vizionare",
+    }),
+  ).toBeVisible();
+  await expect(
+    contact.getByRole("button", {
+      name: "Programează o vizionare",
+    }),
+  ).toBeVisible();
+  await expect(
+    contact.getByRole("link", {
+      name: "Trimite mesaj pe WhatsApp",
+    }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
+
+  const invitation = page.locator(".estate-invitation");
   await expect(invitation.locator("h2")).toContainText(
-    "Te așteptăm să înțelegi",
+    presentationCopy.invitation.title,
   );
   await expect(invitation.locator("h2 br")).toHaveCount(1);
   await expect(invitation.locator("h2 em")).toHaveText(
-    "cum arată această proprietate",
+    presentationCopy.invitation.accent,
   );
-  await expect(invitation.locator("h2 em")).toHaveCSS(
-    "color",
-    prefix === "estate"
-      ? "rgb(203, 209, 167)"
-      : prefix === "heritage"
-        ? "rgb(225, 229, 198)"
-        : "rgb(123, 115, 94)",
-  );
-  const mortgageHeading = page.locator(".mortgage-intro h2");
-  await expect(mortgageHeading).toHaveCSS(
-    "font-size",
-    prefix === "heritage"
-      ? await gallery.evaluate((heading) => getComputedStyle(heading).fontSize)
-      : page.viewportSize()!.width === 390
-        ? "29px"
-        : "44px",
-  );
-  await expect(mortgageHeading).toHaveCSS(
-    "font-weight",
-    prefix === "heritage" ? "600" : "500",
-  );
-  await expect(mortgageHeading).toHaveCSS(
-    "font-family",
-    /Nunito Sans Variable/,
-  );
-  if (prefix === "heritage") {
-    const headingColor = await page
-      .locator("#heritage-details-title")
-      .evaluate((heading) => getComputedStyle(heading).color);
-    await expect(mortgageHeading).toHaveCSS("color", headingColor);
-  }
-  await expect(invitation).toContainText(
-    "Nu mai pierde timpul cu vizionări inutile",
-  );
+  await expect(invitation).toContainText(presentationCopy.invitation.eyebrow);
   await expect(invitation).toContainText(propertyInvitation(address));
   await expect(invitation).toContainText(presentationCopy.invitation.note);
 }
 
-for (const [template, prefix, introduction] of designs) {
+for (const template of ["editorial", "minimal", "panorama"] as const) {
   test(`${template}: common copy applies to samples, published pages and earlier saved stories`, async ({
     page,
   }, testInfo) => {
     await page.goto(`/modele/${template}`);
-    await checkPresentation(page, prefix, introduction, TEMPLATE_LOCATION);
-    const invitation = page.locator(`.${prefix}-invitation`);
+    await checkPresentation(page, TEMPLATE_LOCATION);
+    const invitation = page.locator(".estate-invitation");
     const linePositions = await invitation.locator("h2").evaluate((el) => {
       const first = document.createRange();
       first.selectNodeContents(el.firstChild!);
@@ -207,7 +80,7 @@ for (const [template, prefix, introduction] of designs) {
       path: testInfo.outputPath(`${template}-invitation-desktop.png`),
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await checkPresentation(page, prefix, introduction, TEMPLATE_LOCATION);
+    await checkPresentation(page, TEMPLATE_LOCATION);
     await expect
       .poll(() =>
         page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -230,12 +103,7 @@ for (const [template, prefix, introduction] of designs) {
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/p/map-test-${template}`);
-    await checkPresentation(
-      page,
-      prefix,
-      introduction,
-      "Strada Test 123, București, România",
-    );
+    await checkPresentation(page, "Strada Test 123, București, România");
 
     const state = await workspace(page, { template });
     const draft = storyFixture(state.property);
@@ -260,20 +128,9 @@ for (const [template, prefix, introduction] of designs) {
       content: draft.content,
     };
     await page.goto(`/previzualizare/${id}`);
-    await checkPresentation(
-      page,
-      prefix,
-      introduction,
-      state.property.location,
+    await checkPresentation(page, state.property.location);
+    await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+      draft.description,
     );
-    await expect(
-      page.locator(
-        prefix === "atelier"
-          ? ".atelier-story-copy > p"
-          : prefix === "heritage"
-            ? ".heritage-story-text > p"
-            : ".estate-details-copy > p",
-      ),
-    ).toHaveText(draft.description);
   });
 }

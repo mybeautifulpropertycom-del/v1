@@ -19,9 +19,7 @@ for (const url of ["/modele/panorama", "/p/photos-test-panorama"]) {
     await expect(hero.locator(".atelier-cover-label")).toContainText(
       "DE VÂNZARE",
     );
-    const story = page.locator(".atelier-story");
-    await expect(story.locator("figcaption")).toHaveCount(0);
-    const storyPhoto = story.locator(".atelier-story-photo");
+    const detailsPhoto = page.locator("#details .property-details-image");
     for (const viewport of [
       { width: 1920, height: 1000 },
       { width: 1440, height: 900 },
@@ -32,19 +30,17 @@ for (const url of ["/modele/panorama", "/p/photos-test-panorama"]) {
     ]) {
       await page.setViewportSize(viewport);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(storyPhoto.locator(".atelier-expand")).toHaveCSS(
-        "opacity",
-        "1",
-      );
       const button = hero.getByRole("button", {
         name: "Programează o vizionare",
         exact: true,
       });
       // The taller mobile gallery can require scrolling on short screens.
       if (viewport.width <= 640 && viewport.height < 700)
-        await hero.locator(".atelier-intro").evaluate((element) =>
-          element.scrollIntoView({ block: "end", behavior: "instant" }),
-        );
+        await hero
+          .locator(".atelier-intro")
+          .evaluate((element) =>
+            element.scrollIntoView({ block: "end", behavior: "instant" }),
+          );
       await expect(button).toBeInViewport({ ratio: 1 });
       await expect(hero.locator(".atelier-price")).toBeInViewport({ ratio: 1 });
       for (const fact of await hero.locator(".atelier-facts dd").all())
@@ -69,7 +65,7 @@ for (const url of ["/modele/panorama", "/p/photos-test-panorama"]) {
       page.getByRole("dialog", { name: "Galeria foto a proprietății" }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
-    await storyPhoto.click();
+    await detailsPhoto.click();
     await expect(
       page.getByRole("dialog", { name: "Galeria foto a proprietății" }),
     ).toBeVisible();
@@ -84,11 +80,11 @@ for (const url of ["/modele/panorama", "/p/photos-test-panorama"]) {
     const contact = page.locator("#contact");
     await contact.scrollIntoViewIfNeeded();
     await expect(page.locator(".property-mobile-contact")).toBeHidden();
-    await contact
-      .getByRole("button", { name: "Programează o vizionare" })
-      .click();
+    await expect(contact.locator(".estate-contact-panel")).toBeVisible();
     await expect(
-      page.getByRole("dialog", { name: /Să ne întâlnim/ }),
+      contact.getByRole("group", {
+        name: "Data preferată pentru vizionare",
+      }),
     ).toBeVisible();
   });
 }
@@ -117,18 +113,12 @@ test("Panorama supports few or missing photos and aligns contact with the mortga
   await page.keyboard.press("Escape");
   for (const width of [1920, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    const columns = await page.evaluate(() =>
-      [".atelier-contact", ".property-mortgage"].map((selector) => {
-        const el = document.querySelector(selector)!;
-        const r = el.getBoundingClientRect(),
-          s = getComputedStyle(el);
-        return [
-          r.left + parseFloat(s.paddingLeft),
-          r.right - parseFloat(s.paddingRight),
-        ];
-      }),
-    );
-    expect(columns[0]).toEqual(columns[1]);
+    const mortgage = (await page.locator(".property-mortgage").boundingBox())!;
+    const content = (await page.locator(".estate-main-content").boundingBox())!;
+    const contact = (await page.locator("#contact").boundingBox())!;
+    expect(mortgage.x).toBeCloseTo(content.x);
+    expect(mortgage.width).toBeCloseTo(content.width);
+    expect(contact.x).toBeGreaterThan(mortgage.x + mortgage.width);
   }
   for (const images of [["/images/villa.jpg"], []]) {
     state.property.images = images;
