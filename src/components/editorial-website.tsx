@@ -598,8 +598,17 @@ export function EditorialWebsite({
                   )}
                 </div>
                 <PropertyDetailsGallery
-                  className="estate-details-gallery"
+                  className={
+                    isPanorama
+                      ? "atelier-details-gallery"
+                      : "estate-details-gallery"
+                  }
                   id={isPanorama ? "details-gallery" : undefined}
+                  imageSizes={
+                    isPanorama
+                      ? "(max-width: 1000px) 88vw, (max-width: 1700px) 62vw, 1050px"
+                      : undefined
+                  }
                   showCounterIcon
                   images={property.images}
                   title={property.title}

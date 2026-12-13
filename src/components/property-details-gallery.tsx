@@ -16,6 +16,7 @@ export function PropertyDetailsGallery({
   onOpen,
   id,
   className,
+  imageSizes = "(max-width: 767px) 88vw, 46vw",
   showCounterIcon = false,
 }: {
   images: string[];
@@ -23,6 +24,7 @@ export function PropertyDetailsGallery({
   onOpen: (index: number) => void;
   id?: string;
   className: string;
+  imageSizes?: string;
   showCounterIcon?: boolean;
 }) {
   const photographs = images
@@ -79,7 +81,7 @@ export function PropertyDetailsGallery({
           <PropertyImage
             src={photograph.src}
             alt={`${title} — fotografia ${photograph.index + 1}`}
-            sizes="(max-width: 767px) 88vw, 46vw"
+            sizes={imageSizes}
             loading="lazy"
           />
           <span className="property-details-photo-control property-details-expand">

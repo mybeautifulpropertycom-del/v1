@@ -642,75 +642,193 @@
   font-size: 11px;
 }
 
-/* Panorama uses the shared presentation layout with warm, lightly framed surfaces. */
+/* The gallery and contact card carry the geometry and colors of the Panorama hero. */
 .website-panorama .estate-content {
   --estate-detail-surface: #fffdf8;
-  --estate-detail-border: #e6e0d4;
-  background: #faf9f5;
+  --estate-detail-border: #ded8cb;
+  background: #f9f8f3;
 }
 .website-panorama .estate-details-copy {
-  padding-top: 15px;
-  border-top: 1px solid #d8d0bf;
+  padding: clamp(16px, 2vw, 26px) 0 0;
+  border-top: 2px solid #c9c2b1;
+}
+.website-panorama .estate-details-copy > h2 {
+  font-size: clamp(26px, 2.45vw, 38px);
+  line-height: 1.15;
 }
 .website-panorama .estate-overview-content {
-  gap: clamp(20px, 2vw, 30px);
+  gap: clamp(20px, 2.3vw, 34px);
 }
-.website-panorama .estate-details-gallery {
-  --details-photo-radius: 8px;
-  --details-thumbnail-radius: 6px;
+.website-panorama .estate-overview-gallery-heading {
+  margin-bottom: 12px;
 }
-.website-panorama :is(.estate-specifications, .estate-amenities) {
+.atelier-details-gallery {
+  --details-photo-ratio: 1.55;
+  --details-photo-radius: 6px;
+  --details-thumbnail-radius: 4px;
+  --details-thumbnail-ratio: 1.8;
+  --details-thumbnail-width: calc((100% - 24px) / 5);
+  padding: 6px;
+  border: 1px solid var(--estate-detail-border);
   border-radius: 8px;
+  background: #eeebe1;
+}
+.atelier-details-gallery .property-details-thumbnails {
+  gap: 6px;
+  margin-top: 6px;
+}
+.atelier-details-gallery .property-details-photo-count {
+  left: 12px;
+  right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.atelier-details-gallery .property-details-photo-control {
+  border-radius: 5px;
+}
+.website-panorama .estate-specifications {
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   text-align: left;
 }
-.website-panorama :is(.estate-specifications > div, .estate-amenities li) {
-  padding-inline: 12px;
+.website-panorama .estate-specifications > div {
+  padding: 12px 10px;
+  border: 1px solid var(--estate-detail-border);
+  border-top-color: #b6bca9;
+  border-radius: 5px;
+}
+.website-panorama .estate-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
 }
 .website-panorama .estate-amenities li {
-  justify-items: start;
+  display: block;
+  max-width: 100%;
+  padding: 7px 11px;
+  border: 1px solid var(--estate-detail-border);
+  border-radius: 6px;
+  background: #f3efe5;
+  color: #394b3f;
+  font-weight: 600;
 }
 .website-panorama .estate-contact-panel {
-  border-color: #e6e0d4;
-  border-radius: 12px;
+  border-color: var(--estate-detail-border);
+  border-radius: 9px;
   background: #fffdf8;
   box-shadow: 0 6px 24px #4435250d;
 }
 .website-panorama .estate-mobile-contact-dialog {
   border-radius: 12px 12px 0 0;
 }
+.website-panorama .estate-mobile-contact-close {
+  top: 22px;
+  right: 22px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ffffff44;
+  background: #ffffff14;
+  color: #fff;
+}
 .website-panorama .estate-agent {
-  padding: 11px;
+  padding: 14px 12px;
   border: 0;
-  border-radius: 8px;
-  background: #f2eee3;
+  border-radius: 6px;
+  background: #213d30;
 }
 .website-panorama .estate-agent-monogram {
-  width: clamp(52px, 4.6vw, 66px);
-  background: #ebe6d9;
+  width: clamp(48px, 4.1vw, 63px);
+  background: #e6e2d5;
+}
+.website-panorama .estate-agent-identity h3 {
+  color: #fffdf6;
+}
+.website-panorama .estate-agent-identity > span,
+.website-panorama .estate-agent-links a {
+  color: #e2e8db;
 }
 .website-panorama .estate-inquiry-submit {
   border-color: #123a25;
   background: #123a25;
 }
-.website-panorama .estate-main-content > .estate-gallery {
-  border-radius: 12px;
-  background: #f1eee6;
-}
-.website-panorama .estate-gallery-grid {
-  gap: 8px;
-}
-.website-panorama .estate-gallery-grid > button {
+.website-panorama .estate-inquiry-field input,
+.website-panorama .estate-contact .estate-inline-calendar,
+.website-panorama
+  .estate-contact
+  :is(.estate-inquiry-submit, .estate-overview-whatsapp) {
   border-radius: 6px;
 }
-@media (min-width: 1001px) {
-  .website-panorama .estate-gallery-grid > button:nth-child(5n + 1) {
-    grid-column: auto;
-    aspect-ratio: 1.35;
+.website-panorama .estate-main-content > .estate-film {
+  border-radius: 8px;
+  background: #213d30;
+}
+.website-panorama .neighbourhood-map-wrap,
+.website-panorama .estate-main-content .mortgage-property-photo {
+  border-radius: 8px;
+}
+.website-panorama .estate-main-content > .estate-gallery {
+  padding-inline: clamp(10px, 1.6vw, 20px);
+  border: 1px solid var(--estate-detail-border);
+  border-radius: 8px;
+  background: #eeebe1;
+}
+.website-panorama .estate-gallery .estate-section-heading {
+  margin-bottom: clamp(16px, 2vw, 28px);
+}
+.website-panorama .estate-gallery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.website-panorama .estate-gallery-grid > button {
+  aspect-ratio: 1.4;
+  border-radius: 4px;
+}
+.website-panorama .estate-gallery-grid > button:nth-child(5n + 1),
+.website-panorama
+  .estate-gallery-grid
+  > button:last-child:is(:nth-child(5n + 2), :nth-child(5n + 4)) {
+  grid-column: 1 / -1;
+  aspect-ratio: 2.35;
+}
+@media (min-width: 768px) {
+  .atelier-details-gallery {
+    --details-photo-ratio: 2.45;
   }
+  .atelier-details-gallery .property-details-image > img {
+    object-position: center 42%;
+  }
+}
+@media (min-width: 1001px) {
+  .atelier-details-gallery {
+    --details-thumbnail-width: calc((100% - 30px) / 6);
+  }
+  .website-panorama .estate-gallery-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* A panoramic frame followed by four smaller frames. Stretch incomplete final rows. */
+  .website-panorama .estate-gallery-grid > button:nth-child(5n + 1),
+  .website-panorama .estate-gallery-grid > button:last-child:nth-child(5n + 2) {
+    aspect-ratio: 2.55;
+  }
+  .website-panorama .estate-gallery-grid > button:nth-child(5n + 1) > img {
+    object-position: center 42%;
+  }
+  .website-panorama .estate-gallery-grid > button:last-child:nth-child(5n + 4) {
+    grid-column: span 2;
+    aspect-ratio: 2.8;
+  }
+  .website-panorama .estate-gallery-grid > button:last-child:nth-child(5n + 3),
   .website-panorama
     .estate-gallery-grid
-    > button:is(:nth-child(10n + 1), :nth-child(10n + 7)) {
+    > button:nth-child(5n + 2):has(+ button:last-child:nth-child(5n + 3)) {
     grid-column: span 2;
-    aspect-ratio: 2.7;
+    aspect-ratio: 1.8;
   }
 }
