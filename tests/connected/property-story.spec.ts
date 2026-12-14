@@ -223,8 +223,10 @@ test("publishing prepares the page after the photos and template are selected", 
 }) => {
   const state = await workspace(page);
   const storyResponse = Promise.withResolvers<void>();
+  const publishResponse = Promise.withResolvers<void>();
   let requests = 0;
-  await page.route("**/api/billing/checkout", (route) => {
+  await page.route("**/api/billing/checkout", async (route) => {
+    await publishResponse.promise;
     state.property.status = "published";
     return route.fulfill({
       json: { published: true, publicPath: "/print-test-address" },
@@ -242,14 +244,32 @@ test("publishing prepares the page after the photos and template are selected", 
   });
   await page.goto(`/panou/proprietati/${id}`);
   await expect(page.locator(".template-choices")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Prezentarea proprietății și un videoclip creat din fotografiile tale. Se consumă credite API.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  const photoProgress = page
+    .locator(".editor-step-actions")
+    .getByRole("status")
+    .filter({ hasText: "Se încarcă fotografiile..." });
+  await expect(photoProgress).toHaveCount(0);
   expect(requests).toBe(0);
   await page.getByRole("button", { name: "Publică prezentarea" }).click();
   try {
     await expect(
       page.getByRole("button", { name: "Pregătim prezentarea…" }).last(),
     ).toBeDisabled();
+    await expect(photoProgress).toBeVisible();
+    storyResponse.resolve();
+    await expect(
+      page.getByRole("button", { name: "Publicăm prezentarea…" }),
+    ).toBeDisabled();
+    await expect(photoProgress).toBeVisible();
   } finally {
     storyResponse.resolve();
+    publishResponse.resolve();
   }
   await expect(page).toHaveURL(`/previzualizare/${id}`);
   const scheme = page.getByRole("group", { name: "Aspectul prezentării" });
@@ -286,6 +306,9 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   await expect(page.locator(".editor-error")).toContainText(
     "AI_NOT_CONFIGURED",
   );
+  await expect(
+    page.getByText("Se încarcă fotografiile...", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Salvează modificările", exact: true }),
   ).toBeEnabled();

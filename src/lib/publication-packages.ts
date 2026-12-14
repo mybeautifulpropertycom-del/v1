@@ -16,7 +16,7 @@ export const publicationPackages = {
     price: 249,
     includesVideo: true,
     description:
-      "Prezentarea proprietății și un videoclip creat din fotografiile tale.",
+      "Prezentarea proprietății și un videoclip creat din fotografiile tale. Se consumă credite API.",
   },
 } as const;
 

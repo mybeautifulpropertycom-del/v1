@@ -65,7 +65,8 @@
 body:has(.property-editor-dialog[open]) {
   overflow: hidden;
 }
-.editor-step-actions .publication-payment-note {
+.editor-step-actions
+  :is(.publication-progress-note, .publication-payment-note) {
   flex-basis: 100%;
   color: var(--muted);
   text-align: end;

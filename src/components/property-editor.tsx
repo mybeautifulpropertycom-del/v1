@@ -1237,6 +1237,11 @@ function PropertyEditorForm({
                           ? "Salvează și deschide prezentarea"
                           : "Publică prezentarea"}
                 </button>
+                {publishing && !isPublished && (
+                  <small className="publication-progress-note" role="status">
+                    Se încarcă fotografiile...
+                  </small>
+                )}
                 {!isPublished &&
                   selectedPackage === "video" &&
                   !demo &&
