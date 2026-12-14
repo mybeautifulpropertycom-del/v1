@@ -147,6 +147,10 @@
   max-width: 35%;
   overflow-wrap: anywhere;
 }
+.estate-wordmark:has(.property-agency-logo) {
+  display: flex;
+  align-items: center;
+}
 .estate-nav nav {
   display: flex;
   align-items: center;
@@ -1312,6 +1316,16 @@ body:has(.estate-mobile-contact-dialog[open]) {
   font-size: 20px;
   overflow-wrap: anywhere;
 }
+.estate-footer .editorial-footer-logo {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.property-footer .editorial-footer-logo > .agency-footer-logo {
+  width: auto;
+  max-width: min(144px, 100%);
+  height: clamp(34px, 4vw, 42px);
+}
 .estate-footer > a {
   font-size: 9px;
   line-height: 1.7;
@@ -1568,7 +1582,8 @@ body:has(.estate-mobile-contact-dialog[open]) {
       );
   }
   .estate-hero .estate-nav {
-    min-height: clamp(52px, 4vw, 64px);
+    --estate-nav-height: clamp(52px, 4vw, 64px);
+    min-height: var(--estate-nav-height);
     gap: clamp(13px, 1.65vw, 28px);
     margin-inline: 0;
     padding: 4px 4.3% 4px var(--estate-hero-gutter);
@@ -1579,6 +1594,10 @@ body:has(.estate-mobile-contact-dialog[open]) {
     max-width: 30%;
     font: 600 clamp(16.5px, 1.48vw, 23px)/1.25 var(--sans);
     letter-spacing: -0.025em;
+  }
+  .estate-wordmark .agency-wordmark img.property-agency-logo {
+    max-width: min(176px, 100%);
+    height: min(48px, calc(var(--estate-nav-height) - 9px));
   }
   .estate-hero .estate-nav nav {
     gap: clamp(12px, 1.85vw, 28px);

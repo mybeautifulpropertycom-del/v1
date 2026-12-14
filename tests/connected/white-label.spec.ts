@@ -732,6 +732,30 @@ test("published white label listings use the agency wordmark in every theme and 
     await expect(
       page.locator(".property-footer .agency-footer-logo"),
     ).toBeVisible();
+    if (theme === "editorial") {
+      const nav = page.locator(".estate-nav");
+      const logo = nav.getByAltText(agencyName);
+      await expect(logo).toHaveCSS("height", "48px");
+      const [logoBox, menuBox] = await Promise.all([
+        logo.boundingBox(),
+        nav.locator("nav").boundingBox(),
+      ]);
+      expect(logoBox!.y + logoBox!.height / 2).toBeCloseTo(
+        menuBox!.y + menuBox!.height / 2,
+        0,
+      );
+      const footer = page.locator(".property-footer");
+      await expect(footer.locator(".agency-footer-logo")).toHaveCSS(
+        "height",
+        "42px",
+      );
+      await expect(footer.getByText(agencyName, { exact: true })).toHaveCount(
+        0,
+      );
+      await expect(
+        footer.getByRole("link", { name: agencyName }),
+      ).toBeVisible();
+    }
     const credit = page.locator(".property-footer .footer-brand");
     await expect(credit).toBeVisible();
     await expect(page.locator("#contact")).toContainText(agencyName);

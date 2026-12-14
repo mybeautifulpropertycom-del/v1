@@ -38,6 +38,7 @@ import { PropertyPhotoDialog } from "./property-photo-dialog";
 import { PropertyDetailsGallery } from "./property-details-gallery";
 import { EditorialHeroPhotos } from "./editorial-hero-photos";
 import { localDateKey, viewingDateLabel } from "@/lib/viewing-date";
+import { agencyLogoUrl } from "@/lib/white-label";
 
 /** A completed, browser-playable film supplied by a future video integration. */
 export type PropertyFilm = { src: string; poster?: string; captions?: string };
@@ -127,6 +128,8 @@ export function EditorialWebsite({
   const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";
   const showEditorialHero = !bodyOnly && !renderHero;
+  const editorialFooterBrand =
+    showEditorialHero && brand && agencyLogoUrl(brand.logo_path) ? brand : null;
   const descriptionField = isPanorama
     ? propertyIntroductionField(property)
     : "storyBody";
@@ -891,13 +894,29 @@ export function EditorialWebsite({
         data-white-label={brand ? true : undefined}
       >
         <div className="footer-identity">
-          <FooterIdentityLogo brand={brand} />
-          <div className="footer-agent-details">
-            <a href="#home">{brand?.name || profile.agency || profile.name}</a>
-            {isPanorama && (
-              <span className="footer-mobile-address">{property.location}</span>
-            )}
-          </div>
+          {editorialFooterBrand ? (
+            <a
+              href="#home"
+              className="editorial-footer-logo"
+              aria-label={editorialFooterBrand.name}
+            >
+              <FooterIdentityLogo brand={editorialFooterBrand} />
+            </a>
+          ) : (
+            <>
+              <FooterIdentityLogo brand={brand} />
+              <div className="footer-agent-details">
+                <a href="#home">
+                  {brand?.name || profile.agency || profile.name}
+                </a>
+                {isPanorama && (
+                  <span className="footer-mobile-address">
+                    {property.location}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
         </div>
         <FooterBrand />
       </footer>
