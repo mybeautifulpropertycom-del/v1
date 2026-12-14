@@ -29,5 +29,9 @@ export function propertyShareSource(image?: string): string | URL | null {
 }
 
 export function shareImageVersion(source: string | URL) {
-  return createHash("sha256").update(String(source)).digest("hex").slice(0, 16);
+  return createHash("sha256")
+    .update("compact-jpeg-v2\0")
+    .update(String(source))
+    .digest("hex")
+    .slice(0, 16);
 }

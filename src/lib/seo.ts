@@ -84,9 +84,11 @@ export function socialMetadata(
   path: string,
   image = HOME_SHARE_IMAGE,
 ): Pick<Metadata, "openGraph" | "twitter"> {
+  const imageUrl = siteUrl(image);
   const images = [
     {
-      url: siteUrl(image),
+      url: imageUrl,
+      ...(imageUrl.startsWith("https:") && { secureUrl: imageUrl }),
       alt: title,
       width: SHARE_IMAGE_WIDTH,
       height: SHARE_IMAGE_HEIGHT,

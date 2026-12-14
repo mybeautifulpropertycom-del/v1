@@ -280,7 +280,7 @@ test("pasted public links expose JPEG previews in the HTML head", async ({
       .rotate()
       .resize(1200, 630, { fit: "cover" })
       .flatten({ background: "#fff" })
-      .jpeg({ quality: 82 })
+      .jpeg({ quality: 82, mozjpeg: true })
       .toBuffer();
     expect(bytes.equals(fromCover)).toBe(true);
   }
@@ -293,6 +293,53 @@ test("pasted public links expose JPEG previews in the HTML head", async ({
     "/p/proprietate-inexistenta/coperta.jpg",
   );
   expect(unavailable.status()).toBe(404);
+});
+
+test("WhatsApp can request a compact property cover from a descriptive link", async ({
+  request,
+}) => {
+  const options = {
+    maxRedirects: 0,
+    headers: { "User-Agent": "WhatsApp/2.26.1" },
+  };
+  const response = await request.get(
+    "/apartament-de-vanzare-13-camere/strada-test-123",
+    options,
+  );
+  expect(response.status()).toBe(200);
+  const head = (await response.text()).split("</head>", 1)[0];
+  const image = /property="og:image" content="([^"]+)"/.exec(head)?.[1];
+  expect(image).toMatch(
+    /^https:\/\/urmatoarea-proprietate\.ro\/p\/share-test-detailed\/coperta\.jpg\?v=[a-f0-9]{16}$/,
+  );
+  expect(head).toContain(`property="og:image:secure_url" content="${image}"`);
+
+  const url = new URL(image!);
+  const coverPath = url.pathname + url.search;
+  const cover = await request.get(coverPath, options);
+  expect(cover.status()).toBe(200);
+  expect(cover.headers()["content-type"]).toBe("image/jpeg");
+  expect(cover.headers()["cache-control"]).toContain("public");
+  const bytes = await cover.body();
+  expect(bytes.length).toBeLessThanOrEqual(250 * 1024);
+  expect(await sharp(bytes).metadata()).toMatchObject({
+    format: "jpeg",
+    width: 1200,
+    height: 630,
+  });
+  const coverHead = await request.head(coverPath, options);
+  expect(coverHead.status()).toBe(200);
+  expect(coverHead.headers()["content-length"]).toBe(String(bytes.length));
+
+  const siteCover = await readFile(`public${HOME_SHARE_IMAGE}`);
+  expect(bytes.equals(siteCover)).toBe(false);
+  const fallback = await request.get(
+    "/p/share-test-missing/coperta.jpg",
+    options,
+  );
+  expect(fallback.status()).toBe(200);
+  expect(fallback.headers()["cache-control"]).toBe("no-store");
+  expect((await fallback.body()).equals(siteCover)).toBe(true);
 });
 
 test("anonymous visitors see the property quiz at an indexable homepage", async ({

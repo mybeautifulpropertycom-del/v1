@@ -3,9 +3,14 @@
 import { demoWorkspace } from "../../src/lib/demo";
 import { DISCOVERY_PAGE_SIZE } from "../../src/lib/property-discovery";
 import { readFile } from "node:fs/promises";
+import sharp from "sharp";
 
 const coverObject =
   "/storage/v1/object/public/property-images/test-owner/test-listing/camera.webp";
+const detailedCoverObject = coverObject.replace("camera.webp", "detailed.webp");
+const missingCoverObject = coverObject.replace("camera.webp", "missing.webp");
+const detailedShareAddress = "apartament-de-vanzare-13-camere/strada-test-123";
+let detailedCover: Promise<Buffer> | undefined;
 const descriptiveListing = {
   slug: "descriptive-test-home",
   address_slug: "casa-de-vanzare-4-camere/strada-test-123-bucuresti",
@@ -22,6 +27,24 @@ globalThis.fetch = async (input, init) => {
       headers: { "Content-Type": "image/webp" },
     });
   }
+  if (url.pathname === detailedCoverObject) {
+    detailedCover ??= sharp({
+      create: {
+        width: 1200,
+        height: 630,
+        channels: 3,
+        background: "#808080",
+        noise: { type: "gaussian", mean: 128, sigma: 80 },
+      },
+    })
+      .webp({ quality: 90 })
+      .toBuffer();
+    return new Response(new Uint8Array(await detailedCover), {
+      headers: { "Content-Type": "image/webp" },
+    });
+  }
+  if (url.pathname === missingCoverObject)
+    return new Response(null, { status: 404 });
   const body = init?.body
     ? JSON.parse(String(init.body))
     : input instanceof Request
@@ -249,6 +272,28 @@ globalThis.fetch = async (input, init) => {
         address_slug: "share-test-address",
         status: "published",
         images: [`${url.origin}${coverObject}`, ...sample.properties[0].images],
+      },
+      profile: sample.profile,
+    });
+  }
+  if (
+    [
+      detailedShareAddress,
+      "share-test-detailed",
+      "share-test-missing",
+    ].includes(body.property_slug)
+  ) {
+    const sample = demoWorkspace();
+    const missing = body.property_slug === "share-test-missing";
+    return Response.json({
+      property: {
+        ...sample.properties[0],
+        slug: missing ? "share-test-missing" : "share-test-detailed",
+        address_slug: missing ? "share-test-missing" : detailedShareAddress,
+        status: "published",
+        images: [
+          url.origin + (missing ? missingCoverObject : detailedCoverObject),
+        ],
       },
       profile: sample.profile,
     });

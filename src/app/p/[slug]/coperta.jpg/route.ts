@@ -10,12 +10,12 @@ import {
   HOME_SHARE_IMAGE,
   SHARE_IMAGE_WIDTH,
   SHARE_IMAGE_HEIGHT,
-  siteUrl,
 } from "@/lib/seo";
 
 export const runtime = "nodejs";
 
 const maxCoverBytes = 10 * 1024 * 1024;
+const maxShareJpegBytes = 250 * 1024;
 
 async function readStoragePhoto(url: URL) {
   const response = await fetch(url, {
@@ -50,6 +50,16 @@ async function readStoragePhoto(url: URL) {
   return Buffer.concat(chunks);
 }
 
+function jpegResponse(image: Buffer, cacheControl: string) {
+  return new Response(new Uint8Array(image), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Content-Length": String(image.length),
+      "Cache-Control": cacheControl,
+    },
+  });
+}
+
 export async function GET(
   request: Request,
   { params }: RouteContext<"/p/[slug]/coperta.jpg">,
@@ -69,31 +79,29 @@ export async function GET(
         typeof source === "string"
           ? await readFile(path.join(process.cwd(), "public", source.slice(1)))
           : await readStoragePhoto(source);
-      const image = await sharp(original, { limitInputPixels: 40_000_000 })
+      const cover = sharp(original, { limitInputPixels: 40_000_000 })
         .rotate()
         .resize(SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT, { fit: "cover" })
-        .flatten({ background: "#fff" })
-        .jpeg({ quality: 82 })
-        .toBuffer();
-      const requestedVersion = new URL(request.url).searchParams.get("v");
-      return new Response(new Uint8Array(image), {
-        headers: {
-          "Content-Type": "image/jpeg",
-          "Cache-Control":
-            requestedVersion === shareImageVersion(source)
-              ? "public, max-age=300, s-maxage=900"
-              : "no-store",
-        },
-      });
+        .flatten({ background: "#fff" });
+      const cacheControl =
+        new URL(request.url).searchParams.get("v") === shareImageVersion(source)
+          ? "public, max-age=300, s-maxage=900"
+          : "no-store";
+      // Keep detailed covers within a conservative size for chat previews.
+      for (const quality of [82, 64, 46, 28]) {
+        const image = await cover
+          .clone()
+          .jpeg({ quality, mozjpeg: true })
+          .toBuffer();
+        if (image.length <= maxShareJpegBytes)
+          return jpegResponse(image, cacheControl);
+      }
     } catch {
       // A missing or corrupt cover is temporary and shouldn't cache the fallback.
     }
   }
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: siteUrl(HOME_SHARE_IMAGE),
-      "Cache-Control": "no-store",
-    },
-  });
+  const fallback = await readFile(
+    path.join(process.cwd(), "public", HOME_SHARE_IMAGE.slice(1)),
+  );
+  return jpegResponse(fallback, "no-store");
 }
