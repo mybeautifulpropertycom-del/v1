@@ -179,7 +179,6 @@
 [data-property-color="dark"]
   .estate-content
   :is(
-    .estate-details-copy,
     .estate-specifications > div,
     .estate-amenities li,
     .atelier-details-gallery
@@ -501,6 +500,19 @@
   background: #dce8df;
 }
 
+@media (min-width: 768px) {
+  .estate-website[data-property-color="dark"] .property-footer {
+    background: var(--night-panel);
+    color: var(--night-ink);
+  }
+
+  .estate-website[data-property-color="dark"]
+    .property-footer
+    :is(.footer-brand, .footer-brand-name strong) {
+    color: #fff;
+  }
+}
+
 .website-panorama[data-property-color="dark"] .atelier-website {
   --at-paper: var(--night-page);
   --at-ink: var(--night-ink);
@@ -528,8 +540,13 @@
   color: var(--night-ink);
 }
 
-.website-panorama[data-property-color="dark"]
-  :is(.atelier-nav-tour, .atelier-hero-tour) {
+.website-panorama[data-property-color="dark"] .atelier-nav-tour {
+  background: #fff;
+  border-color: #fff;
+  color: var(--night-page);
+}
+
+.website-panorama[data-property-color="dark"] .atelier-hero-tour {
   background: var(--night-accent);
   border-color: var(--night-accent);
   color: var(--night-page);

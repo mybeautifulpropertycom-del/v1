@@ -103,6 +103,12 @@
   gap: 8px;
   padding: 10px 12px;
   font-size: 11px;
+  background: #123a25;
+  border-color: #123a25;
+}
+.atelier-nav-tour:hover {
+  background: #235239;
+  border-color: #235239;
 }
 .atelier-nav-tour svg {
   flex-shrink: 0;
@@ -356,14 +362,8 @@
     height: clamp(78px, 5.4vw, 94px);
   }
   .atelier-nav-tour {
-    background: transparent;
-    border-color: #d1d6cb;
     border-radius: 6px;
-    color: #2e4035;
     padding: 11px 15px;
-  }
-  .atelier-nav-tour:hover {
-    background: #eef0e9;
   }
   .atelier-hero-stage {
     padding: clamp(14px, 1.3vw, 25px) 3vw 0;
@@ -484,14 +484,8 @@
   }
   .atelier-nav-tour {
     min-height: var(--at-nav-action-height);
-    border-color: #123a25;
     border-radius: 6px;
-    background: #123a25;
     font-weight: 700;
-  }
-  .atelier-nav-tour:hover {
-    border-color: #235239;
-    background: #235239;
   }
   .atelier-intro {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -515,6 +509,7 @@
   .atelier-nav {
     height: 76px;
     padding-inline: clamp(14px, 5vw, 24px);
+    border-bottom: 0;
   }
   .atelier-brand {
     font-size: clamp(17px, 4.7vw, 22px);
@@ -650,7 +645,6 @@
 }
 .website-panorama .estate-details-copy {
   padding: clamp(16px, 2vw, 26px) 0 0;
-  border-top: 2px solid #c9c2b1;
 }
 .website-panorama .estate-details-copy > h2 {
   font-size: clamp(26px, 2.45vw, 38px);

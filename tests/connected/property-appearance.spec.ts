@@ -93,10 +93,14 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
           : ".atelier-website",
     );
     const footer = page.locator(".estate-footer");
+    const footerBrand = footer.locator(".footer-brand-name strong");
     const paint = (node: Element) => getComputedStyle(node).backgroundColor;
     await page.goto(`/photos-test-${template}`);
     const lightHero = await hero.evaluate(paint);
     const lightFooter = await footer.evaluate(paint);
+    const lightFooterBrand = await footerBrand.evaluate(
+      (node) => getComputedStyle(node).color,
+    );
 
     await page.goto(`/dark-test-${template}`);
     await expect(page.locator(".estate-content")).toHaveCSS(
@@ -107,12 +111,12 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       "background-color",
       "rgb(32, 40, 35)",
     );
+    await expect(footer).toHaveCSS("background-color", "rgb(32, 40, 35)");
+    await expect(footerBrand).toHaveCSS("color", "rgb(255, 255, 255)");
     if (template === "panorama") {
       expect(await hero.evaluate(paint)).not.toBe(lightHero);
-      expect(await footer.evaluate(paint)).not.toBe(lightFooter);
     } else {
       expect(lightHero).not.toBe("rgb(17, 17, 17)");
-      expect(await footer.evaluate(paint)).toBe(lightFooter);
       const cover = hero.locator(
         template === "editorial"
           ? ".estate-hero-background"
@@ -126,6 +130,11 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
         );
         expect(overlay).toContain("rgba(17, 17, 17,");
       }
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(footerBrand).toHaveCSS("color", lightFooterBrand);
+    if (template !== "panorama") {
+      await expect(footer).toHaveCSS("background-color", lightFooter);
     }
   });
 }
