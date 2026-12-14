@@ -375,7 +375,7 @@ test("Street View keeps the map available if the street, coverage, or Google aut
   });
   await open.click();
   await expect(
-    page.getByText(/Street View nu s-a putut încărca/),
+    page.getByText(/Google a găsit panorama, dar nu a putut afișa imaginile/),
   ).toBeVisible();
   await expect(map).not.toHaveAttribute("data-street-view");
   await page.evaluate(() => {
@@ -390,6 +390,41 @@ test("Street View keeps the map available if the street, coverage, or Google aut
   await expect(
     page.getByRole("button", { name: "Marcajul proprietății" }),
   ).toBeVisible();
+});
+
+test("Street View releases the control after a slow lookup and ignores the earlier result", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/map-test-editorial");
+  const map = page.locator(".neighbourhood-map");
+  await map.scrollIntoViewIfNeeded();
+  const open = page.getByRole("button", {
+    name: "Street View la adresa proprietății",
+  });
+  await expect(open).toBeEnabled();
+  await page.clock.install();
+  await page.evaluate(() => {
+    window.__mapsTest.streetViewLookupDelay = 30_000;
+  });
+  await open.click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__mapsTest.streetViewRequests.length),
+    )
+    .toBe(1);
+  await page.clock.fastForward(10_001);
+  await expect(
+    page.getByText(/Google nu a răspuns la căutarea Street View/),
+  ).toBeVisible();
+  await expect(open).toBeEnabled();
+  await page.clock.fastForward(25_000);
+  await expect(map).not.toHaveAttribute("data-street-view");
+  await page.evaluate(() => {
+    window.__mapsTest.streetViewLookupDelay = 0;
+  });
+  await open.click();
+  await expect(map).toHaveAttribute("data-street-view", "test-street-panorama");
 });
 
 test("the neighbourhood uses matching and distinct icons for each nearby category", async ({

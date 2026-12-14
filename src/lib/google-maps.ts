@@ -9,11 +9,20 @@ type MapsWindow = Window & {
   gm_authFailure?: () => void;
 };
 
-export function withMapsTimeout<T>(promise: Promise<T>): Promise<T> {
+export function withMapsTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs = 15000,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(
-      () => reject(new Error("Google Maps nu a răspuns. Încearcă din nou.")),
-      15000,
+      () =>
+        reject(
+          new DOMException(
+            "Google Maps nu a răspuns. Încearcă din nou.",
+            "TimeoutError",
+          ),
+        ),
+      timeoutMs,
     );
     promise.then(resolve, reject).finally(() => clearTimeout(timeout));
   });

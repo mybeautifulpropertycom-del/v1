@@ -15,13 +15,17 @@ export type PropertyStreetViewHome = {
 };
 
 const radius = 40;
+const lookupTimeoutMs = 10000;
 const messages = {
   map: "",
   street: "",
   loading: "Se caută Street View pentru această adresă…",
   unavailable:
     "Nu sunt disponibile imagini Street View pe strada proprietății în apropierea adresei.",
-  error: "Street View nu s-a putut încărca. Poți încerca din nou.",
+  error: "Google nu a putut găsi o panoramă Street View. Poți încerca din nou.",
+  timeout: "Google nu a răspuns la căutarea Street View. Poți încerca din nou.",
+  renderError:
+    "Google a găsit panorama, dar nu a putut afișa imaginile. Poți încerca din nou.",
   denied: "Google nu a putut autoriza Street View pe această pagină.",
 };
 
@@ -40,31 +44,36 @@ function headingToProperty(
   return (Math.atan2(y, x) / radians + 360) % 360;
 }
 
-async function loadPanorama(
-  view: google.maps.StreetViewPanorama,
-  pano: string,
+async function findPanorama(
+  location: google.maps.LatLngLiteral,
   signal: AbortSignal,
 ) {
-  if (view.getPano() === pano && view.getStatus() === "OK") return;
-  let listener: google.maps.MapsEventListener | undefined;
-  let cancel: (() => void) | undefined;
-  try {
-    await withMapsTimeout(
-      new Promise<void>((resolve, reject) => {
-        cancel = () => reject(signal.reason);
-        signal.addEventListener("abort", cancel, { once: true });
-        listener = view.addListener("status_changed", () => {
-          const result = view.getStatus();
-          if (result === "OK") resolve();
-          else reject(new Error(result));
-        });
-        view.setPano(pano);
-      }),
-    );
-  } finally {
-    listener?.remove();
-    if (cancel) signal.removeEventListener("abort", cancel);
-  }
+  const maps = await loadGoogleMaps();
+  const { StreetViewService } = (await maps.importLibrary(
+    "streetView",
+  )) as google.maps.StreetViewLibrary;
+  signal.throwIfAborted();
+  return new StreetViewService().getPanorama({
+    location,
+    radius,
+    preference: "nearest",
+    sources: ["google", "outdoor"],
+  });
+}
+
+function lookupError(error: unknown): keyof typeof messages {
+  if (error instanceof DOMException && error.name === "TimeoutError")
+    return "timeout";
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? error.code
+      : error instanceof Error
+        ? error.message
+        : null;
+  if (code === "ZERO_RESULTS") return "unavailable";
+  if (code === "REQUEST_DENIED" || code === "PERMISSION_DENIED")
+    return "denied";
+  return "error";
 }
 
 export function PropertyStreetView({
@@ -76,6 +85,7 @@ export function PropertyStreetView({
   const button = useRef<HTMLButtonElement>(null);
   const panorama = useRef<google.maps.StreetViewPanorama | null>(null);
   const visibilityListener = useRef<google.maps.MapsEventListener | null>(null);
+  const statusListener = useRef<google.maps.MapsEventListener | null>(null);
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -89,6 +99,7 @@ export function PropertyStreetView({
       window.removeEventListener("mbp-maps-error", onAuthFailure);
       request.current?.abort();
       visibilityListener.current?.remove();
+      statusListener.current?.remove();
       panorama.current?.setVisible(false);
     };
   }, []);
@@ -107,20 +118,9 @@ export function PropertyStreetView({
     request.current = attempt;
     setStatus("loading");
     try {
-      const maps = await loadGoogleMaps();
-      const { StreetViewService } = await withMapsTimeout(
-        maps.importLibrary(
-          "streetView",
-        ) as Promise<google.maps.StreetViewLibrary>,
-      );
-      if (attempt.signal.aborted) return;
       const { data } = await withMapsTimeout(
-        new StreetViewService().getPanorama({
-          location,
-          radius,
-          preference: "nearest",
-          sources: ["google", "outdoor"],
-        }),
+        findPanorama(location, attempt.signal),
+        lookupTimeoutMs,
       );
       if (attempt.signal.aborted) return;
       const spot = data.location;
@@ -141,7 +141,22 @@ export function PropertyStreetView({
         button.current?.focus({ preventScroll: true });
       });
       view.setOptions({ enableCloseButton: true, motionTracking: false });
-      await loadPanorama(view, spot.pano, attempt.signal);
+      // The bound viewer can start rendering only when shown. Listen for errors
+      // without waiting for a status transition while it is hidden.
+      statusListener.current?.remove();
+      statusListener.current = view.addListener("status_changed", () => {
+        const result = view.getStatus();
+        if (
+          !result ||
+          result === "OK" ||
+          (!view.getVisible() && request.current !== attempt)
+        )
+          return;
+        attempt.abort();
+        view.setVisible(false);
+        setStatus(result === "ZERO_RESULTS" ? "unavailable" : "renderError");
+      });
+      view.setPano(spot.pano);
       if (attempt.signal.aborted) return;
       view.setPov({ heading: headingToProperty(position, location), pitch: 0 });
       view.setVisible(true);
@@ -149,14 +164,9 @@ export function PropertyStreetView({
     } catch (error) {
       if (attempt.signal.aborted) return;
       panorama.current?.setVisible(false);
-      const noCoverage =
-        (error instanceof Error && error.message === "ZERO_RESULTS") ||
-        (typeof error === "object" &&
-          error !== null &&
-          "code" in error &&
-          error.code === "ZERO_RESULTS");
-      setStatus(noCoverage ? "unavailable" : "error");
+      setStatus(lookupError(error));
     } finally {
+      attempt.abort();
       request.current = null;
     }
   }

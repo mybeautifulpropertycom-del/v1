@@ -36,6 +36,7 @@ type MapsTestState = {
   streetViewResult:
     "same-street" | "wrong-street" | "too-far" | "no-coverage" | "denied";
   streetViewRenderError: boolean;
+  streetViewLookupDelay: number;
   streetViewPov: google.maps.StreetViewPov | null;
   radii: number[];
   delay: number;
@@ -74,6 +75,7 @@ export async function mockGoogleMaps(page: Page) {
       streetViewRequests: [],
       streetViewResult: "same-street",
       streetViewRenderError: false,
+      streetViewLookupDelay: 0,
       streetViewPov: null,
       radii: [],
       delay: 0,
@@ -375,6 +377,11 @@ export async function mockGoogleMaps(page: Page) {
         if (value) this.node.dataset.streetView = this.pano;
         else delete this.node.dataset.streetView;
         this.dispatchEvent(new Event("visible_changed"));
+        // Maps can start loading the panorama only after the viewer is visible.
+        if (value && state.streetViewRenderError) {
+          this.status = "UNKNOWN_ERROR";
+          queueMicrotask(() => this.dispatchEvent(new Event("status_changed")));
+        }
       }
       setOptions() {}
       getPano() {
@@ -385,8 +392,7 @@ export async function mockGoogleMaps(page: Page) {
       }
       setPano(pano: string) {
         this.pano = pano;
-        this.status = state.streetViewRenderError ? "UNKNOWN_ERROR" : "OK";
-        this.dispatchEvent(new Event("status_changed"));
+        this.status = "OK";
       }
       setPov(pov: google.maps.StreetViewPov) {
         state.streetViewPov = pov;
@@ -514,6 +520,11 @@ export async function mockGoogleMaps(page: Page) {
         StreetViewService: class {
           async getPanorama(request: google.maps.StreetViewLocationRequest) {
             state.streetViewRequests.push(request);
+            if (state.streetViewLookupDelay) {
+              await new Promise((resolve) =>
+                setTimeout(resolve, state.streetViewLookupDelay),
+              );
+            }
             if (state.streetViewResult === "denied") {
               window.dispatchEvent(new Event("mbp-maps-error"));
               throw new Error("REQUEST_DENIED");
