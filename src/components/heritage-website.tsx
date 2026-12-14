@@ -27,6 +27,7 @@ export function HeritageWebsite({
 }: PropertyWebsiteProps) {
   const [viewing, setViewing] = useState(false);
   const trackContact = usePropertyContactConversion();
+  const colorScheme = propertyColorScheme(property);
   const phone = safePhone(profile.phone);
   const isPreview = preview || sample;
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
@@ -78,6 +79,7 @@ export function HeritageWebsite({
         <main>
           <section
             className="heritage-hero-stage"
+            data-property-color={colorScheme === "dark" ? "dark" : undefined}
             id="home"
             aria-label="Prezentarea proprietății"
           >
@@ -176,7 +178,7 @@ export function HeritageWebsite({
       {viewing && (
         <ViewingDialog
           slug={property.slug}
-          colorScheme={propertyColorScheme(property)}
+          colorScheme={colorScheme}
           agentName={profile.name}
           preview={isPreview}
           onClose={() => setViewing(false)}

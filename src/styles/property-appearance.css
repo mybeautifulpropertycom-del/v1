@@ -65,6 +65,97 @@
   --night-primary: #294536;
 }
 
+.website-editorial[data-property-color="dark"] .estate-hero,
+.heritage-hero-stage[data-property-color="dark"] {
+  background-color: #111;
+}
+
+.website-editorial[data-property-color="dark"] .estate-hero-background::after {
+  background-image:
+    linear-gradient(90deg, #111e, #1115 53%, #1111),
+    linear-gradient(0deg, #111e, transparent 55%, #1116);
+}
+
+.website-editorial[data-property-color="dark"]
+  .estate-hero
+  :is(.estate-nav-cta, .estate-button) {
+  color: #202020;
+  box-shadow: 0 2px 6px #0002;
+}
+
+.heritage-hero-stage[data-property-color="dark"] .heritage-cover::after {
+  background-image:
+    linear-gradient(
+      90deg,
+      #111111f5,
+      #111d 19%,
+      #1118 41%,
+      #1111 66%,
+      transparent 85%
+    ),
+    linear-gradient(0deg, #111111fa, #111b 16%, transparent 45%),
+    linear-gradient(180deg, #111d, transparent 25%);
+}
+
+.heritage-hero-stage[data-property-color="dark"]
+  :is(.heritage-nav-tour, .heritage-hero-action) {
+  color: #202020;
+}
+
+@media (min-width: 900px) {
+  .website-editorial[data-property-color="dark"]
+    .estate-hero-background::after {
+    background-image:
+      linear-gradient(0deg, #111111fa 0%, #111e 8%, #1118 16%, transparent 28%),
+      radial-gradient(
+        ellipse 42% 45% at 2% 78%,
+        #111e 8%,
+        #111c 36%,
+        #1116 66%,
+        transparent 100%
+      );
+  }
+
+  .website-editorial[data-property-color="dark"] .estate-hero .estate-nav {
+    background-image: linear-gradient(100deg, #171717c7, #272727b3);
+  }
+
+  .website-editorial[data-property-color="dark"] .estate-hero-bottom {
+    background-image: linear-gradient(180deg, #ffffff14, #1111114c 88%);
+  }
+
+  .website-editorial[data-property-color="dark"]
+    .estate-hero
+    .estate-photo-count:not(:hover) {
+    background-color: #1113;
+  }
+}
+
+@media (max-width: 680px) {
+  .website-editorial[data-property-color="dark"]
+    .estate-hero-background::after {
+    background-image: linear-gradient(
+      180deg,
+      #1116 0%,
+      #1111 35%,
+      #1117 65%,
+      #111 100%
+    );
+  }
+
+  .website-editorial[data-property-color="dark"]
+    .estate-hero
+    .estate-photo-count:not(:hover) {
+    background-color: #1118;
+  }
+
+  .heritage-hero-stage[data-property-color="dark"] .heritage-cover::after {
+    background-image:
+      linear-gradient(0deg, #111, #111d 35%, transparent 76%),
+      linear-gradient(180deg, #111e, #111a 16%, transparent 37%);
+  }
+}
+
 .estate-website[data-property-color="dark"] .estate-content,
 .estate-website[data-property-color="dark"] .estate-invitation,
 .viewing-dialog[data-property-color="dark"] {

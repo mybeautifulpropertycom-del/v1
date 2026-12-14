@@ -109,8 +109,21 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       expect(await hero.evaluate(paint)).not.toBe(lightHero);
       expect(await footer.evaluate(paint)).not.toBe(lightFooter);
     } else {
-      expect(await hero.evaluate(paint)).toBe(lightHero);
+      expect(lightHero).not.toBe("rgb(17, 17, 17)");
       expect(await footer.evaluate(paint)).toBe(lightFooter);
+      const cover = hero.locator(
+        template === "editorial"
+          ? ".estate-hero-background"
+          : ".heritage-cover",
+      );
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(hero).toHaveCSS("background-color", "rgb(17, 17, 17)");
+        const overlay = await cover.evaluate(
+          (node) => getComputedStyle(node, "::after").backgroundImage,
+        );
+        expect(overlay).toContain("rgba(17, 17, 17,");
+      }
     }
   });
 }
