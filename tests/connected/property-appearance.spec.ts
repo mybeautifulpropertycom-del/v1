@@ -21,7 +21,7 @@ test("the editor previews and saves the color scheme independently of the proper
   const scheme = toolbar.getByRole("group", { name: "Aspectul prezentării" });
   const site = page.locator(".estate-website");
   await page.goto(`/previzualizare/${id}`);
-  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
+  await expect(scheme).toBeVisible();
   await expect(scheme.getByRole("button", { name: "Alb" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -39,7 +39,10 @@ test("the editor previews and saves the color scheme independently of the proper
 
   await page.reload();
   await expect(site).toHaveAttribute("data-property-color", "dark");
-  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
+  await expect(scheme.getByRole("button", { name: "Negru" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await scheme.getByRole("button", { name: "Alb" }).click();
   await expect(site).not.toHaveAttribute("data-property-color", "dark");
   await toolbar.getByRole("button", { name: "Salvează site-ul" }).click();
@@ -70,7 +73,6 @@ test("an older presentation can save its appearance while automated copy is unav
     "Textele automate sunt indisponibile.",
   );
   const toolbar = page.locator(".inline-edit-toolbar");
-  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
   await toolbar.getByRole("button", { name: "Negru" }).click();
   await toolbar.getByRole("button", { name: "Salvează site-ul" }).click();
   await expect

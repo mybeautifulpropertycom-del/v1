@@ -252,6 +252,9 @@ test("publishing prepares the page after the photos and template are selected", 
     storyResponse.resolve();
   }
   await expect(page).toHaveURL(`/previzualizare/${id}`);
+  const scheme = page.getByRole("group", { name: "Aspectul prezentării" });
+  await expect(scheme.getByRole("button", { name: "Alb" })).toBeVisible();
+  await expect(scheme.getByRole("button", { name: "Negru" })).toBeEnabled();
   expect(state.property.website_copy?.description).toBe(
     storyFixture(state.property).description,
   );

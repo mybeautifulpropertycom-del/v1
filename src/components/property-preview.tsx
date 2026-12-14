@@ -251,6 +251,7 @@ export function PropertyPreview({ id }: { id: string }) {
         },
     );
     setDirty(true);
+    setEditing(true);
     setError("");
   }
   if (!property)
@@ -299,32 +300,32 @@ export function PropertyPreview({ id }: { id: string }) {
             <LayoutTemplate size={14} aria-hidden="true" />
             Schimbă modelul de prezentare
           </button>
+          <div
+            className="property-appearance-switch"
+            role="group"
+            aria-label="Aspectul prezentării"
+          >
+            <button
+              type="button"
+              aria-pressed={propertyColorScheme(property) === "light"}
+              disabled={busy || preparing}
+              onClick={() => chooseColorScheme("light")}
+            >
+              <Sun size={14} aria-hidden="true" />
+              Alb
+            </button>
+            <button
+              type="button"
+              aria-pressed={propertyColorScheme(property) === "dark"}
+              disabled={busy || preparing}
+              onClick={() => chooseColorScheme("dark")}
+            >
+              <Moon size={14} aria-hidden="true" />
+              Negru
+            </button>
+          </div>
           {editing ? (
             <>
-              <div
-                className="property-appearance-switch"
-                role="group"
-                aria-label="Aspectul prezentării"
-              >
-                <button
-                  type="button"
-                  aria-pressed={propertyColorScheme(property) === "light"}
-                  disabled={busy || preparing}
-                  onClick={() => chooseColorScheme("light")}
-                >
-                  <Sun size={14} aria-hidden="true" />
-                  Alb
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={propertyColorScheme(property) === "dark"}
-                  disabled={busy || preparing}
-                  onClick={() => chooseColorScheme("dark")}
-                >
-                  <Moon size={14} aria-hidden="true" />
-                  Negru
-                </button>
-              </div>
               <button
                 className="button secondary"
                 disabled={busy || preparing}
