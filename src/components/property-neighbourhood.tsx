@@ -35,6 +35,10 @@ import {
   safeExternalUrl,
   type NearbyCategory,
 } from "@/lib/property-location";
+import {
+  PropertyStreetView,
+  type PropertyStreetViewHome,
+} from "./property-street-view";
 
 type MappedProperty = Pick<
   PublicProperty,
@@ -147,7 +151,9 @@ function Neighbourhood({
   const searching = useRef(false);
   // Ephemeral UI state only. No database/localStorage caching of Places content.
   const results = useRef(new Map<string, google.maps.places.Place[]>());
-  const [ready, setReady] = useState(false);
+  const [streetViewHome, setStreetViewHome] =
+    useState<PropertyStreetViewHome | null>(null);
+  const ready = Boolean(streetViewHome);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [category, setCategory] = useState<NearbyCategory>(nearbyCategories[0]);
@@ -220,14 +226,13 @@ function Neighbourhood({
     let initialized = false;
     try {
       const maps = await loadGoogleMaps();
-      const [mapsLibrary, placesLibrary, markerLibrary] =
-        await withMapsTimeout(
-          Promise.all([
-            maps.importLibrary("maps") as Promise<google.maps.MapsLibrary>,
-            maps.importLibrary("places") as Promise<google.maps.PlacesLibrary>,
-            maps.importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
-          ]),
-        );
+      const [mapsLibrary, placesLibrary, markerLibrary] = await withMapsTimeout(
+        Promise.all([
+          maps.importLibrary("maps") as Promise<google.maps.MapsLibrary>,
+          maps.importLibrary("places") as Promise<google.maps.PlacesLibrary>,
+          maps.importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
+        ]),
+      );
       if (request !== currentRequest.current) return;
       let placeId = property.google_place_id;
       const searchAddress = resolveSampleAddress
@@ -268,9 +273,10 @@ function Neighbourhood({
       )
         throw new Error("Adresa nu a putut fi localizată.");
       homePlaceId.current = home.id;
-      centre.current = home.location.toJSON();
-      map.current = new mapsLibrary.Map(mapContainer.current, {
-        center: centre.current,
+      const location = home.location.toJSON();
+      centre.current = location;
+      const propertyMap = new mapsLibrary.Map(mapContainer.current, {
+        center: location,
         zoom: 15,
         mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID!.trim(),
         mapTypeControl: false,
@@ -281,6 +287,7 @@ function Neighbourhood({
         clickableIcons: false,
         gestureHandling: "cooperative",
       });
+      map.current = propertyMap;
       const label = document.createElement("div");
       label.className = "neighbourhood-home-pin";
       const caption = document.createElement("span");
@@ -308,7 +315,14 @@ function Neighbourhood({
       });
       homeMarker.current = marker;
       initialized = true;
-      setReady(true);
+      const route = home.addressComponents?.find((part) =>
+        part.types.includes("route"),
+      );
+      setStreetViewHome({
+        map: propertyMap,
+        location,
+        street: route?.longText || route?.shortText || "",
+      });
     } catch {
       if (request === currentRequest.current) {
         if (homeMarker.current) homeMarker.current.map = null;
@@ -572,6 +586,7 @@ function Neighbourhood({
             className="neighbourhood-map"
             aria-label="Harta proprietății și a locurilor din apropiere"
           />
+          {streetViewHome && <PropertyStreetView {...streetViewHome} />}
           {!ready && (
             <div className="neighbourhood-map-status">
               <p role="status">{error || "Se încarcă harta cartierului…"}</p>

@@ -108,6 +108,46 @@
   height: clamp(480px, 43vw, 640px);
   background: #e9e8da;
 }
+.property-neighbourhood .neighbourhood-street-view-control {
+  position: absolute;
+  z-index: 1;
+  top: 60px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #d5dad3;
+  border-radius: 6px;
+  background: #fff;
+  color: #23392d;
+  box-shadow: 0 1px 5px #0003;
+  cursor: pointer;
+}
+.property-neighbourhood
+  .neighbourhood-street-view-control:hover:not(:disabled) {
+  background: #f0f3ee;
+}
+.property-neighbourhood .neighbourhood-street-view-control:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+.property-neighbourhood .neighbourhood-street-view-message {
+  position: absolute;
+  z-index: 1;
+  top: 104px;
+  right: 10px;
+  max-width: min(250px, calc(100% - 20px));
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: #fff;
+  color: #23392d;
+  box-shadow: 0 1px 5px #0003;
+  font-size: 12px;
+  line-height: 1.4;
+}
 .neighbourhood-address {
   display: flex;
   align-items: center;

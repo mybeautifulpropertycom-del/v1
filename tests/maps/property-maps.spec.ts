@@ -293,6 +293,105 @@ for (const template of ["editorial", "minimal", "panorama"]) {
   });
 }
 
+test("Street View uses the property pin and opens and closes inside the map in every theme", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  for (const [template, width] of [
+    ["editorial", 1440],
+    ["minimal", 390],
+    ["panorama", 1440],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const url = `/map-test-${template}`;
+    await page.goto(url);
+    const map = page.locator(".neighbourhood-map");
+    await map.scrollIntoViewIfNeeded();
+    const open = page
+      .locator(".neighbourhood-map-wrap")
+      .getByRole("button", { name: "Street View la adresa proprietății" });
+    await expect(open).toBeVisible();
+    expect(await page.evaluate(() => window.__mapsTest.imports)).not.toContain(
+      "streetView",
+    );
+    await page
+      .getByRole("button", { name: "Nearby Elementary School", exact: true })
+      .click();
+    await open.click();
+    await expect(map).toHaveAttribute(
+      "data-street-view",
+      "test-street-panorama",
+    );
+    await expect(page).toHaveURL(url);
+    expect(page.context().pages()).toHaveLength(1);
+    const request = await page.evaluate(() => ({
+      lookups: window.__mapsTest.streetViewRequests,
+      pov: window.__mapsTest.streetViewPov,
+    }));
+    expect(request.lookups).toEqual([
+      {
+        location: { lat: 44.4268, lng: 26.1025 },
+        radius: 40,
+        preference: "nearest",
+        sources: ["google", "outdoor"],
+      },
+    ]);
+    expect(request.pov?.heading).toBeCloseTo(90, 1);
+    await page.getByRole("button", { name: "Înapoi la hartă" }).click();
+    await expect(map).not.toHaveAttribute("data-street-view");
+    await expect(open).toBeFocused();
+    await expect(
+      page.getByRole("button", {
+        name: "Nearby Elementary School",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+});
+
+test("Street View keeps the map available if the street, coverage, or Google authorization fails", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/map-test-editorial");
+  const map = page.locator(".neighbourhood-map");
+  await map.scrollIntoViewIfNeeded();
+  const open = page.getByRole("button", {
+    name: "Street View la adresa proprietății",
+  });
+  for (const result of ["wrong-street", "too-far", "no-coverage"] as const) {
+    await page.evaluate((result) => {
+      window.__mapsTest.streetViewResult = result;
+    }, result);
+    await open.click();
+    await expect(
+      page.getByText(/Nu sunt disponibile imagini Street View/),
+    ).toBeVisible();
+    await expect(map).not.toHaveAttribute("data-street-view");
+  }
+  await page.evaluate(() => {
+    window.__mapsTest.streetViewResult = "same-street";
+    window.__mapsTest.streetViewRenderError = true;
+  });
+  await open.click();
+  await expect(
+    page.getByText(/Street View nu s-a putut încărca/),
+  ).toBeVisible();
+  await expect(map).not.toHaveAttribute("data-street-view");
+  await page.evaluate(() => {
+    window.__mapsTest.streetViewResult = "denied";
+  });
+  await open.click();
+  await expect(
+    page.getByText(/Google nu a putut autoriza Street View/),
+  ).toBeVisible();
+  await expect(map).not.toHaveAttribute("data-street-view");
+  await expect(open).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Marcajul proprietății" }),
+  ).toBeVisible();
+});
+
 test("the neighbourhood uses matching and distinct icons for each nearby category", async ({
   page,
 }) => {

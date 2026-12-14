@@ -32,6 +32,11 @@ type MapsTestState = {
   photos: number;
   maps: number;
   colorSchemes: Array<string | null>;
+  streetViewRequests: Array<google.maps.StreetViewLocationRequest>;
+  streetViewResult:
+    "same-street" | "wrong-street" | "too-far" | "no-coverage" | "denied";
+  streetViewRenderError: boolean;
+  streetViewPov: google.maps.StreetViewPov | null;
   radii: number[];
   delay: number;
   failSearch: boolean;
@@ -66,6 +71,10 @@ export async function mockGoogleMaps(page: Page) {
       photos: 0,
       maps: 0,
       colorSchemes: [],
+      streetViewRequests: [],
+      streetViewResult: "same-street",
+      streetViewRenderError: false,
+      streetViewPov: null,
       radii: [],
       delay: 0,
       failSearch: false,
@@ -87,6 +96,7 @@ export async function mockGoogleMaps(page: Page) {
       addressComponents = [
         { types: ["country"], shortText: "RO" },
         { types: ["street_number"], shortText: "123" },
+        { types: ["route"], shortText: "Strada Test" },
         { types: ["locality"], shortText: "București" },
         { types: ["administrative_area_level_1"], shortText: "București" },
       ];
@@ -346,8 +356,45 @@ export async function mockGoogleMaps(page: Page) {
         };
       }
     }
+    class MockPanorama extends EventTarget {
+      private pano = "";
+      private status = "OK";
+      private visible = false;
+      constructor(private node: HTMLElement) {
+        super();
+      }
+      addListener(event: string, handler: () => void) {
+        this.addEventListener(event, handler);
+        return { remove: () => this.removeEventListener(event, handler) };
+      }
+      getVisible() {
+        return this.visible;
+      }
+      setVisible(value: boolean) {
+        this.visible = value;
+        if (value) this.node.dataset.streetView = this.pano;
+        else delete this.node.dataset.streetView;
+        this.dispatchEvent(new Event("visible_changed"));
+      }
+      setOptions() {}
+      getPano() {
+        return this.pano;
+      }
+      getStatus() {
+        return this.status;
+      }
+      setPano(pano: string) {
+        this.pano = pano;
+        this.status = state.streetViewRenderError ? "UNKNOWN_ERROR" : "OK";
+        this.dispatchEvent(new Event("status_changed"));
+      }
+      setPov(pov: google.maps.StreetViewPov) {
+        state.streetViewPov = pov;
+      }
+    }
     class MockMap {
       node: HTMLElement;
+      private panorama: MockPanorama;
       constructor(
         node: HTMLElement,
         options?: { styles?: unknown; colorScheme?: string },
@@ -355,6 +402,7 @@ export async function mockGoogleMaps(page: Page) {
         state.maps++;
         state.colorSchemes.push(options?.colorScheme ?? null);
         this.node = node;
+        this.panorama = new MockPanorama(node);
         node.textContent = "Google Maps · test map";
         if (options?.styles) node.dataset.styledMap = "true";
       }
@@ -362,6 +410,9 @@ export async function mockGoogleMaps(page: Page) {
       setZoom() {}
       fitBounds() {}
       setCenter() {}
+      getStreetView() {
+        return this.panorama;
+      }
     }
     class Marker {
       content: HTMLElement;
@@ -459,6 +510,37 @@ export async function mockGoogleMaps(page: Page) {
         },
       },
       marker: { AdvancedMarkerElement: Marker },
+      streetView: {
+        StreetViewService: class {
+          async getPanorama(request: google.maps.StreetViewLocationRequest) {
+            state.streetViewRequests.push(request);
+            if (state.streetViewResult === "denied") {
+              window.dispatchEvent(new Event("mbp-maps-error"));
+              throw new Error("REQUEST_DENIED");
+            }
+            if (state.streetViewResult === "no-coverage") {
+              throw Object.assign(new Error("No panoramas"), {
+                code: "ZERO_RESULTS",
+              });
+            }
+            return {
+              data: {
+                location: {
+                  pano: "test-street-panorama",
+                  latLng: point(
+                    state.streetViewResult === "too-far" ? 44.4298 : 44.4268,
+                    26.1023,
+                  ),
+                  shortDescription:
+                    state.streetViewResult === "wrong-street"
+                      ? "Strada Greșită"
+                      : "Str. Test",
+                },
+              },
+            };
+          }
+        },
+      },
       places: {
         Place,
         AutocompleteSessionToken: Session,

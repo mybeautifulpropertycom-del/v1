@@ -56,6 +56,10 @@ Search Console verification does not enable these services.
   map attribution is preserved. Transport cards have a specific **Traseu pe jos**
   link to Google Maps with origin/destination coordinates and place IDs. The link
   opens consumer walking directions; it does not call the paid Routes API.
+- The person icon opens Street View inside the property map. A click checks for
+  nearby outdoor Google imagery whose street label matches the saved property
+  street, within 40 metres of the verified pin. If the check or panorama load
+  fails, the visitor stays on the map. The camera starts facing the property pin.
 - Displayed distances are straight-line estimates; no walking distance or travel time is claimed by the platform.
 - Editing an address clears the saved place ID in the editor and inline preview.
   A DB trigger also clears stale IDs on direct updates. Deleting/unpublishing a
@@ -102,6 +106,10 @@ Search Console verification does not enable these services.
    Schools results and Restaurants filter using the configured key, then inspect
    Cloud usage/billing. Mocked tests cannot establish that the live key, enabled
    APIs or quotas are correct.
+   For Street View, test a listing on the production domain with known imagery.
+   If Google reports an authorization error or displays its development notice,
+   check the browser console for the Google Maps error code and verify billing,
+   the Maps JavaScript API and the browser key's allowed website origins.
 
 ## Cost control and data handling
 
@@ -130,6 +138,8 @@ Search Console verification does not enable these services.
   project quotas, including the Text Search quota. No extra API needs enabling.
   Category results stay only in the current component's memory and are discarded
   on navigation/address changes. A reload/new visitor can incur new requests.
+  Street View is checked only after a click. Displaying an interactive panorama
+  is subject to Google's Dynamic Street View pricing.
 - Persist only the agent-confirmed listing address and a Google place ID. Do not
   persist Google coordinates, place descriptions, photo URLs, or third-party
   photos in Supabase, IndexedDB, localStorage, a CDN, or the website's AI text.
@@ -145,6 +155,7 @@ Official configuration/pricing references (verify current terms before activatio
 - https://developers.google.com/maps/documentation/javascript/get-api-key
 - https://developers.google.com/maps/documentation/javascript/place-autocomplete-data
 - https://developers.google.com/maps/documentation/javascript/nearby-search
+- https://developers.google.com/maps/documentation/javascript/streetview
 - https://developers.google.com/maps/documentation/places/web-service/policies
 - https://mapsplatform.google.com/pricing/
 

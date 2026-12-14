@@ -115,6 +115,31 @@ function streetName(value: string) {
     : { prefix: "", name: normalized };
 }
 
+export function matchesStreetViewStreet(
+  street: string,
+  panorama: google.maps.StreetViewLocation,
+) {
+  const expected = streetName(street);
+  if (!expected.name) return false;
+  return [panorama.shortDescription, panorama.description].some((label) => {
+    if (!label) return false;
+    const line = label.split(",")[0].trim();
+    return [
+      line,
+      line.replace(/^\d+[a-z]?\s+/iu, ""),
+      line.replace(/\s+(?:(?:nr\.?|num[ăa]r(?:ul)?)\s*)?\d+[a-z]?$/iu, ""),
+    ].some((part) => {
+      const actual = streetName(part);
+      return (
+        actual.name === expected.name &&
+        (!actual.prefix ||
+          !expected.prefix ||
+          actual.prefix === expected.prefix)
+      );
+    });
+  });
+}
+
 function localityName(value: string) {
   const locality = normalizedAddressPart(value)
     .replace(/^\d{6}\s*|\s*\d{6}$/g, "")
