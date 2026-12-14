@@ -144,7 +144,7 @@ export async function POST(request: Request) {
         {
           error:
             reservation === "daily_limit"
-              ? "Ai atins limita de cinci generări de astăzi. Încearcă din nou mâine."
+              ? "Ai atins limita de 20 de generări pentru astăzi. Încearcă din nou mâine."
               : "Așteaptă un minut înainte de o nouă generare.",
         },
         429,

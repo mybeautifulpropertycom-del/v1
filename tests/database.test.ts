@@ -1047,7 +1047,7 @@ test("property stories remain owner-controlled, are public only with the listing
     ).rows[0].result;
   assert.equal(await reserve(), "reserved");
   assert.equal(await reserve(), "cooldown");
-  for (let i = 1; i < 5; i++) {
+  for (let i = 1; i < 20; i++) {
     await db.exec(
       "reset role; update public.property_story_usage set last_started_at = now() - interval '2 minutes';",
     );
@@ -1143,6 +1143,64 @@ test("the additive stories installer can be reapplied without changing listings"
     (await db.query("select * from public.properties order by id")).rows,
     before.rows,
   );
+});
+
+test("the daily limit upgrade preserves usage from the five-attempt limit", async () => {
+  await db.exec("reset role;");
+  const { rows: before } = await db.query(
+    `insert into public.property_story_usage (owner_id, usage_day, attempts, last_started_at)
+     values ($1, (now() at time zone 'UTC')::date, 5, now() - interval '2 minutes')
+     on conflict (owner_id) do update set usage_day = excluded.usage_day,
+       attempts = excluded.attempts, last_started_at = excluded.last_started_at
+     returning *`,
+    [agentA],
+  );
+  await db.exec(`
+    alter table public.property_story_usage
+      drop constraint property_story_usage_attempts_check,
+      add constraint property_story_usage_attempts_check check (attempts between 0 and 5);
+  `);
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202610240001_property_stories.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const reserve = () =>
+    db.query<{ status: string }>(
+      "select public.reserve_property_story($1) as status",
+      [propertyA],
+    );
+  await asAgent(agentA);
+  assert.equal((await reserve()).rows[0].status, "daily_limit");
+  await db.exec("reset role;");
+  const upgrade = await readFile(
+    new URL(
+      "../supabase/sql-editor-property-story-daily-limit.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await db.exec(upgrade);
+  await db.exec(upgrade);
+  const { rows: after } = await db.query(
+    "select * from public.property_story_usage where owner_id = $1",
+    [agentA],
+  );
+  assert.deepEqual(after, before);
+  await asAgent(agentA);
+  assert.equal((await reserve()).rows[0].status, "reserved");
+  await db.exec("reset role;");
+  const {
+    rows: [usage],
+  } = await db.query<{ attempts: number }>(
+    "select attempts from public.property_story_usage where owner_id = $1",
+    [agentA],
+  );
+  assert.equal(usage.attempts, 6);
 });
 
 test("unpublishing removes public access immediately", async () => {
@@ -3488,15 +3546,28 @@ test("managed properties keep the selected owner and require an auditable admini
     ),
     /row-level security/,
   );
-  assert.equal(
-    (
-      await db.query<{ status: string }>(
-        "select reserve_managed_property_story($1,$2) as status",
-        [property.id, target],
-      )
-    ).rows[0].status,
-    "reserved",
+  await db.exec("reset role;");
+  await db.query(
+    `insert into public.property_story_usage (owner_id, usage_day, attempts, last_started_at)
+     values ($1, (now() at time zone 'UTC')::date, 19, now() - interval '2 minutes')
+     on conflict (owner_id) do update set usage_day = excluded.usage_day,
+       attempts = excluded.attempts, last_started_at = excluded.last_started_at`,
+    [actor],
   );
+  await asAgent(actor);
+  const reserveManaged = () =>
+    db.query<{ status: string }>(
+      "select reserve_managed_property_story($1,$2) as status",
+      [property.id, target],
+    );
+  assert.equal((await reserveManaged()).rows[0].status, "reserved");
+  await db.exec("reset role;");
+  await db.query(
+    "update public.property_story_usage set last_started_at = now() - interval '2 minutes' where owner_id = $1",
+    [actor],
+  );
+  await asAgent(actor);
+  assert.equal((await reserveManaged()).rows[0].status, "daily_limit");
   await asAgent(target);
   assert.equal(
     (await db.query("select id from properties where id=$1", [property.id]))

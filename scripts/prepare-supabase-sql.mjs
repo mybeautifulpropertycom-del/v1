@@ -30,6 +30,21 @@ select 'MBP_SETUP_OK' as status;
 `,
 );
 console.log("Prepared supabase/sql-editor-setup.sql. No remote changes made.");
+const propertyStoryDailyLimit = await readFile(
+  new URL("202612140001_property_story_daily_limit.sql", directory),
+  "utf8",
+);
+const managedPropertyStoryDailyLimit = await readFile(
+  new URL("202612140002_managed_property_story_daily_limit.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL(
+    "../supabase/sql-editor-property-story-daily-limit.sql",
+    import.meta.url,
+  ),
+  `-- Existing project. Run this entire file in a new Supabase SQL Editor query.\nbegin;\n${propertyStoryDailyLimit.trim()}\n${managedPropertyStoryDailyLimit.trim()}\ncommit;\nselect 'MBP_PROPERTY_STORY_DAILY_LIMIT_READY' as status;\n`,
+);
 const descriptivePropertyUrls = await readFile(
   new URL("202612090002_descriptive_property_urls.sql", directory),
   "utf8",
@@ -102,6 +117,8 @@ await writeFile(
   `-- Existing project with platform administration enabled. Run the entire file.
 begin;
 ${adminPropertyWorkspace.trim()}
+${propertyStoryDailyLimit.trim()}
+${managedPropertyStoryDailyLimit.trim()}
 commit;
 select 'MBP_ADMIN_PROPERTY_WORKSPACE_READY' as status;
 `,
@@ -463,6 +480,7 @@ await writeFile(
 -- This adds optional website copy and a generation budget; it does not replace existing data.
 begin;
 ${stories.trim()}
+${propertyStoryDailyLimit.trim()}
 commit;
 select 'MBP_PROPERTY_STORIES_OK' as status;
 `,

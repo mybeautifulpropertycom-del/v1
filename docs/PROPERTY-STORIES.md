@@ -43,7 +43,11 @@ already published listing updates its live website; merely previewing it does no
    It should return `MBP_PROPERTY_STORIES_OK`. This is an additive, repeatable
    update. **Do not rerun `sql-editor-setup.sql` on an installed project.** No
    existing listing or profile data is replaced. For fresh installations, the
-   generated full installer includes both migrations.
+   generated full installer includes the migration and current daily limit.
+   On installed projects, apply
+   [`sql-editor-property-story-daily-limit.sql`](../supabase/sql-editor-property-story-daily-limit.sql)
+   after the story and admin workspace installers. It returns
+   `MBP_PROPERTY_STORY_DAILY_LIMIT_READY` and preserves today's usage.
 2. Create an OpenAI API project with API billing enabled. ChatGPT subscriptions
    do not include API usage. Add its key in **Vercel → v1 → Settings → Environment
    Variables** as `OPENAI_API_KEY` for Production. Never use a `NEXT_PUBLIC_`
@@ -99,7 +103,7 @@ platform timeout pages produce readable messages. Structured output uses basic o
   directory can be sent. Remote URLs, other owners' uploads, SVGs, query strings,
   credentials in URLs, and path traversal are rejected.
 - The request to OpenAI contains property details and listing image URLs.
-- PostgreSQL serializes a durable budget of **five attempts per agent per UTC day**,
+- PostgreSQL serializes a durable budget of **20 attempts per account per UTC day**,
   with at least one minute between attempts. Failed provider calls still consume
   an attempt. The counter cannot be read/reset directly by clients. This MVP limit
   is not a billing/subscription system or a full defense against mass signups.

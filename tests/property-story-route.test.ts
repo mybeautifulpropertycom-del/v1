@@ -119,7 +119,9 @@ test("story route authenticates, rejects inaccessible listings, and never calls 
   assert.equal((await POST(request())).status, 404);
   available = true;
   quota = "daily_limit";
-  assert.equal((await POST(request())).status, 429);
+  const limited = await POST(request());
+  assert.equal(limited.status, 429);
+  assert.match((await limited.json()).error, /20 de generări/);
   quota = "cooldown";
   assert.equal((await POST(request())).status, 429);
   assert.equal(providerCalls, 0);
