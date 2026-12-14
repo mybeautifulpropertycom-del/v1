@@ -19,6 +19,7 @@ export default defineConfig({
       NEXT_PUBLIC_GOOGLE_MAPS_ENABLED: "true",
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fake-maps-test-key",
       NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: "fake-map-id",
+      NEXT_PUBLIC_GOOGLE_STREET_VIEW_ENABLED: "true",
     },
   },
 });

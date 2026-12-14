@@ -56,7 +56,7 @@ Search Console verification does not enable these services.
   map attribution is preserved. Transport cards have a specific **Traseu pe jos**
   link to Google Maps with origin/destination coordinates and place IDs. The link
   opens consumer walking directions; it does not call the paid Routes API.
-- The person icon opens Street View inside the property map. A click checks for
+- When Street View is enabled, the person icon opens it inside the property map. A click checks for
   nearby outdoor Google imagery whose street label matches the saved property
   street, within 40 metres of the verified pin. If the check or panorama load
   fails, the visitor stays on the map. The camera starts facing the property pin.
@@ -92,11 +92,14 @@ Search Console verification does not enable these services.
    NEXT_PUBLIC_GOOGLE_MAPS_ENABLED=true
    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=<restricted browser key>
    NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID=<JavaScript map ID>
+   NEXT_PUBLIC_GOOGLE_STREET_VIEW_ENABLED=false
    ```
 
    These are browser-visible configuration values by design. Never put a Google
    service-account credential or a server-only key in a `NEXT_PUBLIC_` variable.
    Keep the switch false until the migration, key restrictions and quotas are ready.
+   After confirming billing for Dynamic Street View, set
+   `NEXT_PUBLIC_GOOGLE_STREET_VIEW_ENABLED=true` and redeploy to show the Street View button.
 
 6. Review the site's privacy notice and Google Maps attribution/terms requirements
    for the production integration, including automatic map loading near the

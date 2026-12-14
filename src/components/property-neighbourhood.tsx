@@ -113,6 +113,8 @@ export function PropertyNeighbourhood({
 }
 
 const wideNeighbourhood = "(min-width: 768px)";
+const streetViewEnabled =
+  process.env.NEXT_PUBLIC_GOOGLE_STREET_VIEW_ENABLED === "true";
 
 function subscribeToNeighbourhoodWidth(onChange: () => void) {
   const media = window.matchMedia(wideNeighbourhood);
@@ -586,7 +588,9 @@ function Neighbourhood({
             className="neighbourhood-map"
             aria-label="Harta proprietății și a locurilor din apropiere"
           />
-          {streetViewHome && <PropertyStreetView {...streetViewHome} />}
+          {streetViewEnabled && streetViewHome && (
+            <PropertyStreetView {...streetViewHome} />
+          )}
           {!ready && (
             <div className="neighbourhood-map-status">
               <p role="status">{error || "Se încarcă harta cartierului…"}</p>
