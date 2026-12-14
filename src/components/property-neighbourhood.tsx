@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { PublicProperty } from "@/lib/model";
+import type { PropertyColorScheme, PublicProperty } from "@/lib/model";
 import { loadGoogleMaps, withMapsTimeout } from "@/lib/google-maps";
 import {
   TEMPLATE_LOCATION,
@@ -38,7 +38,7 @@ import {
 
 type MappedProperty = Pick<
   PublicProperty,
-  "location" | "city" | "google_place_id" | "template"
+  "location" | "city" | "google_place_id"
 >;
 
 function isHospitalResult(place: google.maps.places.Place) {
@@ -81,9 +81,11 @@ export function hasPropertyNeighbourhood(
 export function PropertyNeighbourhood({
   property,
   sample = false,
+  colorScheme = "light",
 }: {
   property: MappedProperty;
   sample?: boolean;
+  colorScheme?: PropertyColorScheme;
 }) {
   if (!hasPropertyNeighbourhood(property, sample)) return null;
   const resolveSampleAddress =
@@ -97,8 +99,9 @@ export function PropertyNeighbourhood({
   // Remount on address changes: a pending request must never populate a new listing.
   return (
     <Neighbourhood
-      key={`${resolveSampleAddress}:${property.google_place_id}:${property.location}:${property.city}`}
+      key={`${resolveSampleAddress}:${property.google_place_id}:${property.location}:${property.city}:${colorScheme}`}
       property={property}
+      colorScheme={colorScheme}
       resolveSampleAddress={resolveSampleAddress}
       manualAddress={manualAddress}
     />
@@ -119,10 +122,12 @@ function isWideNeighbourhood() {
 
 function Neighbourhood({
   property,
+  colorScheme,
   resolveSampleAddress,
   manualAddress,
 }: {
   property: MappedProperty;
+  colorScheme: PropertyColorScheme;
   resolveSampleAddress: boolean;
   manualAddress: ReturnType<typeof manualPropertyAddress>;
 }) {
@@ -272,7 +277,7 @@ function Neighbourhood({
         streetViewControl: false,
         fullscreenControl: true,
         zoomControl: true,
-        colorScheme: "LIGHT",
+        colorScheme: colorScheme === "dark" ? "DARK" : "LIGHT",
         clickableIcons: false,
         gestureHandling: "cooperative",
       });
@@ -492,14 +497,11 @@ function Neighbourhood({
     }
   }
 
-  const wide = useSyncExternalStore(
+  const stacked = useSyncExternalStore(
     subscribeToNeighbourhoodWidth,
     isWideNeighbourhood,
     () => true,
   );
-  const editorialLayout =
-    property.template === "editorial" || property.template === "minimal";
-  const stacked = editorialLayout && wide;
   const filters = (
     <>
       <div
@@ -587,10 +589,7 @@ function Neighbourhood({
           )}
         </div>
         <div className="neighbourhood-panel">
-          <h3>
-            Locuri aproape de noua ta locuință
-            {editorialLayout ? "." : ""}
-          </h3>
+          <h3>Locuri aproape de noua ta locuință.</h3>
           {!stacked && filters}
           <p className="neighbourhood-note">
             Până la {NEARBY_LIMIT} {isTransport ? "stații" : "locuri"} în

@@ -173,15 +173,10 @@ for (const template of ["editorial", "minimal", "panorama"]) {
       "border-radius",
       "20px",
     );
-    await expect(
-      section
-        .locator(
-          template === "editorial"
-            ? ".neighbourhood-cards"
-            : ".neighbourhood-card",
-        )
-        .first(),
-    ).toHaveCSS("box-shadow", /rgba\(85, 66, 31/);
+    await expect(section.locator(".neighbourhood-cards")).toHaveCSS(
+      "box-shadow",
+      /rgba\(85, 66, 31/,
+    );
     for (const tab of await section
       .locator(".neighbourhood-categories button")
       .all()) {
@@ -195,17 +190,15 @@ for (const template of ["editorial", "minimal", "panorama"]) {
     await expect(
       section.getByRole("link", { name: "Local data provider" }),
     ).toHaveCount(2);
-    const mapBox = await section.locator(".neighbourhood-map").boundingBox();
+    const mapBox = await section
+      .locator(".neighbourhood-map-wrap")
+      .boundingBox();
     const panelBox = await section
       .locator(".neighbourhood-panel")
       .boundingBox();
-    if (template === "editorial") {
-      expect(tabs!.y + tabs!.height).toBeLessThan(mapBox!.y);
-      expect(mapBox!.y + mapBox!.height).toBeLessThan(panelBox!.y);
-    } else {
-      expect(mapBox!.height).toBeCloseTo(619.2, 1);
-      expect(mapBox!.x + mapBox!.width).toBeLessThan(panelBox!.x);
-    }
+    expect(tabs!.y + tabs!.height).toBeLessThan(mapBox!.y);
+    expect(mapBox!.y + mapBox!.height).toBeLessThan(panelBox!.y);
+    expect(mapBox!.x).toBeCloseTo(panelBox!.x);
     await section
       .getByRole("button", { name: "Restaurante", exact: true })
       .click();
@@ -418,6 +411,20 @@ test("Minimal has no separator when the map immediately follows Details", async 
   await expect(map).toHaveCSS("border-top-width", "0px");
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(map).toHaveCSS("border-top-width", "0px");
+});
+
+test("A published dark theme asks Google Maps for its native dark scheme", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/dark-test-panorama");
+  await page.locator("#neighbourhood").scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => page.evaluate(() => window.__mapsTest.colorSchemes))
+    .toEqual(["DARK"]);
+  await expect(page.locator("#neighbourhood .neighbourhood-card")).toHaveCount(
+    2,
+  );
 });
 
 test("Panorama keeps the map in the main content column, including when there is no film", async ({
@@ -769,9 +776,7 @@ for (const template of ["editorial", "minimal", "panorama"]) {
     ).toBe(1);
     const map = await section.locator(".neighbourhood-map").boundingBox();
     const panel = await section.locator(".neighbourhood-panel").boundingBox();
-    if (template === "editorial")
-      expect(map!.y + map!.height).toBeLessThan(panel!.y);
-    else expect(map!.x + map!.width).toBeLessThan(panel!.x);
+    expect(map!.y + map!.height).toBeLessThan(panel!.y);
     await section.screenshot({
       path: testInfo.outputPath("sample-map-desktop.png"),
     });

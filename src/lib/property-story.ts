@@ -346,6 +346,9 @@ export function applyPropertyStory(
       source: propertyStorySource(next),
       description: draft.description,
       content: draft.content,
+      ...(property.website_copy?.colorScheme && {
+        colorScheme: property.website_copy.colorScheme,
+      }),
       ...(generatedDescription && { generatedDescription: true }),
     },
   };
@@ -393,6 +396,9 @@ export function editWebsiteCopy(
       description: field === "storyBody" ? value.trim() : storyBody,
       content:
         field === "storyBody" ? content : { ...content, [field]: value.trim() },
+      ...(property.website_copy?.colorScheme && {
+        colorScheme: property.website_copy.colorScheme,
+      }),
       ...((property.website_copy?.generatedDescription ||
         !property.description.trim()) && {
         generatedDescription: true,

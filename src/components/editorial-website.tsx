@@ -30,7 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { propertyIntroductionField, propertyStory } from "@/lib/property-story";
-import { formatPrice, safePhone } from "@/lib/model";
+import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { EditableText } from "./website-editable-text";
 import { ViewingDialog } from "./viewing-dialog";
@@ -124,6 +124,7 @@ export function EditorialWebsite({
   const isPreview = preview || sample;
   const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
   const copy = propertyStory(property);
+  const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";
   const showEditorialHero = !bodyOnly && !renderHero;
   const descriptionField = isPanorama
@@ -427,6 +428,7 @@ export function EditorialWebsite({
   return (
     <div
       className={`property-website estate-website ${isPanorama ? "website-panorama" : "website-editorial"}`}
+      data-property-color={colorScheme === "dark" ? "dark" : undefined}
     >
       {showEditorialHero && isPreview && (
         <div className="preview-bar">
@@ -744,7 +746,11 @@ export function EditorialWebsite({
                 )}
               </section>
             )}
-            <PropertyNeighbourhood property={property} sample={sample} />
+            <PropertyNeighbourhood
+              property={property}
+              sample={sample}
+              colorScheme={colorScheme}
+            />
             <PropertyMortgage
               property={property}
               fullWidthSchedule
@@ -905,6 +911,7 @@ export function EditorialWebsite({
       {viewing && (
         <ViewingDialog
           slug={property.slug}
+          colorScheme={colorScheme}
           agentName={profile.name}
           preview={isPreview}
           onClose={() => setViewing(false)}

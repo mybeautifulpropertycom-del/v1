@@ -9,9 +9,16 @@ import {
   Globe2,
   ExternalLink,
   LayoutTemplate,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { usePropertyPublication } from "./property-publication";
-import { publicPath, type TemplateId } from "@/lib/model";
+import {
+  propertyColorScheme,
+  publicPath,
+  type PropertyColorScheme,
+  type TemplateId,
+} from "@/lib/model";
 import { useWorkspace } from "./workspace-provider";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { PropertyWebsite, type EditableField } from "./property-website";
@@ -21,6 +28,7 @@ import {
   applyFallbackPropertyStory,
   editWebsiteCopy,
   hasWebsiteDescriptions,
+  propertyStorySource,
   type WebsiteCopyField,
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
@@ -140,12 +148,24 @@ export function PropertyPreview({ id }: { id: string }) {
   }
   async function save() {
     if (!property || saving.current || preparing) return null;
+    const appearanceOnly =
+      savedProperty &&
+      propertyColorScheme(savedProperty) !== propertyColorScheme(property) &&
+      savedProperty.template === property.template &&
+      propertyStorySource(savedProperty) === propertyStorySource(property) &&
+      savedProperty.website_copy?.content === property.website_copy?.content &&
+      savedProperty.website_copy?.description ===
+        property.website_copy?.description;
     saving.current = true;
     setBusy(true);
     setError("");
     try {
       let value = await saveProperty(property);
-      if (value.images.length && !hasWebsiteDescriptions(value)) {
+      if (
+        !appearanceOnly &&
+        value.images.length &&
+        !hasWebsiteDescriptions(value)
+      ) {
         // Headline/location edits change the facts used by the section copy.
         // Save these inputs before asking the server to prepare their update.
         if (demo) value = applyFallbackPropertyStory(value);
@@ -221,6 +241,18 @@ export function PropertyPreview({ id }: { id: string }) {
       }
     },
   });
+  function chooseColorScheme(scheme: PropertyColorScheme) {
+    if (!property || propertyColorScheme(property) === scheme) return;
+    setProperty(
+      (current) =>
+        current && {
+          ...current,
+          website_copy: { ...current.website_copy, colorScheme: scheme },
+        },
+    );
+    setDirty(true);
+    setError("");
+  }
   if (!property)
     return (
       <div className="state-screen">
@@ -269,6 +301,30 @@ export function PropertyPreview({ id }: { id: string }) {
           </button>
           {editing ? (
             <>
+              <div
+                className="property-appearance-switch"
+                role="group"
+                aria-label="Aspectul prezentării"
+              >
+                <button
+                  type="button"
+                  aria-pressed={propertyColorScheme(property) === "light"}
+                  disabled={busy || preparing}
+                  onClick={() => chooseColorScheme("light")}
+                >
+                  <Sun size={14} aria-hidden="true" />
+                  Alb
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={propertyColorScheme(property) === "dark"}
+                  disabled={busy || preparing}
+                  onClick={() => chooseColorScheme("dark")}
+                >
+                  <Moon size={14} aria-hidden="true" />
+                  Negru
+                </button>
+              </div>
               <button
                 className="button secondary"
                 disabled={busy || preparing}

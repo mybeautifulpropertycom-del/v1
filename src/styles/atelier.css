@@ -715,7 +715,7 @@
   padding: 7px 11px;
   border: 1px solid var(--estate-detail-border);
   border-radius: 6px;
-  background: #f3efe5;
+  background: var(--estate-detail-surface);
   color: #394b3f;
   font-weight: 600;
 }
@@ -769,7 +769,6 @@
   border-radius: 8px;
   background: #213d30;
 }
-.website-panorama .neighbourhood-map-wrap,
 .website-panorama .estate-main-content .mortgage-property-photo {
   border-radius: 8px;
 }

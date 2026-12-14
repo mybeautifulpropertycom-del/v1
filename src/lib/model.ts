@@ -8,6 +8,7 @@ import { locale, defaultCurrency, defaultAreaUnit } from "@/i18n/config";
 import type { SavedPropertyStory } from "./property-story";
 import type { ProfileBioRole } from "./profile-bio";
 export type TemplateId = "editorial" | "minimal" | "panorama";
+export type PropertyColorScheme = "light" | "dark";
 export const MAX_PROFILE_BIO_LENGTH = 300;
 export const MAX_BUILDING_FLOORS = 40;
 export const MAX_PROPERTY_BEDROOMS = 20;
@@ -54,7 +55,11 @@ export type Property = {
   first_published_at?: string | null;
   created_at: string;
   updated_at: string;
-  website_copy?: SavedPropertyStory | null;
+  website_copy?:
+    | (Partial<SavedPropertyStory> & {
+        colorScheme?: PropertyColorScheme;
+      })
+    | null;
 };
 export type Workspace = { profile: Profile; properties: Property[] };
 export type PublicProperty = Omit<
@@ -62,6 +67,12 @@ export type PublicProperty = Omit<
   "owner_id" | "created_at" | "updated_at" | "first_published_at"
 >;
 export type PublicProfile = Omit<Profile, "id">;
+
+export function propertyColorScheme(
+  property: Pick<PublicProperty, "website_copy">,
+): PropertyColorScheme {
+  return property.website_copy?.colorScheme === "dark" ? "dark" : "light";
+}
 
 const platformPageSlugs = new Set([
   ...platformRedirects.map(([, destination]) => destination.split("/")[1]),

@@ -10,17 +10,20 @@ import {
   X,
 } from "lucide-react";
 import { localDateKey, viewingDateLabel } from "@/lib/viewing-date";
+import type { PropertyColorScheme } from "@/lib/model";
 import { trapDialogFocus } from "./website-dialog-focus";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 
 export function ViewingDialog({
   slug,
   agentName,
+  colorScheme,
   preview,
   onClose,
 }: {
   slug: string;
   agentName: string;
+  colorScheme?: PropertyColorScheme;
   preview: boolean;
   onClose: () => void;
 }) {
@@ -169,6 +172,7 @@ export function ViewingDialog({
 
   return (
     <dialog
+      data-property-color={colorScheme === "dark" ? "dark" : undefined}
       ref={dialog}
       className="viewing-dialog"
       aria-labelledby="viewing-title"

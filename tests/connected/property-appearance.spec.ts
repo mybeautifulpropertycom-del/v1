@@ -1,0 +1,116 @@
+import { expect, test } from "@playwright/test";
+import { demoWorkspace } from "../../src/lib/demo";
+import { applyFallbackPropertyStory } from "../../src/lib/property-story";
+import { id, workspace } from "./workspace-fixture";
+
+test("the editor previews and saves the color scheme independently of the property copy", async ({
+  page,
+}) => {
+  const image = "/images/villa.jpg";
+  const seed = applyFallbackPropertyStory({
+    ...demoWorkspace().properties[1],
+    images: [image],
+  });
+  const state = await workspace(page, {
+    template: "panorama",
+    status: "published",
+    images: [image],
+    website_copy: seed.website_copy,
+  });
+  const toolbar = page.locator(".inline-edit-toolbar");
+  const scheme = toolbar.getByRole("group", { name: "Aspectul prezentării" });
+  const site = page.locator(".estate-website");
+  await page.goto(`/previzualizare/${id}`);
+  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
+  await expect(scheme.getByRole("button", { name: "Alb" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await scheme.getByRole("button", { name: "Negru" }).click();
+  await expect(site).toHaveAttribute("data-property-color", "dark");
+  expect(state.property.website_copy?.colorScheme).toBeUndefined();
+  await toolbar.getByRole("button", { name: "Salvează site-ul" }).click();
+  await expect
+    .poll(() => state.property.website_copy?.colorScheme)
+    .toBe("dark");
+  expect(state.property.website_copy?.content).toEqual(
+    seed.website_copy?.content,
+  );
+
+  await page.reload();
+  await expect(site).toHaveAttribute("data-property-color", "dark");
+  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
+  await scheme.getByRole("button", { name: "Alb" }).click();
+  await expect(site).not.toHaveAttribute("data-property-color", "dark");
+  await toolbar.getByRole("button", { name: "Salvează site-ul" }).click();
+  await expect
+    .poll(() => state.property.website_copy?.colorScheme)
+    .toBe("light");
+  await page.reload();
+  await expect(site).not.toHaveAttribute("data-property-color", "dark");
+});
+
+test("an older presentation can save its appearance while automated copy is unavailable", async ({
+  page,
+}) => {
+  const state = await workspace(page, {
+    status: "published",
+    images: ["/images/villa.jpg"],
+  });
+  let requests = 0;
+  await page.route("**/api/property-story", (route) => {
+    requests++;
+    return route.fulfill({
+      status: 503,
+      json: { error: "Textele automate sunt indisponibile." },
+    });
+  });
+  await page.goto(`/previzualizare/${id}`);
+  await expect(page.locator(".inline-edit-error")).toContainText(
+    "Textele automate sunt indisponibile.",
+  );
+  const toolbar = page.locator(".inline-edit-toolbar");
+  await toolbar.getByRole("button", { name: "Editează pe pagină" }).click();
+  await toolbar.getByRole("button", { name: "Negru" }).click();
+  await toolbar.getByRole("button", { name: "Salvează site-ul" }).click();
+  await expect
+    .poll(() => state.property.website_copy?.colorScheme)
+    .toBe("dark");
+  expect(requests).toBe(1);
+});
+
+for (const template of ["editorial", "minimal", "panorama"] as const) {
+  test(`${template} displays the saved dark palette on its published page`, async ({
+    page,
+  }) => {
+    const hero = page.locator(
+      template === "editorial"
+        ? ".estate-hero"
+        : template === "minimal"
+          ? ".heritage-hero-stage"
+          : ".atelier-website",
+    );
+    const footer = page.locator(".estate-footer");
+    const paint = (node: Element) => getComputedStyle(node).backgroundColor;
+    await page.goto(`/photos-test-${template}`);
+    const lightHero = await hero.evaluate(paint);
+    const lightFooter = await footer.evaluate(paint);
+
+    await page.goto(`/dark-test-${template}`);
+    await expect(page.locator(".estate-content")).toHaveCSS(
+      "background-color",
+      "rgb(21, 26, 23)",
+    );
+    await expect(page.locator(".mortgage-controls")).toHaveCSS(
+      "background-color",
+      "rgb(32, 40, 35)",
+    );
+    if (template === "panorama") {
+      expect(await hero.evaluate(paint)).not.toBe(lightHero);
+      expect(await footer.evaluate(paint)).not.toBe(lightFooter);
+    } else {
+      expect(await hero.evaluate(paint)).toBe(lightHero);
+      expect(await footer.evaluate(paint)).toBe(lightFooter);
+    }
+  });
+}

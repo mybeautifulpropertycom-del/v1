@@ -31,6 +31,7 @@ type MapsTestState = {
   }>;
   photos: number;
   maps: number;
+  colorSchemes: Array<string | null>;
   radii: number[];
   delay: number;
   failSearch: boolean;
@@ -64,6 +65,7 @@ export async function mockGoogleMaps(page: Page) {
       searches: [],
       photos: 0,
       maps: 0,
+      colorSchemes: [],
       radii: [],
       delay: 0,
       failSearch: false,
@@ -346,8 +348,12 @@ export async function mockGoogleMaps(page: Page) {
     }
     class MockMap {
       node: HTMLElement;
-      constructor(node: HTMLElement, options?: { styles?: unknown }) {
+      constructor(
+        node: HTMLElement,
+        options?: { styles?: unknown; colorScheme?: string },
+      ) {
         state.maps++;
+        state.colorSchemes.push(options?.colorScheme ?? null);
         this.node = node;
         node.textContent = "Google Maps · test map";
         if (options?.styles) node.dataset.styledMap = "true";

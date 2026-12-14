@@ -288,7 +288,7 @@ globalThis.fetch = async (input, init) => {
     });
   }
   const photoOnly =
-    /^(photos|owner-contact|white-label)-test-(editorial|minimal|panorama)$/.exec(
+    /^(photos|owner-contact|white-label|dark)-test-(editorial|minimal|panorama)$/.exec(
       body.property_slug || "",
     );
   const mapTemplate =
@@ -328,6 +328,9 @@ globalThis.fetch = async (input, init) => {
                 ? "Strada Traian 15"
                 : "Strada Test 123, București, România",
         google_place_id: hasSavedPin ? "ChIJ-test-home" : null,
+        ...(photoOnly?.[1] === "dark" && {
+          website_copy: { colorScheme: "dark" },
+        }),
       },
       profile: photoOnly
         ? {

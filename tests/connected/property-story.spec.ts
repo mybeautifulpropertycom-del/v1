@@ -91,7 +91,7 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
   ).toBeVisible();
   expect(state.property.description).toBe(notes);
   expect(state.property.website_copy?.description).toBe(draft.description);
-  expect(state.property.website_copy?.content.introBody).toBe(
+  expect(state.property.website_copy?.content?.introBody).toBe(
     draft.content.introBody,
   );
   await page
@@ -176,7 +176,7 @@ test("rewriting an existing introduction only saves the reviewed section", async
   await expect(introduction).toHaveText(previous);
   await page.getByRole("button", { name: "Rescrie introducerea" }).click();
   await expect(introduction).toHaveText(replacement);
-  expect(state.property.website_copy?.content.introBody).toBe(previous);
+  expect(state.property.website_copy?.content?.introBody).toBe(previous);
   await page.getByRole("button", { name: "Salvează site-ul" }).click();
   await expect(
     page.getByText("Modificările site-ului au fost salvate."),

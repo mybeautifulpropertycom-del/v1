@@ -8,7 +8,7 @@ import { usePropertyContactConversion } from "./property-contact-conversions";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, MapPin, Phone } from "lucide-react";
-import { formatPrice, safePhone } from "@/lib/model";
+import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { ViewingDialog } from "./viewing-dialog";
 import { EditableText } from "./website-editable-text";
@@ -176,6 +176,7 @@ export function HeritageWebsite({
       {viewing && (
         <ViewingDialog
           slug={property.slug}
+          colorScheme={propertyColorScheme(property)}
           agentName={profile.name}
           preview={isPreview}
           onClose={() => setViewing(false)}
