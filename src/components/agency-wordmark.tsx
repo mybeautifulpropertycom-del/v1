@@ -1,11 +1,26 @@
 import { Building2 } from "lucide-react";
 import { agencyLogoUrl, type AgencyBrand } from "@/lib/white-label";
+import { PropertyAgencyLogo } from "./property-agency-logo";
 
-export function AgencyWordmark({ brand }: { brand: AgencyBrand }) {
+export function AgencyWordmark({
+  brand,
+  adaptToProperty = false,
+}: {
+  brand: AgencyBrand;
+  adaptToProperty?: boolean;
+}) {
   const logo = agencyLogoUrl(brand.logo_path);
   return (
     <span className="agency-wordmark">
-      {logo ? (
+      {logo && adaptToProperty ? (
+        <PropertyAgencyLogo
+          key={logo}
+          src={logo}
+          alt={brand.name}
+          width={156}
+          height={42}
+        />
+      ) : logo ? (
         <img src={logo} alt={brand.name} width={156} height={42} />
       ) : (
         <>

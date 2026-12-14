@@ -91,7 +91,7 @@ export function HeritageWebsite({
               <header className="heritage-nav">
                 <a className="heritage-wordmark" href="#home">
                   {brand ? (
-                    <AgencyWordmark brand={brand} />
+                    <AgencyWordmark brand={brand} adaptToProperty />
                   ) : (
                     <span>{profile.agency || profile.name}</span>
                   )}

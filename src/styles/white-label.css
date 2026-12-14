@@ -40,6 +40,34 @@
   object-fit: contain;
 }
 
+:is(.agency-wordmark, .property-footer) img.property-agency-logo {
+  background: var(
+    --agency-logo-background,
+    var(--agency-logo-light-background, #767676)
+  );
+  filter: var(--agency-logo-filter, var(--agency-logo-light-filter, none));
+}
+
+:is(
+    .estate-nav,
+    .heritage-nav,
+    .website-panorama[data-property-color="dark"]
+      :is(.atelier-nav, .property-footer)
+  )
+  .property-agency-logo {
+  --agency-logo-background: var(--agency-logo-dark-background, #767676);
+  --agency-logo-filter: var(--agency-logo-dark-filter, none);
+}
+
+@media (min-width: 768px) {
+  .estate-website[data-property-color="dark"]
+    .property-footer
+    .property-agency-logo {
+    --agency-logo-background: var(--agency-logo-dark-background, #767676);
+    --agency-logo-filter: var(--agency-logo-dark-filter, none);
+  }
+}
+
 .property-footer > .footer-identity:has(.agency-footer-logo) {
   display: flex;
   align-items: center;

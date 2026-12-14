@@ -472,7 +472,7 @@ export function EditorialWebsite({
             <header className="estate-nav">
               <a href="#home" className="estate-wordmark">
                 {brand ? (
-                  <AgencyWordmark brand={brand} />
+                  <AgencyWordmark brand={brand} adaptToProperty />
                 ) : (
                   profile.agency || profile.name
                 )}

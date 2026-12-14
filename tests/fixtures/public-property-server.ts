@@ -288,7 +288,7 @@ globalThis.fetch = async (input, init) => {
     });
   }
   const photoOnly =
-    /^(photos|owner-contact|white-label|dark)-test-(editorial|minimal|panorama)$/.exec(
+    /^(photos|owner-contact|white-label|white-label-dark|dark)-test-(editorial|minimal|panorama)$/.exec(
       body.property_slug || "",
     );
   const mapTemplate =
@@ -303,7 +303,7 @@ globalThis.fetch = async (input, init) => {
     );
     return Response.json({
       videoIncluded: !photoOnly,
-      ...(photoOnly?.[1] === "white-label" && {
+      ...(photoOnly?.[1].startsWith("white-label") && {
         brand: {
           name: "Agenția Verde",
           logo_path:
@@ -328,7 +328,8 @@ globalThis.fetch = async (input, init) => {
                 ? "Strada Traian 15"
                 : "Strada Test 123, București, România",
         google_place_id: hasSavedPin ? "ChIJ-test-home" : null,
-        ...(photoOnly?.[1] === "dark" && {
+        ...((photoOnly?.[1] === "dark" ||
+          photoOnly?.[1] === "white-label-dark") && {
           website_copy: { colorScheme: "dark" },
         }),
       },

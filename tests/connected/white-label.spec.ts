@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
+import sharp from "sharp";
 import { owner, workspace } from "./workspace-fixture";
 import { demoWorkspace } from "../../src/lib/demo";
 import { bucharestToday } from "../../src/lib/inquiry-crm";
@@ -751,4 +752,69 @@ test("published white label listings use the agency wordmark in every theme and 
   await expect(page.getByAltText(agencyName)).toBeVisible();
   await page.goto("/photos-test-editorial");
   await expect(page.locator(".property-footer .footer-brand")).toBeVisible();
+});
+
+test("published property logos follow the header and footer backgrounds", async ({
+  page,
+}) => {
+  const logo = (fill: string) =>
+    sharp(
+      Buffer.from(
+        `<svg width="240" height="56" xmlns="http://www.w3.org/2000/svg"><path fill="${fill}" d="M10 28 30 9 50 28v19H10z"/><text x="60" y="39" font-family="sans-serif" font-size="25" font-weight="bold" fill="${fill}">Agenția Verde</text></svg>`,
+      ),
+    )
+      .webp({ lossless: true })
+      .toBuffer();
+  const whiteLogo = await logo("white");
+  const blackLogo = await logo("black");
+  let artwork = whiteLogo;
+  await page.route("**/storage/v1/object/public/agent-avatars/**", (route) =>
+    route.fulfill({
+      body: artwork,
+      contentType: "image/webp",
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
+  );
+  const header = page.locator("header .property-agency-logo");
+  const footer = page.locator(".property-footer .property-agency-logo");
+  for (const theme of ["editorial", "minimal", "panorama"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    artwork = whiteLogo;
+    await page.goto(`/white-label-test-${theme}`);
+    await expect(header).toHaveCSS(
+      "filter",
+      theme === "panorama" ? "brightness(0)" : "none",
+    );
+    await expect(footer).toHaveCSS("filter", "brightness(0)");
+    artwork = blackLogo;
+    await page.goto(`/white-label-dark-test-${theme}`);
+    await expect(header).toHaveCSS("filter", "brightness(0) invert(1)");
+    await expect(footer).toHaveCSS("filter", "brightness(0) invert(1)");
+    await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(footer).toHaveCSS(
+      "filter",
+      theme === "panorama" ? "brightness(0) invert(1)" : "none",
+    );
+    await expect(page.locator(".footer-brand")).toBeVisible();
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  artwork = await sharp(
+    Buffer.from(
+      '<svg width="240" height="56" xmlns="http://www.w3.org/2000/svg"><path fill="#132450" d="M10 28 30 9 50 28v19H10z"/><text x="60" y="39" font-family="sans-serif" font-size="25" font-weight="bold" fill="#511b37">Agenția Verde</text></svg>',
+    ),
+  )
+    .webp({ lossless: true })
+    .toBuffer();
+  await page.goto("/white-label-dark-test-panorama");
+  await expect(header).toHaveCSS("background-color", "rgb(247, 247, 241)");
+  await expect(header).toHaveCSS("filter", "none");
+  artwork = await sharp({
+    create: { width: 240, height: 56, channels: 3, background: "#dba175" },
+  })
+    .webp()
+    .toBuffer();
+  await page.goto("/white-label-dark-test-panorama");
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(header).toHaveCSS("filter", "none");
 });

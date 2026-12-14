@@ -18,7 +18,8 @@ export function FooterIdentityLogo({ brand }: { brand?: AgencyBrand | null }) {
   const logo = brand && agencyLogoUrl(brand.logo_path);
   if (brand) {
     return logo ? (
-      <img
+      <PropertyAgencyLogo
+        key={logo}
         src={logo}
         alt=""
         width={24}
@@ -38,3 +39,4 @@ export function FooterIdentityLogo({ brand }: { brand?: AgencyBrand | null }) {
   );
 }
 import { agencyLogoUrl, type AgencyBrand } from "@/lib/white-label";
+import { PropertyAgencyLogo } from "./property-agency-logo";
