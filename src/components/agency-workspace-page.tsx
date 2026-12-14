@@ -19,6 +19,7 @@ import {
   type AgencyTeam,
 } from "@/lib/white-label";
 import { AgencyWordmark } from "./agency-wordmark";
+import { PropertyAgencyLogo } from "./property-agency-logo";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { useWorkspace } from "./workspace-provider";
 import { DeleteAction } from "./delete-action";
@@ -47,7 +48,7 @@ function AgencyHeading({
     <header className="agency-page-heading">
       {agency.logo_path ? (
         <span aria-hidden="true">
-          <AgencyWordmark brand={agency} />
+          <AgencyWordmark brand={agency} adaptToBackground />
         </span>
       ) : (
         <span className="section-icon" aria-hidden="true">
@@ -531,9 +532,16 @@ function AgencyManagement({ agency }: { agency: Agency }) {
           </div>
           <div className="agency-logo-preview">
             {previewUrl ? (
-              <img src={previewUrl} alt="Previzualizarea siglei" />
+              <PropertyAgencyLogo
+                key={previewUrl}
+                src={previewUrl}
+                alt="Previzualizarea siglei"
+                width={156}
+                height={42}
+              />
             ) : (
               <AgencyWordmark
+                adaptToBackground
                 brand={{
                   name: name.trim() || agency.name,
                   logo_path: removeLogo ? null : agency.logo_path,

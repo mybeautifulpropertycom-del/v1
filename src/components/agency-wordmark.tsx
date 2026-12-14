@@ -4,15 +4,15 @@ import { PropertyAgencyLogo } from "./property-agency-logo";
 
 export function AgencyWordmark({
   brand,
-  adaptToProperty = false,
+  adaptToBackground = false,
 }: {
   brand: AgencyBrand;
-  adaptToProperty?: boolean;
+  adaptToBackground?: boolean;
 }) {
   const logo = agencyLogoUrl(brand.logo_path);
   return (
     <span className="agency-wordmark">
-      {logo && adaptToProperty ? (
+      {logo && adaptToBackground ? (
         <PropertyAgencyLogo
           key={logo}
           src={logo}

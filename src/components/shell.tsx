@@ -119,7 +119,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           className="brand-link"
           onClick={() => setMenu(false)}
         >
-          {agency ? <AgencyWordmark brand={agency} /> : <Brand />}
+          {agency ? (
+            <AgencyWordmark brand={agency} adaptToBackground />
+          ) : (
+            <Brand />
+          )}
         </Link>
         {canChooseAccount ? (
           <button

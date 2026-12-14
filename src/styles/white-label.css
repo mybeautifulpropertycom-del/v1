@@ -29,18 +29,12 @@
 }
 
 .sidebar .agency-wordmark img {
-  height: 48px;
-  max-width: 184px;
+  height: 40px;
+  max-width: 156px;
 }
 
-.property-footer .agency-footer-logo {
-  display: block;
-  width: auto;
-  max-width: 64px;
-  object-fit: contain;
-}
-
-:is(.agency-wordmark, .property-footer) img.property-agency-logo {
+:is(.agency-wordmark, .agency-logo-preview, .property-footer)
+  img.property-agency-logo {
   background: var(
     --agency-logo-background,
     var(--agency-logo-light-background, #767676)
@@ -66,12 +60,6 @@
     --agency-logo-background: var(--agency-logo-dark-background, #767676);
     --agency-logo-filter: var(--agency-logo-dark-filter, none);
   }
-}
-
-.property-footer > .footer-identity:has(.agency-footer-logo) {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .agency-page {
@@ -287,9 +275,5 @@
   .agency-page-heading {
     display: grid;
     gap: 10px;
-  }
-
-  .property-footer .agency-footer-logo {
-    max-width: 54px;
   }
 }

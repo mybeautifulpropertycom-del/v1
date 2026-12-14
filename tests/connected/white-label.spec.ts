@@ -175,18 +175,44 @@ test("an agency manager can invite agents, view their listings and save a logo",
   await page.getByRole("button", { name: "Identitate vizuală" }).click();
   await expect(page.getByText("Alege fișier", { exact: true })).toBeVisible();
   await expect(page.getByText("Nici un fișier ales")).toBeVisible();
-  await page
-    .getByLabel("Încarcă sigla")
-    .setInputFiles("public/images/discovery/apartament.webp");
-  await expect(
-    page.getByText("apartament.webp", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByAltText("Previzualizarea siglei")).toBeVisible();
-  await page.getByRole("button", { name: "Salvează identitatea" }).click();
-  await expect(page.locator(".sidebar .agency-wordmark img")).toHaveAttribute(
-    "src",
-    /agent-avatars/,
+  const whiteLogo = await sharp({
+    create: { width: 360, height: 100, channels: 4, background: "#0000" },
+  })
+    .composite([
+      {
+        input: {
+          create: { width: 320, height: 58, channels: 4, background: "#fff" },
+        },
+        gravity: "center",
+      },
+    ])
+    .webp({ lossless: true })
+    .toBuffer();
+  await page.route("**/storage/v1/object/public/agent-avatars/**", (route) =>
+    route.fulfill({
+      body: whiteLogo,
+      contentType: "image/webp",
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
   );
+  await page.getByLabel("Încarcă sigla").setInputFiles({
+    name: "sigla-alba.webp",
+    mimeType: "image/webp",
+    buffer: whiteLogo,
+  });
+  await expect(
+    page.getByText("sigla-alba.webp", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByAltText("Previzualizarea siglei")).toHaveCSS(
+    "filter",
+    "brightness(0)",
+  );
+  await page.getByRole("button", { name: "Salvează identitatea" }).click();
+  const sidebarLogo = page.locator(".sidebar .agency-wordmark img");
+  await expect(sidebarLogo).toHaveAttribute("src", /agent-avatars/);
+  await expect(sidebarLogo).toHaveCSS("filter", "brightness(0)");
+  await expect(sidebarLogo).toHaveCSS("height", "40px");
+  await expect(sidebarLogo).toHaveCSS("max-width", "156px");
   await expect(page.getByText("Nici un fișier ales")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -729,9 +755,12 @@ test("published white label listings use the agency wordmark in every theme and 
   for (const theme of ["editorial", "minimal", "panorama"]) {
     await page.goto("/white-label-test-" + theme);
     await expect(page.getByAltText(agencyName)).toBeVisible();
-    await expect(
-      page.locator(".property-footer .agency-footer-logo"),
-    ).toBeVisible();
+    const footer = page.locator(".property-footer");
+    const agencyLink = footer.getByRole("link", { name: agencyName });
+    const agencyLogo = agencyLink.locator(".agency-footer-logo");
+    await expect(agencyLogo).toBeVisible();
+    await expect(agencyLogo).toHaveCSS("height", "42px");
+    await expect(footer.getByText(agencyName, { exact: true })).toHaveCount(0);
     if (theme === "editorial") {
       const nav = page.locator(".estate-nav");
       const logo = nav.getByAltText(agencyName);
@@ -744,19 +773,8 @@ test("published white label listings use the agency wordmark in every theme and 
         menuBox!.y + menuBox!.height / 2,
         0,
       );
-      const footer = page.locator(".property-footer");
-      await expect(footer.locator(".agency-footer-logo")).toHaveCSS(
-        "height",
-        "42px",
-      );
-      await expect(footer.getByText(agencyName, { exact: true })).toHaveCount(
-        0,
-      );
-      await expect(
-        footer.getByRole("link", { name: agencyName }),
-      ).toBeVisible();
     }
-    const credit = page.locator(".property-footer .footer-brand");
+    const credit = footer.locator(".footer-brand");
     await expect(credit).toBeVisible();
     await expect(page.locator("#contact")).toContainText(agencyName);
     if (theme === "editorial")
@@ -765,12 +783,19 @@ test("published white label listings use the agency wordmark in every theme and 
       ).toHaveText(agencyName);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(credit).toBeVisible();
+    await expect(agencyLogo).toHaveCSS("height", "34px");
     const [identity, platform] = await Promise.all([
-      page.locator(".property-footer .agency-footer-logo").boundingBox(),
+      agencyLogo.boundingBox(),
       credit.boundingBox(),
     ]);
-    expect(platform!.x).toBeGreaterThan(identity!.x);
+    expect(platform!.x).toBeGreaterThan(identity!.x + identity!.width);
+    await page.goto(`/white-label-no-logo-test-${theme}`);
+    await expect(agencyLink).toHaveText(agencyName);
+    await expect(agencyLink).toHaveCSS("font-size", "17px");
+    await expect(footer.locator(".agency-footer-logo")).toHaveCount(0);
+    await expect(credit).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await expect(agencyLink).toHaveCSS("font-size", "20px");
   }
   await page.goto("/p/white-label-test-editorial/tiparire");
   await expect(page.getByAltText(agencyName)).toBeVisible();

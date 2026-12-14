@@ -128,8 +128,8 @@ export function EditorialWebsite({
   const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";
   const showEditorialHero = !bodyOnly && !renderHero;
-  const editorialFooterBrand =
-    showEditorialHero && brand && agencyLogoUrl(brand.logo_path) ? brand : null;
+  const footerAgencyBrand =
+    brand && agencyLogoUrl(brand.logo_path) ? brand : null;
   const descriptionField = isPanorama
     ? propertyIntroductionField(property)
     : "storyBody";
@@ -475,7 +475,7 @@ export function EditorialWebsite({
             <header className="estate-nav">
               <a href="#home" className="estate-wordmark">
                 {brand ? (
-                  <AgencyWordmark brand={brand} adaptToProperty />
+                  <AgencyWordmark brand={brand} adaptToBackground />
                 ) : (
                   profile.agency || profile.name
                 )}
@@ -894,13 +894,13 @@ export function EditorialWebsite({
         data-white-label={brand ? true : undefined}
       >
         <div className="footer-identity">
-          {editorialFooterBrand ? (
+          {footerAgencyBrand ? (
             <a
               href="#home"
-              className="editorial-footer-logo"
-              aria-label={editorialFooterBrand.name}
+              className="footer-agency-link"
+              aria-label={footerAgencyBrand.name}
             >
-              <FooterIdentityLogo brand={editorialFooterBrand} />
+              <FooterIdentityLogo brand={footerAgencyBrand} />
             </a>
           ) : (
             <>

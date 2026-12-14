@@ -1316,16 +1316,6 @@ body:has(.estate-mobile-contact-dialog[open]) {
   font-size: 20px;
   overflow-wrap: anywhere;
 }
-.estate-footer .editorial-footer-logo {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-}
-.property-footer .editorial-footer-logo > .agency-footer-logo {
-  width: auto;
-  max-width: min(144px, 100%);
-  height: clamp(34px, 4vw, 42px);
-}
 .estate-footer > a {
   font-size: 9px;
   line-height: 1.7;

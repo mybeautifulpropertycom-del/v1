@@ -288,7 +288,7 @@ globalThis.fetch = async (input, init) => {
     });
   }
   const photoOnly =
-    /^(photos|owner-contact|white-label|white-label-dark|dark)-test-(editorial|minimal|panorama)$/.exec(
+    /^(photos|owner-contact|white-label|white-label-dark|white-label-no-logo|dark)-test-(editorial|minimal|panorama)$/.exec(
       body.property_slug || "",
     );
   const mapTemplate =
@@ -307,7 +307,9 @@ globalThis.fetch = async (input, init) => {
         brand: {
           name: "Agenția Verde",
           logo_path:
-            "11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp",
+            photoOnly[1] === "white-label-no-logo"
+              ? null
+              : "11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp",
         },
       }),
       ...(photoOnly

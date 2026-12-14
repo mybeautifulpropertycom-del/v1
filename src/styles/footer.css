@@ -29,6 +29,18 @@
 .property-footer .footer-mobile-address {
   display: none;
 }
+.property-footer .footer-agency-link {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+.property-footer .footer-agency-link > .agency-footer-logo {
+  display: block;
+  width: auto;
+  max-width: min(144px, 100%);
+  height: clamp(34px, 4vw, 42px);
+  object-fit: contain;
+}
 
 @media (max-width: 767px) {
   :is(.estate-footer, .heritage-footer, .atelier-footer).property-footer {
@@ -90,6 +102,9 @@
     font-size: 10px;
     max-width: 13ch;
     line-height: 1.25;
+  }
+  .property-footer[data-white-label] .footer-agent-details > a {
+    font-size: 17px;
   }
   .property-footer[data-white-label] .footer-identity-logo {
     order: -1;

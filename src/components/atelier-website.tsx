@@ -95,7 +95,7 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
             <header className="atelier-nav" id="home">
               <a className="atelier-brand" href="#home">
                 {brand ? (
-                  <AgencyWordmark brand={brand} adaptToProperty />
+                  <AgencyWordmark brand={brand} adaptToBackground />
                 ) : (
                   profile.agency || profile.name || "Agentul tău"
                 )}
