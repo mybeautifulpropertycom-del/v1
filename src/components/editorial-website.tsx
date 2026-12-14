@@ -10,7 +10,8 @@ import { AgencyWordmark } from "./agency-wordmark";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 import { PropertyMobileContact } from "./property-mobile-contact";
 import { PropertyWhatsAppLink } from "./property-whatsapp-link";
-import { FooterBrand, FooterIdentityLogo } from "./footer-brand";
+import { FooterBrand } from "./footer-brand";
+import { PropertyAgencyLogo } from "./property-agency-logo";
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -128,8 +129,7 @@ export function EditorialWebsite({
   const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";
   const showEditorialHero = !bodyOnly && !renderHero;
-  const footerAgencyBrand =
-    brand && agencyLogoUrl(brand.logo_path) ? brand : null;
+  const footerAgencyLogo = brand && agencyLogoUrl(brand.logo_path);
   const descriptionField = isPanorama
     ? propertyIntroductionField(property)
     : "storyBody";
@@ -894,28 +894,32 @@ export function EditorialWebsite({
         data-white-label={brand ? true : undefined}
       >
         <div className="footer-identity">
-          {footerAgencyBrand ? (
+          {brand && footerAgencyLogo ? (
             <a
               href="#home"
               className="footer-agency-link"
-              aria-label={footerAgencyBrand.name}
+              aria-label={brand.name}
             >
-              <FooterIdentityLogo brand={footerAgencyBrand} />
+              <PropertyAgencyLogo
+                key={footerAgencyLogo}
+                src={footerAgencyLogo}
+                alt=""
+                width={24}
+                height={24}
+                className="agency-footer-logo"
+              />
             </a>
           ) : (
-            <>
-              <FooterIdentityLogo brand={brand} />
-              <div className="footer-agent-details">
-                <a href="#home">
-                  {brand?.name || profile.agency || profile.name}
-                </a>
-                {isPanorama && (
-                  <span className="footer-mobile-address">
-                    {property.location}
-                  </span>
-                )}
-              </div>
-            </>
+            <div className="footer-agent-details">
+              <a href="#home">
+                {brand?.name || profile.agency || profile.name}
+              </a>
+              {isPanorama && (
+                <span className="footer-mobile-address">
+                  {property.location}
+                </span>
+              )}
+            </div>
           )}
         </div>
         <FooterBrand />

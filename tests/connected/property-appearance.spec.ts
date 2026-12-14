@@ -94,13 +94,11 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
     );
     const footer = page.locator(".estate-footer");
     const footerBrand = footer.locator(".footer-brand-name strong");
+    const footerLogo = footer.locator('img[src="/icon.svg"]');
     const paint = (node: Element) => getComputedStyle(node).backgroundColor;
     await page.goto(`/photos-test-${template}`);
     const lightHero = await hero.evaluate(paint);
     const lightFooter = await footer.evaluate(paint);
-    const lightFooterBrand = await footerBrand.evaluate(
-      (node) => getComputedStyle(node).color,
-    );
 
     await page.goto(`/dark-test-${template}`);
     await expect(page.locator(".estate-content")).toHaveCSS(
@@ -132,7 +130,11 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       }
     }
     await page.setViewportSize({ width: 390, height: 900 });
-    await expect(footerBrand).toHaveCSS("color", lightFooterBrand);
+    await expect(footerBrand).toBeHidden();
+    await expect(footer.locator(".footer-brand-credit")).toBeHidden();
+    await expect(footerLogo).toHaveCount(1);
+    await expect(footerLogo).toBeVisible();
+    await expect(footerLogo).toHaveCSS("height", "28px");
     if (template !== "panorama") {
       await expect(footer).toHaveCSS("background-color", lightFooter);
     }

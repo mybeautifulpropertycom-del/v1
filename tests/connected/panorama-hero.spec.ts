@@ -45,6 +45,23 @@ for (const url of ["/modele/panorama", "/p/photos-test-panorama"]) {
       await expect(hero.locator(".atelier-price")).toBeInViewport({ ratio: 1 });
       for (const fact of await hero.locator(".atelier-facts dd").all())
         await expect(fact).toBeInViewport({ ratio: 1 });
+      if (viewport.width >= 1001) {
+        const facts = await hero
+          .locator(".atelier-facts > div")
+          .evaluateAll((items) =>
+            items.map((item) => {
+              const value = item.querySelector("dd")!.getBoundingClientRect();
+              const label = item.querySelector("dt")!.getBoundingClientRect();
+              return { value: value.toJSON(), label: label.toJSON() };
+            }),
+          );
+        for (const { value } of facts)
+          expect(value.top).toBeCloseTo(facts[0].value.top);
+        for (const { value, label } of facts.slice(0, 2)) {
+          expect(label.left).toBeGreaterThan(value.right);
+          expect(label.top).toBeCloseTo(value.top);
+        }
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

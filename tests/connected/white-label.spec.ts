@@ -775,14 +775,20 @@ test("published white label listings use the agency wordmark in every theme and 
       );
     }
     const credit = footer.locator(".footer-brand");
+    const platformName = credit.locator(".footer-brand-name strong");
+    const platformLogo = credit.locator("img");
     await expect(credit).toBeVisible();
+    await expect(platformName).toBeVisible();
     await expect(page.locator("#contact")).toContainText(agencyName);
     if (theme === "editorial")
       await expect(
         page.locator("#contact .estate-agent-identity > span"),
       ).toHaveText(agencyName);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(credit).toBeVisible();
+    await expect(platformName).toBeHidden();
+    await expect(credit.locator(".footer-brand-credit")).toBeHidden();
+    await expect(platformLogo).toBeVisible();
+    await expect(platformLogo).toHaveCSS("height", "28px");
     await expect(agencyLogo).toHaveCSS("height", "34px");
     const [identity, platform] = await Promise.all([
       agencyLogo.boundingBox(),
@@ -793,7 +799,8 @@ test("published white label listings use the agency wordmark in every theme and 
     await expect(agencyLink).toHaveText(agencyName);
     await expect(agencyLink).toHaveCSS("font-size", "17px");
     await expect(footer.locator(".agency-footer-logo")).toHaveCount(0);
-    await expect(credit).toBeVisible();
+    await expect(platformName).toBeHidden();
+    await expect(platformLogo).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 1000 });
     await expect(agencyLink).toHaveCSS("font-size", "20px");
   }
