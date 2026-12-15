@@ -23,6 +23,23 @@ for (const viewport of [
     const action = (await page.locator(".heritage-hero-action").boundingBox())!;
     expect(bounds.y).toBeGreaterThan(action.y + action.height);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+    // The preview toolbar can scroll away while the hero fills the screen.
+    await page.locator(".heritage-hero-stage").evaluate((stage) => {
+      window.scrollTo({
+        top: stage.getBoundingClientRect().top + window.scrollY,
+        behavior: "instant",
+      });
+    });
+    await expect
+      .poll(async () => {
+        const stage = (await page.locator(".heritage-hero-stage").boundingBox())!;
+        return Math.round(stage.y + stage.height);
+      })
+      .toBe(viewport.height);
+    const scrolledThumbnails = (await thumbnails.boundingBox())!;
+    expect(scrolledThumbnails.y + scrolledThumbnails.height).toBeLessThanOrEqual(
+      viewport.height,
+    );
   });
 }
 

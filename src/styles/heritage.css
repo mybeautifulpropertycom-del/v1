@@ -159,7 +159,7 @@
   min-height: var(--hero-min-height);
 }
 .preview-bar + main > .heritage-hero-stage:has(.heritage-cover img) {
-  min-height: calc(var(--hero-min-height) - 44px);
+  min-height: calc(var(--hero-min-height) - var(--hero-preview-height, 44px));
 }
 .heritage-nav {
   min-height: var(--hero-nav-height);

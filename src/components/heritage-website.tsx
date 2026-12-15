@@ -6,7 +6,7 @@ import { AgencyWordmark } from "./agency-wordmark";
 import { usePropertyContactConversion } from "./property-contact-conversions";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, MapPin, Phone } from "lucide-react";
 import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
@@ -30,6 +30,34 @@ export function HeritageWebsite({
   const colorScheme = propertyColorScheme(property);
   const phone = safePhone(profile.phone);
   const isPreview = preview || sample;
+  const previewBar = useRef<HTMLDivElement>(null);
+  const heroStage = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = previewBar.current;
+    const stage = heroStage.current;
+    if (!bar || !stage) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const bounds = bar.getBoundingClientRect();
+      const visibleHeight = Math.max(0, Math.min(bounds.height, bounds.bottom));
+      stage.style.setProperty("--hero-preview-height", `${visibleHeight}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(bar);
+    measure();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [isPreview]);
   const unit = property.area_unit === "sqm" ? "m²" : "sq ft";
   const size = `${property.area.toLocaleString("ro-RO")} ${unit}`;
   const priceLabel = sample
@@ -53,7 +81,7 @@ export function HeritageWebsite({
     <>
       <div className="property-website website-minimal heritage-website">
         {isPreview && (
-          <div className="preview-bar">
+          <div className="preview-bar" ref={previewBar}>
             <Link
               href={
                 previewBackLink?.href ||
@@ -78,6 +106,7 @@ export function HeritageWebsite({
         )}
         <main>
           <section
+            ref={heroStage}
             className="heritage-hero-stage"
             data-property-color={colorScheme === "dark" ? "dark" : undefined}
             id="home"
