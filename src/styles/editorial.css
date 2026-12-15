@@ -699,7 +699,7 @@
   margin-top: 25px;
 }
 .estate-film-preview h3 {
-  font: 600 clamp(30px, 3.8vw, 56px)/1.2 var(--serif);
+  font: 600 clamp(28px, 3.3vw, 48px)/1.2 var(--serif);
   letter-spacing: -0.03em;
   margin-top: 16px;
 }
@@ -763,7 +763,7 @@
   overflow: hidden;
 }
 .editor-film-offer .estate-film-preview h3 {
-  font-size: clamp(28px, 3vw, 44px);
+  font-size: clamp(28px, 2.7vw, 40px);
 }
 @media (max-width: 600px) {
   .estate-film-preview:has(.estate-film-upgrade) {
