@@ -37,7 +37,7 @@ export type AgencyProperty = {
 export function readAgencyProperty(
   agent: string,
   id: string,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
   return whiteLabelRequest<AgencyProperty>(
     "white_label_manage_property",

@@ -801,3 +801,12 @@ commit;
 select 'MBP_AUTOMATIC_INQUIRY_FOLLOWUP_READY' as status, pg_temp.ensure_inquiry_email_scheduler() as worker_programat;
 `,
 );
+
+const photoVideoUpgrade = await readFile(
+  new URL("202612150001_photo_video_upgrade.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-photo-video-upgrade.sql", import.meta.url),
+  `-- Existing installations after MBP_FREE_PHOTO_PUBLICATION_READY. Run the entire file.\nbegin;\n${photoVideoUpgrade.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_PHOTO_VIDEO_UPGRADE_READY' as status;\n`,
+);

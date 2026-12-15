@@ -23,6 +23,8 @@ export function HeritageWebsite({
   film,
   videoPanel,
   videoIncluded = true,
+  videoUpgradeHref,
+  onVideoUpgrade,
   previewBackLink,
 }: PropertyWebsiteProps) {
   const [viewing, setViewing] = useState(false);
@@ -202,6 +204,8 @@ export function HeritageWebsite({
         film={film}
         videoPanel={videoPanel}
         videoIncluded={videoIncluded}
+        videoUpgradeHref={videoUpgradeHref}
+        onVideoUpgrade={onVideoUpgrade}
         bodyOnly
       />
       {viewing && (

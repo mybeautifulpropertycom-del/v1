@@ -191,8 +191,13 @@ test("checkout authenticates ownership and rejects live keys without creating a 
   assert.equal(stripeCalls.length, 0);
 });
 test("checkout fixes the RON price server-side and reuses a session across retries", async () => {
+  const spoofedOwner = await CHECKOUT(
+    request({ propertyId, ownerId: "attacker" }),
+  );
+  assert.equal(spoofedOwner.status, 400);
+  assert.equal(stripeCalls.length, 0);
   const response = await CHECKOUT(
-    request({ propertyId, amount: 1, currency: "eur", ownerId: "attacker" }),
+    request({ propertyId, amount: 1, currency: "eur" }),
   );
   assert.equal(response.status, 200);
   assert.equal(

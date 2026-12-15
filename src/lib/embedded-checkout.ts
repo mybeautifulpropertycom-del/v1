@@ -38,6 +38,27 @@ export async function embeddedCheckout(
   if (config.live) {
     const { error } = await admin.rpc("activate_property_billing");
     if (error) throw new BillingError("The live billing setup is incomplete.");
+    if (selected === "video") {
+      const { data: existing, error: readError } = await admin
+        .from("property_orders")
+        .select("includes_video,free_photos_granted_at")
+        .eq("property_id", propertyId)
+        .eq("owner_id", ownerId)
+        .maybeSingle();
+      if (readError)
+        throw new BillingError("Starea publicării nu a putut fi verificată.");
+      if (existing?.free_photos_granted_at && !existing.includes_video) {
+        const { error: upgradeError } = await admin.rpc(
+          "prepare_property_video_upgrade",
+          { listing_id: propertyId, agent_id: ownerId },
+        );
+        if (upgradeError)
+          throw new BillingError(
+            "Adăugarea videoclipului necesită actualizarea configurării publicării. Contactează asistența.",
+            409,
+          );
+      }
+    }
   }
   const { data: reservation, error } = config.live
     ? await admin.rpc("request_property_publication", {

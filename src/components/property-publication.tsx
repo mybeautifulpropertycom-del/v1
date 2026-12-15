@@ -11,6 +11,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import { trackFirstPublication } from "@/lib/google-ads";
 import { publicPath, type Property } from "@/lib/model";
+import { canOfferPropertyVideo } from "@/lib/property-video-upgrade";
 import { adminRequest } from "@/lib/admin-client";
 import {
   isPublicationPackage,
@@ -45,6 +46,8 @@ type PublicationStatus = {
   film?: { src: string; poster?: string } | null;
   package?: PublicationPackage | null;
   videoIncluded?: boolean;
+  pendingVideoUpgrade?: boolean;
+  upgradeAvailable?: boolean;
 };
 async function adminPublicationStatus(
   id: string,
@@ -78,13 +81,14 @@ async function request(
   method: "GET" | "POST",
   retryVideo = false,
   selected: PublicationPackage = "video",
+  ownerId?: string,
 ) {
   const { data } = await getSupabase()!.auth.getSession();
   if (!data.session) throw new Error("Autentifică-te din nou.");
   const response = await fetch(
     retryVideo
       ? "/api/video/retry"
-      : `/api/billing/checkout${method === "GET" ? `?propertyId=${id}&workflow=publish` : ""}`,
+      : `/api/billing/checkout${method === "GET" ? `?propertyId=${id}&workflow=publish${ownerId ? `&ownerId=${encodeURIComponent(ownerId)}` : ""}` : ""}`,
     {
       method,
       headers: {
@@ -95,6 +99,7 @@ async function request(
         ? {
             body: JSON.stringify({
               propertyId: id,
+              ...(ownerId ? { ownerId } : {}),
               embedded: true,
               package: selected,
               ...(selected === "photos" && { publishFree: true }),
@@ -205,6 +210,7 @@ export function usePropertyPublication(options: {
   demo: boolean;
   isAdmin?: boolean;
   managedOwnerId?: string;
+  agencyOwnerId?: string;
   disabled: boolean;
   prepare: () => Promise<Property | null>;
   returnUrl?: string;
@@ -258,7 +264,7 @@ export function usePropertyPublication(options: {
     if (!id || current.current.demo) return;
     const result: PublicationStatus = managedOwnerId
       ? await adminPublicationStatus(id, managedOwnerId)
-      : await request(id, "GET");
+      : await request(id, "GET", false, "video", current.current.agencyOwnerId);
     if (result.published && !managedOwnerId && !administrator.current)
       void reportPublicationConversion(id);
     setStatus(result);
@@ -319,7 +325,11 @@ export function usePropertyPublication(options: {
       try {
         const result = await refresh();
         if (!active) return;
-        if (result?.published) {
+        if (
+          result?.published &&
+          (attemptedPackage.current !== "video" ||
+            (result.videoIncluded !== false && result.allowed))
+        ) {
           setPhase("success");
           if (id) current.current.onPublicationComplete?.(id);
           return;
@@ -334,7 +344,9 @@ export function usePropertyPublication(options: {
         if (attempts++ < 30) timer = setTimeout(poll, 2000);
         else {
           setError(
-            "Plata este în curs de confirmare. Ciorna este salvată. Verifică starea în câteva momente; nu trebuie să plătești din nou.",
+            current.current.property?.status === "published"
+              ? "Plata este în curs de confirmare. Prezentarea cu fotografii rămâne publicată. Verifică starea în câteva momente; nu trebuie să plătești din nou."
+              : "Plata este în curs de confirmare. Ciorna este salvată. Verifică starea în câteva momente; nu trebuie să plătești din nou.",
           );
           setPhase("error");
         }
@@ -395,7 +407,13 @@ export function usePropertyPublication(options: {
         if (administrator.current) {
           latest = await adminPublicationStatus(property.id, managedOwnerId);
         } else {
-          latest = await request(property.id, "GET");
+          latest = await request(
+            property.id,
+            "GET",
+            false,
+            "video",
+            current.current.agencyOwnerId,
+          );
         }
         if (attempt !== generation.current) return;
         setPackageLocked(Boolean(latest.allowed));
@@ -417,11 +435,25 @@ export function usePropertyPublication(options: {
               "Publicare de către administrator din editorul proprietății",
             package: selected,
           })
-        : await request(property.id, "POST", false, selected);
+        : await request(
+            property.id,
+            "POST",
+            false,
+            selected,
+            current.current.agencyOwnerId,
+          );
       if (!publishAsAdmin && result.published && !result.publicationError)
         void reportPublicationConversion(property.id);
       if (attempt !== generation.current) return;
       if (result.publicationError) throw new Error(result.publicationError);
+      if (
+        result.published &&
+        selected === "video" &&
+        result.videoIncluded === false
+      )
+        throw new Error(
+          "Pachetul existent necesită verificare înainte de adăugarea videoclipului. Nu s-a efectuat nicio plată.",
+        );
       if (result.published) {
         await current.current.onPublished(property.id);
         reported.current = true;
@@ -458,6 +490,7 @@ export function usePropertyPublication(options: {
         setStatus((s) => ({
           ...s,
           mode: result.mode,
+          allowed: false,
           videoIncluded: offer.includesVideo,
           package: selected,
         }));
@@ -509,7 +542,13 @@ export function usePropertyPublication(options: {
                 setRetrying(true);
                 setVideoError("");
                 try {
-                  await request(id, "POST", true);
+                  await request(
+                    id,
+                    "POST",
+                    true,
+                    "video",
+                    current.current.agencyOwnerId,
+                  );
                   setStatus((s) => ({ ...s, videoStatus: "queued" }));
                 } catch (e) {
                   setVideoError(
@@ -768,10 +807,25 @@ export function usePropertyPublication(options: {
       )}
     </Modal>
   ) : null;
+  const canUpgradeVideo = canOfferPropertyVideo({
+    status: options.property?.status || "draft",
+    videoIncluded: options.demo ? false : status.videoIncluded,
+    film: status.film,
+    videoStatus: status.videoStatus,
+    pendingVideoUpgrade: status.pendingVideoUpgrade,
+    upgradeAvailable: status.upgradeAvailable,
+  });
   return {
     publish,
     dialog,
-    videoPanel: status.videoIncluded === false ? null : videoPanel,
+    canUpgradeVideo,
+    videoEntitled: Boolean(status.allowed && status.videoIncluded !== false),
+    videoPanel:
+      canUpgradeVideo ||
+      status.videoIncluded === false ||
+      status.pendingVideoUpgrade
+        ? null
+        : videoPanel,
     videoStatus: status.videoIncluded === false ? null : videoStatus,
     videoIncluded: status.videoIncluded !== false,
     film:

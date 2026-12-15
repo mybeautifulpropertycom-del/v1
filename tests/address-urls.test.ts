@@ -36,6 +36,7 @@ test("address upgrade preserves URLs, allocates unique routes, protects drafts a
           !f.includes("publication_packages") &&
           !f.includes("public_property_profile_role") &&
           !f.includes("free_photo_publication") &&
+          !f.includes("photo_video_upgrade") &&
           !f.includes("unavailable_property_links") &&
           !f.includes("white_label_") &&
           !f.includes("property_discovery"),

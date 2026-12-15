@@ -34,6 +34,7 @@ test("package tariffs, administrator grants and paid fulfilment cannot create vi
           name.endsWith(".sql") &&
           name !== upgradeName &&
           name !== freeUpgradeName &&
+          name !== "202612150001_photo_video_upgrade.sql" &&
           name !== publicRoleUpgradeName &&
           !name.includes("white_label_"),
       ))

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { OwnerVideoDownload } from "./owner-video-download";
 import { AgentGuide } from "./agent-guide";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,9 @@ import {
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
+import { propertyVideoUpgradePath } from "@/lib/property-video-upgrade";
 export function PropertyPreview({ id }: { id: string }) {
+  const router = useRouter();
   const {
     properties,
     profile,
@@ -467,6 +470,24 @@ export function PropertyPreview({ id }: { id: string }) {
           videoPanel={publication.videoPanel}
           film={publication.film}
           videoIncluded={publication.videoIncluded}
+          videoUpgradeHref={
+            publication.canUpgradeVideo
+              ? propertyVideoUpgradePath(paths.edit(property.id))
+              : undefined
+          }
+          onVideoUpgrade={
+            publication.canUpgradeVideo && dirty
+              ? () => {
+                  if (busy || saving.current) return;
+                  void save().then((value) => {
+                    if (value)
+                      router.push(
+                        propertyVideoUpgradePath(paths.edit(value.id)),
+                      );
+                  });
+                }
+              : undefined
+          }
           onEdit={editing && !preparing && !busy ? edit : undefined}
         />
       </div>

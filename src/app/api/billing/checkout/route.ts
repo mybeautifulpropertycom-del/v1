@@ -6,6 +6,7 @@ import {
   type Profile,
   type Property,
 } from "@/lib/model";
+import { publicationContext } from "@/lib/publication-context";
 import { embeddedCheckout } from "@/lib/embedded-checkout";
 import { publishPropertyPhotos } from "@/lib/free-photo-publication";
 import { checkoutPackage } from "@/lib/checkout-package";
@@ -54,19 +55,17 @@ export async function GET(request: Request) {
     const id = params.get("propertyId");
     if (!id || !UUID.test(id))
       throw new BillingError("Alege o proprietate.", 400);
-    const { data: property, error } = await db
-      .from("properties")
-      .select("*")
-      .eq("id", id)
-      .eq("owner_id", user.id)
-      .maybeSingle();
-    if (error) throw error;
+    const { ownerId, property } = await publicationContext(
+      { user, db },
+      id,
+      params.get("ownerId"),
+    );
     if (workflow && mode !== "live" && property) {
       const { data: order, error: orderError } = await billingDatabase()
         .from("property_orders")
         .select("amount,includes_video")
         .eq("property_id", id)
-        .eq("owner_id", user.id)
+        .eq("owner_id", ownerId)
         .maybeSingle();
       if (orderError)
         throw new BillingError("Starea publicării nu a putut fi verificată.");
@@ -79,13 +78,14 @@ export async function GET(request: Request) {
           published: property.status === "published",
           package: "photos",
           videoIncluded: false,
+          upgradeAvailable: true,
           publicPath: publicPath(property),
         });
     }
     if (mode === "off") return billingJson({ enabled: false });
     if (mode === "live") {
       const admin = billingDatabase();
-      const response = await liveBillingStatus(admin, id, user.id);
+      const response = await liveBillingStatus(admin, id, ownerId);
       if (!workflow) return response;
       const [
         { data: job, error: jobError },
@@ -106,14 +106,14 @@ export async function GET(request: Request) {
               : "status,video_url,poster_url,attempts,updated_at",
           )
           .eq("property_id", id)
-          .eq("owner_id", user.id)
+          .eq("owner_id", ownerId)
           .maybeSingle()
           .overrideTypes<VideoBillingState | null, { merge: false }>(),
         admin
           .from("property_orders")
           .select("publication_error")
           .eq("property_id", id)
-          .eq("owner_id", user.id)
+          .eq("owner_id", ownerId)
           .maybeSingle(),
       ]);
       if (jobError || orderError)
@@ -157,7 +157,7 @@ export async function GET(request: Request) {
       .from("stripe_test_orders")
       .select("status")
       .eq("property_id", id)
-      .eq("owner_id", user.id)
+      .eq("owner_id", ownerId)
       .maybeSingle();
     if (orderError)
       throw new BillingError("The Stripe test database setup is incomplete.");
@@ -176,6 +176,7 @@ export async function POST(request: Request) {
         403,
       );
     let id: unknown;
+    let requestedOwner: unknown;
     let embedded = false;
     let publishFree = false;
     let selected: PublicationPackage = "video";
@@ -183,6 +184,7 @@ export async function POST(request: Request) {
     try {
       const parsed = JSON.parse(body);
       id = parsed?.propertyId;
+      requestedOwner = parsed?.ownerId;
       embedded = parsed?.embedded === true;
       publishFree = parsed?.publishFree === true;
       selected = selectedPublicationPackage(parsed?.package);
@@ -191,22 +193,20 @@ export async function POST(request: Request) {
     }
     if (typeof id !== "string" || !UUID.test(id))
       throw new BillingError("Alege o proprietate salvată.", 400);
-    const [{ data: property, error }, { data: profile, error: profileError }] =
-      await Promise.all([
-        db
-          .from("properties")
-          .select("*")
-          .eq("id", id)
-          .eq("owner_id", user.id)
-          .single(),
-        db.from("profiles").select("*").eq("id", user.id).single(),
-      ]);
-    if (error || !property)
+    const context = await publicationContext({ user, db }, id, requestedOwner);
+    const { ownerId, property } = context;
+    if (!property)
       throw new BillingError(
         "Proprietatea nu este disponibilă în contul tău.",
         404,
       );
-    if (profileError || !profile)
+    const { data: payerProfile, error: profileError } = await db
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
+    const profile = context.profile || payerProfile;
+    if (profileError || !profile || !payerProfile)
       throw new BillingError("Completează mai întâi profilul de agent.", 400);
     const errors = publicationErrors(property as Property, profile as Profile);
     if (errors.length) throw new BillingError(errors.join(" "), 400);
@@ -216,25 +216,25 @@ export async function POST(request: Request) {
           "Prezentarea cu fotografii este acum gratuită. Reîncarcă pagina și alege «Publică proprietatea».",
           409,
         );
-      return billingJson(await publishPropertyPhotos(id, user.id));
+      return billingJson(await publishPropertyPhotos(id, ownerId));
     }
     const config = stripeConfiguration();
     if (embedded)
       return await embeddedCheckout(
         config,
         id,
-        user.id,
-        profile as Profile,
+        ownerId,
+        payerProfile as Profile,
         selected,
       );
     if (config.live)
-      return await createLiveCheckout(config, id, user.id, selected);
+      return await createLiveCheckout(config, id, ownerId, selected);
     const admin = billingDatabase(config);
     const { data: reserved, error: reservationError } = await admin.rpc(
       "reserve_stripe_test_order",
       {
         listing_id: id,
-        agent_id: user.id,
+        agent_id: ownerId,
         include_video: publicationPackages[selected].includesVideo,
       },
     );
@@ -244,7 +244,7 @@ export async function POST(request: Request) {
     const prepared = await checkoutPackage(
       config,
       id,
-      user.id,
+      ownerId,
       reserved,
       selected,
     );
@@ -293,7 +293,7 @@ export async function POST(request: Request) {
           application: "mbp_test_checkout",
           order_id: order.id,
           property_id: id,
-          owner_id: user.id,
+          owner_id: ownerId,
           publication_package: offer.id,
         },
         expires_at: Math.floor(new Date(order.expires_at).getTime() / 1000),

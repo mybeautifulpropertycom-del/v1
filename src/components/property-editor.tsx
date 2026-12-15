@@ -61,6 +61,9 @@ import { useWorkspace } from "./workspace-provider";
 import { TemplateMiniature } from "./template-miniature";
 import { PropertyTemplateChoices } from "./property-template-choices";
 import { PublicationPackagePicker } from "./publication-package-picker";
+import { PropertyFilmPreview } from "./property-film-preview";
+import { videoPackageSection } from "@/lib/property-video-upgrade";
+import { readAgencyProperty } from "@/lib/agency-agent-workspace";
 import {
   publicationPackages,
   type PublicationPackage,
@@ -197,6 +200,7 @@ function PropertyEditorForm({
   const [checkoutActive, setCheckoutActive] = useState(false);
   const [selectedPackage, setSelectedPackage] =
     useState<PublicationPackage>("photos");
+  const [upgradeRequested, setUpgradeRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const publishingLock = useRef(false);
@@ -234,7 +238,7 @@ function PropertyEditorForm({
   const isPublished = property.status === "published";
   const canPublishPresentation = !intake && (!agencyProperty || isPublished);
   const publicationEnabled =
-    !intake && !agencyProperty && (checkoutReturn || checkoutActive);
+    !intake && (saved || checkoutReturn || checkoutActive);
   useEffect(() => {
     if (intake) {
       setReady(true);
@@ -243,6 +247,12 @@ function PropertyEditorForm({
     const checkout = new URLSearchParams(window.location.search).get(
       "checkout",
     );
+    if (
+      new URLSearchParams(window.location.search).get("package") === "video"
+    ) {
+      setSelectedPackage("video");
+      setUpgradeRequested(true);
+    }
     if (checkout === "return") {
       setSelectedPackage("video");
       setCheckoutReturn(true);
@@ -363,7 +373,9 @@ function PropertyEditorForm({
     property: publicationEnabled && saved ? property : undefined,
     demo,
     isAdmin,
-    managedOwnerId,
+    managedOwnerId:
+      isAdmin && agencyProperty ? agencyProperty.profile.id : managedOwnerId,
+    agencyOwnerId: agencyProperty?.profile.id,
     disabled: busy || uploading,
     packageInEditor: true,
     returnUrl: publicationEnabled
@@ -371,6 +383,15 @@ function PropertyEditorForm({
       : undefined,
     prepare: () => persist({ redirect: false, forPublication: true }),
     onPublished: async (propertyId) => {
+      if (agencyProperty) {
+        const detail = await readAgencyProperty(
+          agencyProperty.profile.id,
+          propertyId,
+        );
+        setAgencySaved(detail.property);
+        setProperty(detail.property);
+        return;
+      }
       const current = await workspace?.refreshProperty(propertyId);
       if (current) setProperty(current);
     },
@@ -382,6 +403,31 @@ function PropertyEditorForm({
       router.replace(paths.preview(current.id));
     },
   });
+  const videoOfferEligible = !intake && publication.canUpgradeVideo;
+  const wantsVideoUpgrade =
+    isPublished && videoOfferEligible && selectedPackage === "video";
+  const showVideoPackages =
+    canPublishPresentation && (!isPublished || videoOfferEligible);
+  const showEditorFilm =
+    videoOfferEligible ||
+    (isPublished &&
+      !publication.film &&
+      (publication.videoStatus || publication.videoEntitled));
+  useEffect(() => {
+    if (upgradeRequested && showVideoPackages)
+      document
+        .getElementById(videoPackageSection)
+        ?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [upgradeRequested, showVideoPackages]);
+  function chooseVideo() {
+    setSelectedPackage("video");
+    setUpgradeRequested(true);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(videoPackageSection)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+    );
+  }
   async function startPublication(fallback = false) {
     if (
       presentationRequirement ||
@@ -403,7 +449,10 @@ function PropertyEditorForm({
       });
       if (!value) return;
 
-      if (value.status !== "published" && selectedPackage === "video") {
+      if (
+        selectedPackage === "video" &&
+        (value.status !== "published" || wantsVideoUpgrade)
+      ) {
         setCheckoutActive(true);
         await publication.publish("video", value);
         return;
@@ -1068,6 +1117,24 @@ function PropertyEditorForm({
                 </div>
               </div>
             </section>
+            {showEditorFilm && (
+              <section
+                className="editor-form-section editor-film-offer"
+                aria-labelledby="editor-film-title"
+              >
+                <div className="form-section-title">
+                  <h2 id="editor-film-title">Videoclip de prezentare</h2>
+                </div>
+                {videoOfferEligible ? (
+                  <PropertyFilmPreview
+                    images={property.images}
+                    onUpgrade={chooseVideo}
+                  />
+                ) : (
+                  publication.videoPanel
+                )}
+              </section>
+            )}
             <section className={intake ? "form-card" : "editor-form-section"}>
               <div className="form-section-title">
                 {intake && <span>03</span>}
@@ -1186,8 +1253,8 @@ function PropertyEditorForm({
                 guide
               />
             </section>
-            {canPublishPresentation && !isPublished && (
-              <section className="editor-form-section">
+            {showVideoPackages && (
+              <section className="editor-form-section" id={videoPackageSection}>
                 <div className="form-section-title">
                   <h2 id="editor-publication-packages-title">Alege pachetul</h2>
                 </div>
@@ -1232,23 +1299,27 @@ function PropertyEditorForm({
                       ? "Publicăm prezentarea…"
                       : !canPublishPresentation
                         ? "Previzualizează proprietatea"
-                        : isPublished
-                          ? "Salvează și deschide prezentarea"
-                          : "Publică prezentarea"}
+                        : wantsVideoUpgrade
+                          ? "Publică cu video"
+                          : isPublished
+                            ? "Salvează și deschide prezentarea"
+                            : "Publică prezentarea"}
                 </button>
                 {publishing && !isPublished && (
                   <small className="publication-progress-note" role="status">
                     Se încarcă fotografiile...
                   </small>
                 )}
-                {!isPublished &&
+                {(!isPublished || wantsVideoUpgrade) &&
                   selectedPackage === "video" &&
                   !demo &&
                   !isAdmin && (
                     <small className="publication-payment-note">
-                      Prezentarea se publică după confirmarea plății de{" "}
-                      {publicationPackages.video.price} RON. Videoclipul se
-                      adaugă când este gata.
+                      {isPublished
+                        ? "Prezentarea cu fotografii rămâne publicată. Adăugarea videoclipului costă "
+                        : "Prezentarea se publică după confirmarea plății de "}
+                      {publicationPackages.video.price} RON, plată unică.
+                      Videoclipul se adaugă când este gata.
                     </small>
                   )}
               </div>

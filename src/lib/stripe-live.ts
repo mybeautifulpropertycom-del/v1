@@ -61,20 +61,36 @@ export async function liveBillingStatus(
     }),
     admin
       .from("property_orders")
-      .select("status,video_status,includes_video")
+      .select("id,status,video_status,includes_video,free_photos_granted_at")
       .eq("property_id", propertyId)
       .eq("owner_id", ownerId)
       .maybeSingle(),
   ]);
   if (settingsError || accessError || orderError)
     throw new BillingError("The live billing database setup is incomplete.");
+  let pendingVideoUpgrade = Boolean(
+    order?.includes_video &&
+    order.free_photos_granted_at &&
+    order.status !== "paid",
+  );
+  if (pendingVideoUpgrade) {
+    const { data: entitled, error } = await admin.rpc(
+      "property_has_video_access",
+      { listing_id: propertyId, agent_id: ownerId },
+    );
+    if (error)
+      throw new BillingError("Starea videoclipului nu a putut fi verificată.");
+    pendingVideoUpgrade = !entitled;
+  }
   return billingJson({
     enabled: true,
     mode: "live",
     canPurchase,
     requiresPayment: settings.enabled,
     paid: order?.status === "paid",
-    allowed: Boolean(allowed),
+    allowed: Boolean(allowed) && !pendingVideoUpgrade,
+    pendingVideoUpgrade,
+    upgradeAvailable: Boolean(order?.free_photos_granted_at),
     status: order?.status ?? "unpaid",
     package: order ? orderPackage(order) : null,
     videoIncluded: order?.includes_video ?? true,
@@ -96,7 +112,9 @@ export async function createLiveCheckout(
   const admin = billingDatabase(config);
   await activate(admin);
   const { data: allowed, error: accessError } = await admin.rpc(
-    "property_has_live_access",
+    selected === "video"
+      ? "property_has_video_access"
+      : "property_has_live_access",
     { listing_id: propertyId, agent_id: ownerId },
   );
   if (accessError)
@@ -113,7 +131,9 @@ export async function createLiveCheckout(
   // read and the reservation lock. Recheck after reserving; a later grant
   // rotates the attempt and is caught by the session-save fence below.
   const { data: nowAllowed, error: recheckError } = await admin.rpc(
-    "property_has_live_access",
+    selected === "video"
+      ? "property_has_video_access"
+      : "property_has_live_access",
     {
       listing_id: propertyId,
       agent_id: ownerId,

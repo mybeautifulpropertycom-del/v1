@@ -24,6 +24,9 @@ let order: Record<string, unknown>,
   disputed = false,
   refunded = 0,
   disputeStatus = "needs_response";
+let agencyAllowed = false;
+let upgrading = false;
+let preparations = 0;
 let customerPosts: URLSearchParams[] = [];
 let previousSession: Record<string, unknown>;
 let stripeAmount = 24900;
@@ -38,6 +41,9 @@ before(async () => {
 });
 beforeEach(() => {
   anonymous = false;
+  upgrading = false;
+  agencyAllowed = false;
+  preparations = 0;
   signupEmail = undefined;
   stripeAmount = 24900;
   delete process.env.HIGGSFIELD_ENABLED;
@@ -183,14 +189,35 @@ globalThis.fetch = async (input, init) => {
       : Response.json({ code: "PGRST116" }, { status: 406 });
   }
   if (url.pathname === "/rest/v1/profiles") return Response.json(demo.profile);
+  if (url.pathname.endsWith("/rpc/white_label_manage_property")) {
+    assert.equal(headers.get("authorization"), "Bearer user-token");
+    const args = JSON.parse(String(init?.body));
+    assert.equal(args.p_agent, "22222222-2222-4222-8222-222222222222");
+    assert.equal(args.p_id, id);
+    return agencyAllowed
+      ? Response.json({
+          property: { ...demo.properties[0], id, owner_id: args.p_agent },
+          profile: { ...demo.profile, id: args.p_agent },
+        })
+      : Response.json(
+          { code: "42501", message: "Access denied" },
+          { status: 403 },
+        );
+  }
   assert.equal(headers.get("authorization"), "Bearer test-service-key");
   if (url.pathname.endsWith("/rpc/activate_property_billing")) {
     active = true;
     activationCalls++;
     return Response.json(true);
   }
-  if (url.pathname.endsWith("/rpc/property_has_live_access"))
-    return Response.json(allowed);
+  if (
+    url.pathname.endsWith("/rpc/property_has_live_access") ||
+    url.pathname.endsWith("/rpc/property_has_video_access")
+  )
+    return Response.json(
+      allowed &&
+        !(url.pathname.endsWith("/rpc/property_has_video_access") && upgrading),
+    );
   if (url.pathname.endsWith("/property_billing_settings"))
     return Response.json({ enabled: active });
   if (url.pathname.endsWith("/rpc/publish_property_photos")) {
@@ -218,6 +245,17 @@ globalThis.fetch = async (input, init) => {
       paid: false,
     });
   }
+  if (url.pathname.endsWith("/rpc/prepare_property_video_upgrade")) {
+    preparations++;
+    upgrading = true;
+    order = {
+      ...order,
+      includes_video: true,
+      amount: 24900,
+      attempt: Number(order.attempt) + 1,
+    };
+    return new Response(null, { status: 204 });
+  }
   if (
     url.pathname.endsWith("/rpc/request_property_publication") ||
     url.pathname.endsWith("/rpc/reserve_property_order")
@@ -235,7 +273,7 @@ globalThis.fetch = async (input, init) => {
       };
     return Response.json(
       url.pathname.endsWith("/rpc/request_property_publication")
-        ? allowed
+        ? allowed && !upgrading
           ? { published: true, paid: true }
           : { order }
         : order,
@@ -651,6 +689,7 @@ test("photos publish from the signup session without email confirmation or a Str
     published: true,
     package: "photos",
     videoIncluded: false,
+    upgradeAvailable: true,
     publicPath: `/p/${demo.properties[0].slug}`,
   });
 });
@@ -724,4 +763,64 @@ test("a 149 RON receipt cannot fulfil the video package even when other identifi
   );
   assert.equal(response.status, 400);
   assert.equal(applications.length, 0);
+});
+
+test("adding video to a free photo publication opens card checkout and reuses it on retry", async () => {
+  order = {
+    ...order,
+    includes_video: false,
+    amount: 0,
+    free_photos_granted_at: new Date().toISOString(),
+  };
+  allowed = true;
+  const request = () =>
+    new Request("https://app.example/api/billing/checkout", {
+      method: "POST",
+      headers: { authorization: "Bearer user-token" },
+      body: JSON.stringify({
+        propertyId: id,
+        package: "video",
+        embedded: true,
+      }),
+    });
+  const first = await POST(request());
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).amount, 24900);
+  assert.equal(preparations, 1);
+  assert.equal(stripePosts.length, 1);
+  assert.equal(order.status, "pending");
+  previousSession = {
+    ...previousSession,
+    ui_mode: "elements",
+    customer: "cus_profile",
+  };
+  const again = await POST(request());
+  assert.equal(again.status, 200);
+  assert.equal(preparations, 1);
+  assert.equal(stripePosts.length, 1);
+});
+
+test("an authorized agency manager can open video checkout for the agent, and a revoked membership cannot charge", async () => {
+  const agent = "22222222-2222-4222-8222-222222222222";
+  order = { ...order, owner_id: agent };
+  const request = () =>
+    new Request("https://app.example/api/billing/checkout", {
+      method: "POST",
+      headers: { authorization: "Bearer user-token" },
+      body: JSON.stringify({
+        propertyId: id,
+        ownerId: agent,
+        package: "video",
+        embedded: true,
+      }),
+    });
+  assert.equal((await POST(request())).status, 403);
+  assert.equal(stripePosts.length, 0);
+  agencyAllowed = true;
+  assert.equal((await POST(request())).status, 200);
+  assert.equal(stripePosts.length, 1);
+  assert.equal(stripePosts[0].get("metadata[owner_id]"), agent);
+  agencyAllowed = false;
+  assert.equal((await POST(request())).status, 403);
+  assert.equal(stripePosts.length, 1);
 });

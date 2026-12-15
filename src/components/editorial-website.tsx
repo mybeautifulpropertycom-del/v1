@@ -5,6 +5,7 @@ import { PropertyMortgage } from "./property-mortgage";
 import { PropertyNeighbourhood } from "./property-neighbourhood";
 import { PropertySectionLinks } from "./property-section-links";
 import { PropertyImage } from "./property-image";
+import { PropertyFilmPreview } from "./property-film-preview";
 import { AgentAvatar } from "./agent-avatar";
 import { AgencyWordmark } from "./agency-wordmark";
 import { usePropertyContactConversion } from "./property-contact-conversions";
@@ -23,7 +24,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Expand,
-  Film,
   Mail,
   MapPin,
   Phone,
@@ -59,6 +59,8 @@ export function EditorialWebsite({
   film,
   videoPanel,
   videoIncluded = true,
+  videoUpgradeHref,
+  onVideoUpgrade,
   previewBackLink,
   bodyOnly = false,
   renderHero,
@@ -124,7 +126,9 @@ export function EditorialWebsite({
     calendarMonth.getMonth() === calendarMaxDate.getMonth();
   const trackContact = usePropertyContactConversion();
   const isPreview = preview || sample;
-  const showFilm = videoIncluded && (Boolean(film?.src) || isPreview);
+  const showFilm =
+    (videoIncluded && (Boolean(film?.src) || isPreview)) ||
+    (isPreview && Boolean(videoUpgradeHref));
   const copy = propertyStory(property);
   const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";
@@ -722,30 +726,11 @@ export function EditorialWebsite({
                 ) : videoPanel ? (
                   videoPanel
                 ) : (
-                  <div className="estate-film-preview">
-                    {property.images[1] || property.images[0] ? (
-                      <PropertyImage
-                        src={property.images[1] || property.images[0]}
-                        alt=""
-                        loading="lazy"
-                      />
-                    ) : null}
-                    <div>
-                      <Film size={30} strokeWidth={1} />
-                      <span>PROPRIETATEA TA PRINDE VIAȚĂ</span>
-                      <h3>
-                        O poveste care merită <em>văzută.</em>
-                      </h3>
-                      <p>Filmul proprietății va apărea aici când este gata.</p>
-                      <small>
-                        Previzualizarea secțiunii video · Nu a fost generat încă
-                        niciun film
-                      </small>
-                    </div>
-                    <span className="estate-film-mark">
-                      FILMUL PROPRIETĂȚII
-                    </span>
-                  </div>
+                  <PropertyFilmPreview
+                    images={property.images}
+                    upgradeHref={isPreview ? videoUpgradeHref : undefined}
+                    onUpgrade={isPreview ? onVideoUpgrade : undefined}
+                  />
                 )}
               </section>
             )}

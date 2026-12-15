@@ -13,6 +13,8 @@ import {
 } from "@/lib/white-label";
 import { PropertyEditor } from "./property-editor";
 import { PropertyWebsite } from "./property-website";
+import { usePropertyPublication } from "./property-publication";
+import { propertyVideoUpgradePath } from "@/lib/property-video-upgrade";
 
 export function AgencyPropertyWorkspace({
   agentId,
@@ -54,14 +56,44 @@ export function AgencyPropertyWorkspace({
   if (!listing) return <p role="status">Se încarcă proprietatea…</p>;
   if (preview)
     return (
-      <PropertyWebsite
-        {...listing}
-        preview
-        previewBackLink={{
-          href: agencyPropertyPath(agentId, id),
-          label: "Înapoi la editor",
-        }}
-      />
+      <AgencyPropertyPresentation listing={listing} agentId={agentId} id={id} />
     );
   return <PropertyEditor id={id} agencyProperty={listing} />;
+}
+
+function AgencyPropertyPresentation({
+  listing,
+  agentId,
+  id,
+}: {
+  listing: AgencyProperty;
+  agentId: string;
+  id: string;
+}) {
+  const publication = usePropertyPublication({
+    property: listing.property,
+    demo: false,
+    agencyOwnerId: agentId,
+    disabled: true,
+    prepare: async () => null,
+    onPublished: async () => {},
+  });
+  return (
+    <PropertyWebsite
+      {...listing}
+      preview
+      film={publication.film}
+      videoIncluded={publication.videoIncluded}
+      videoPanel={publication.videoStatus ? publication.videoPanel : undefined}
+      videoUpgradeHref={
+        publication.canUpgradeVideo
+          ? propertyVideoUpgradePath(agencyPropertyPath(agentId, id))
+          : undefined
+      }
+      previewBackLink={{
+        href: agencyPropertyPath(agentId, id),
+        label: "Înapoi la editor",
+      }}
+    />
+  );
 }

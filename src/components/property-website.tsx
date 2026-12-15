@@ -17,6 +17,8 @@ export type PropertyWebsiteProps = {
   film?: PropertyFilm;
   videoPanel?: React.ReactNode;
   videoIncluded?: boolean;
+  videoUpgradeHref?: string;
+  onVideoUpgrade?: () => void;
 };
 export function PropertyWebsite(props: PropertyWebsiteProps) {
   if (props.property.template === "editorial")

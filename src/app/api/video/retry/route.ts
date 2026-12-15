@@ -1,6 +1,7 @@
 import { videoEnabled } from "@/lib/video-service";
 import { after } from "next/server";
 import { wakeVideoWorker } from "@/lib/higgsfield-worker";
+import { publicationContext } from "@/lib/publication-context";
 import {
   billingDatabase,
   billingFailure,
@@ -17,15 +18,23 @@ export const maxDuration = 180;
 
 export async function POST(request: Request) {
   try {
-    const { user } = await billingUser(request);
+    const session = await billingUser(request);
+    const { user } = session;
     let id: unknown;
+    let requestedOwner: unknown;
     try {
-      id = JSON.parse(await readLimitedBody(request, 1024)).propertyId;
+      const body = JSON.parse(await readLimitedBody(request, 1024));
+      id = body.propertyId;
+      requestedOwner = body.ownerId;
     } catch {
       throw new BillingError("Alege o proprietate salvată.", 400);
     }
     if (typeof id !== "string" || !UUID.test(id))
       throw new BillingError("Alege o proprietate salvată.", 400);
+    const ownerId =
+      requestedOwner == null || requestedOwner === user.id
+        ? user.id
+        : (await publicationContext(session, id, requestedOwner)).ownerId;
     const config = stripeConfiguration();
     if (!config.live)
       throw new BillingError(
@@ -36,7 +45,7 @@ export async function POST(request: Request) {
       "retry_property_video",
       {
         listing_id: id,
-        agent_id: user.id,
+        agent_id: ownerId,
       },
     );
     if (error)
