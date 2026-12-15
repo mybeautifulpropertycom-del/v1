@@ -141,8 +141,8 @@
   --hero-cream: #f7e8ce;
   --hero-gutter: clamp(24px, 4.2vw, 72px);
   --hero-nav-height: 64px;
-  --hero-content-shift: 35px;
-  --hero-bottom-extension: 24px;
+  --hero-content-shift: 0px;
+  --hero-bottom-extension: 0px;
   --hero-viewport-height: 100dvh;
   --hero-min-height: calc(
     var(--hero-viewport-height) + var(--hero-bottom-extension) +
@@ -1129,6 +1129,7 @@
   .heritage-hero-stage {
     --hero-gutter: 5.5%;
     --hero-nav-height: 60px;
+    --hero-content-shift: 35px;
     --hero-bottom-extension: 40px;
     /* Keep the hero the same height when the browser toolbar retracts. */
     --hero-viewport-height: 100svh;

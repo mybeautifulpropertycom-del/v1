@@ -5,6 +5,27 @@ import {
   propertyStorySource,
 } from "../../src/lib/property-story";
 
+for (const viewport of [
+  { width: 1900, height: 920 },
+  { width: 1440, height: 900 },
+  { width: 1366, height: 768 },
+  { width: 1280, height: 720 },
+]) {
+  test(`Heritage hero thumbnails fit without scrolling at ${viewport.width}×${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/modele/minimal");
+    const thumbnails = page.locator(".heritage-hero-thumbnails");
+    await expect(thumbnails.getByRole("button")).toHaveCount(5);
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = (await thumbnails.boundingBox())!;
+    const action = (await page.locator(".heritage-hero-action").boundingBox())!;
+    expect(bounds.y).toBeGreaterThan(action.y + action.height);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+  });
+}
+
 test("Heritage keeps the summary and thumbnails within the hero during normal scrolling", async ({
   page,
 }) => {
