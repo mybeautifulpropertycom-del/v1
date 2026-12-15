@@ -1953,8 +1953,9 @@ body:has(.estate-mobile-contact-dialog[open]) {
   .estate-film-preview {
     aspect-ratio: 4/5;
   }
-  .estate-film-preview h3 {
-    font-size: 37px;
+  .estate-film-preview h3,
+  .editor-film-offer .estate-film-preview h3 {
+    font-size: clamp(24px, 6vw, 28px);
   }
   .estate-film-preview > div > span {
     font-size: 7px;
@@ -1966,6 +1967,14 @@ body:has(.estate-mobile-contact-dialog[open]) {
     font-size: 6px;
     bottom: 18px;
     left: 20px;
+  }
+  .estate-film-footer {
+    left: 20px;
+    right: 20px;
+    justify-content: center;
+  }
+  .estate-film-footer > span {
+    display: none;
   }
   :is(.estate-website, .viewing-dialog) .estate-button {
     font-size: 12px;
