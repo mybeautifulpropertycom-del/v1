@@ -42,7 +42,7 @@ test("the owner reaches their saved listing with video selected without starting
   await expect(
     page.getByLabel("Titlul proprietății", { exact: true }),
   ).toHaveValue(listing.title);
-  await expect(page.locator(".editor-film-offer")).toBeVisible();
+  await expect(page.locator(".editor-film-offer")).toHaveCount(0);
   expect(posts).toBe(0);
 });
 

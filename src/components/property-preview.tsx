@@ -197,30 +197,6 @@ export function PropertyPreview({ id }: { id: string }) {
       saving.current = false;
     }
   }
-  async function rewriteIntroduction() {
-    if (!property || dirty || preparing || saving.current) return;
-    saving.current = true;
-    setPreparing(true);
-    setError("");
-    try {
-      const next = await preparePropertyWebsite(
-        property,
-        "introduction",
-        managedOwnerId,
-      );
-      setProperty(next);
-      setDirty(true);
-      setEditing(true);
-      notify("Textul nou este în previzualizare. Salvează-l dacă îți place.");
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Introducerea nu a putut fi rescrisă.",
-      );
-    } finally {
-      setPreparing(false);
-      saving.current = false;
-    }
-  }
   const publication = usePropertyPublication({
     property,
     demo,
@@ -362,18 +338,6 @@ export function PropertyPreview({ id }: { id: string }) {
               Editează pe pagină
             </button>
           )}
-          {!demo &&
-            savedProperty &&
-            savedProperty.images.length > 0 &&
-            hasWebsiteDescriptions(savedProperty) && (
-              <button
-                className="button secondary"
-                disabled={busy || preparing || dirty}
-                onClick={rewriteIntroduction}
-              >
-                Rescrie introducerea
-              </button>
-            )}
           {!demo &&
             property.status === "published" &&
             publication.film?.src && (

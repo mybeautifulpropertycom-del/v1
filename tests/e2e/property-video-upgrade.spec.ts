@@ -19,16 +19,7 @@ test("photo publication offers video in private preview and preselects it in the
   await expect(
     page.locator('input[name="publication-package"][value="video"]'),
   ).toBeChecked();
-  await page
-    .locator('input[name="publication-package"][value="photos"]')
-    .check();
-  await page
-    .locator(".editor-film-offer")
-    .getByRole("button", { name: "Publică cu video", exact: true })
-    .click();
-  await expect(
-    page.locator('input[name="publication-package"][value="video"]'),
-  ).toBeChecked();
+  await expect(page.locator(".editor-film-offer")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -36,8 +27,8 @@ test("the film offer fits a phone and does not appear on demonstration pages or 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/panou/proprietati/demo-villa");
-  const section = page.locator(".editor-film-offer");
+  await page.goto("/previzualizare/demo-villa");
+  const section = page.locator(".estate-film-preview");
   await expect(section).toBeVisible();
   await section.scrollIntoViewIfNeeded();
   expect(
@@ -46,7 +37,7 @@ test("the film offer fits a phone and does not appear on demonstration pages or 
     ),
   ).toBe(true);
   await expect(
-    section.getByRole("button", { name: "Publică cu video", exact: true }),
+    section.getByRole("link", { name: "Publică cu video", exact: true }),
   ).toBeVisible();
   await page.goto("/modele/editorial");
   await expect(

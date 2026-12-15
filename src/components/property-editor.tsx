@@ -61,7 +61,6 @@ import { useWorkspace } from "./workspace-provider";
 import { TemplateMiniature } from "./template-miniature";
 import { PropertyTemplateChoices } from "./property-template-choices";
 import { PublicationPackagePicker } from "./publication-package-picker";
-import { PropertyFilmPreview } from "./property-film-preview";
 import { videoPackageSection } from "@/lib/property-video-upgrade";
 import { readAgencyProperty } from "@/lib/agency-agent-workspace";
 import {
@@ -408,26 +407,12 @@ function PropertyEditorForm({
     isPublished && videoOfferEligible && selectedPackage === "video";
   const showVideoPackages =
     canPublishPresentation && (!isPublished || videoOfferEligible);
-  const showEditorFilm =
-    videoOfferEligible ||
-    (isPublished &&
-      !publication.film &&
-      (publication.videoStatus || publication.videoEntitled));
   useEffect(() => {
     if (upgradeRequested && showVideoPackages)
       document
         .getElementById(videoPackageSection)
         ?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [upgradeRequested, showVideoPackages]);
-  function chooseVideo() {
-    setSelectedPackage("video");
-    setUpgradeRequested(true);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(videoPackageSection)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-    );
-  }
   async function startPublication(fallback = false) {
     if (
       presentationRequirement ||
@@ -1117,24 +1102,6 @@ function PropertyEditorForm({
                 </div>
               </div>
             </section>
-            {showEditorFilm && (
-              <section
-                className="editor-form-section editor-film-offer"
-                aria-labelledby="editor-film-title"
-              >
-                <div className="form-section-title">
-                  <h2 id="editor-film-title">Videoclip de prezentare</h2>
-                </div>
-                {videoOfferEligible ? (
-                  <PropertyFilmPreview
-                    images={property.images}
-                    onUpgrade={chooseVideo}
-                  />
-                ) : (
-                  publication.videoPanel
-                )}
-              </section>
-            )}
             <section className={intake ? "form-card" : "editor-form-section"}>
               <div className="form-section-title">
                 {intake && <span>03</span>}

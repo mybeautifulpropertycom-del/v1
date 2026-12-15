@@ -143,12 +143,11 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
   expect(requests).toBe(2);
 });
 
-test("rewriting an existing introduction only saves the reviewed section", async ({
+test("an existing introduction stays unchanged without a rewrite action", async ({
   page,
 }) => {
   const state = await workspace(page, { template: "panorama" });
   const draft = storyFixture(state.property);
-  const replacement = draft.content.introBody;
   const previous = "Imaginează-ți o dimineață liniștită. Vino să vezi locul.";
   draft.content.introBody = previous;
   Object.assign(
@@ -159,33 +158,17 @@ test("rewriting an existing introduction only saves the reviewed section", async
       propertyStorySource(state.property),
     ),
   );
-  await page.route("**/api/property-story", async (route) => {
-    expect(route.request().postDataJSON()).toEqual({
-      propertyId: id,
-      section: "introduction",
-    });
-    await route.fulfill({
-      json: {
-        introBody: replacement,
-        source: propertyStorySource(state.property),
-      },
-    });
+  let requests = 0;
+  await page.route("**/api/property-story", (route) => {
+    requests++;
+    return route.fulfill({ status: 500 });
   });
   await page.goto(`/previzualizare/${id}`);
   const introduction = page.locator("#details .estate-details-copy > p");
   await expect(introduction).toHaveText(previous);
-  await page.getByRole("button", { name: "Rescrie introducerea" }).click();
-  await expect(introduction).toHaveText(replacement);
+  await expect(page.getByRole("button", { name: /Rescrie/ })).toHaveCount(0);
+  expect(requests).toBe(0);
   expect(state.property.website_copy?.content?.introBody).toBe(previous);
-  await page.getByRole("button", { name: "Salvează site-ul" }).click();
-  await expect(
-    page.getByText("Modificările site-ului au fost salvate."),
-  ).toBeVisible();
-  expect(state.property.website_copy?.content).toEqual({
-    ...draft.content,
-    introBody: replacement,
-  });
-  expect(state.property.website_copy?.description).toBe(draft.description);
 });
 
 test("private preview prepares text in place but only saves it on request", async ({

@@ -1,6 +1,6 @@
 # Adăugarea videoclipului după publicarea cu fotografii
 
-Oferta apare după dotări în previzualizarea privată și în editor pentru o proprietate publicată cu pachetul foto gratuit actual. Butonul „Publică cu video” deschide editorul aceleiași proprietăți, păstrează contextul contului sau al agenției și preselectează pachetul cu video. În editor, butonul selectează pachetul fără navigare și fără a pierde modificările nesalvate. Modificările din previzualizarea editabilă se salvează înaintea navigării.
+Oferta apare după dotări în editorul prezentării private pentru o proprietate publicată cu pachetul foto gratuit actual. Butonul „Publică cu video” deschide editorul aceleiași proprietăți, păstrează contextul contului sau al agenției și preselectează pachetul cu video. Formularul de control păstrează fotografiile imediat după dotări, fără oferta video. Modificările din previzualizarea editabilă se salvează înaintea navigării.
 
 Selectarea pachetului nu inițiază plata. Continuarea explicită din editor deschide plata existentă de 249 RON. Atât agentul proprietar, cât și managerul autorizat al agenției pot continua. Serverul verifică accesul curent prin `white_label_manage_property` înainte să pregătească plata pentru proprietatea altui agent. Detaliile de contact ale persoanei autentificate sunt folosite la checkout, iar comanda rămâne asociată proprietarului proprietății.
 
