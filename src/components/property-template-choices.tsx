@@ -6,12 +6,10 @@ import { TemplateMiniature } from "./template-miniature";
 
 export function PropertyTemplateChoices({
   value,
-  image,
   onChange,
   guide = false,
 }: {
   value: TemplateId;
-  image?: string;
   onChange: (template: TemplateId) => void;
   guide?: boolean;
 }) {
@@ -31,7 +29,7 @@ export function PropertyTemplateChoices({
             aria-pressed={selected}
             onClick={() => onChange(template.id)}
           >
-            <TemplateMiniature template={template.id} image={image} />
+            <TemplateMiniature template={template.id} />
             <div>
               <span>
                 <strong>{template.name}</strong>
