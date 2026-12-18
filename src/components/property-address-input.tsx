@@ -2,10 +2,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { loadGoogleMaps, withMapsTimeout } from "@/lib/google-maps";
 import {
-  isRomanianAddress,
-  mapsEnabled,
-  PLACE_ID,
-} from "@/lib/property-location";
+  romanianLocationPrecision,
+  normalizePropertyLocationQuery,
+} from "@/lib/approximate-property-location";
+import { mapsEnabled, PLACE_ID } from "@/lib/property-location";
 
 export function PropertyAddressInput({
   value,
@@ -128,7 +128,7 @@ export function PropertyAddressInput({
       )
         return;
       if (
-        !isRomanianAddress(place) ||
+        !romanianLocationPrecision(place) ||
         !place.formattedAddress ||
         place.formattedAddress.length > 200 ||
         !PLACE_ID.test(place.id)
@@ -190,6 +190,10 @@ export function PropertyAddressInput({
         onBlur={() => {
           setFocused(false);
           setLoading(false);
+          if (!placeId && !selecting.current) {
+            const normalized = normalizePropertyLocationQuery(value);
+            if (normalized !== value) onChange(normalized, null);
+          }
         }}
         onChange={(e) => {
           revision.current++;
@@ -248,9 +252,9 @@ export function PropertyAddressInput({
       <small id={`${id}-hint`}>
         {enabled
           ? placeId
-            ? "Adresa a fost selectată."
-            : "Pentru hartă, alege o sugestie Google Maps sau scrie strada, numărul și localitatea după o virgulă. Adresa devine și linkul public al proprietății."
-          : "Introdu adresa completă, cu localitatea după o virgulă. Adresa devine linkul public al proprietății."}
+            ? "Locația a fost selectată. Fără numărul casei, harta indică aproximativ strada sau zona."
+            : "Poți indica adresa exactă sau doar strada ori zona, de exemplu „Strada Toamnei, Corbeanca” sau „Berceni, Ilfov”. Alege sugestia potrivită pentru hartă. Numărul casei este opțional."
+          : "Poți indica adresa exactă sau doar strada ori zona, cu localitatea. Numărul casei este opțional."}
       </small>
       {enabled && (
         <small role="status">

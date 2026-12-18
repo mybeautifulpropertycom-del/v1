@@ -9,7 +9,7 @@ Search Console verification does not enable these services.
 
 - Address suggestions begin after four characters and a 400 ms pause, restricted
   to `ro`. Selecting a suggestion completes its autocomplete session and checks
-  for a full Romanian street address/building. A city alone or a non-Romanian result is rejected.
+  for a Romanian address, street, locality or neighbourhood. Non-Romanian and incomplete results are rejected. House numbers are optional.
   The agent can still enter and save an address manually when suggestions fail.
   Ineligible selections leave manual entry intact without a regional warning.
 - The agent's editor saves the selection without showing a map card. The map
@@ -169,3 +169,14 @@ tests/property-maps-database.test.ts`; `npx playwright test --config
 playwright.maps.config.ts`; production build and existing relevant regression
 tests. Browser tests use a separate dev server with fake public credentials,
 stub the Google JS SDK, and block Google hosts. They make no billable API calls.
+
+
+## Approximate locations
+
+Agents may publish only a street or area to protect the house number. Romanian suggestions for streets, localities and neighbourhoods are accepted. Manual entries such as `Berceni Ilfov` and `Str Toamnei Corbeanca` use a lazy Text Search with at most five candidates and explicit `id`, `location`, `addressComponents` and `types` fields. This is a billable Places operation according to the project’s current Google tariff. No pricing or free allowance is assumed.
+
+Every supplied location word must match the returned Romanian address components. Automatic street resolution requires a complete street name, and automatic area resolution requires county context. Only one matching candidate may create a pin. Ambiguous entries ask the agent to complete the locality and county or explicitly select a suggestion. The app never defaults to Bucharest. Standard abbreviations are expanded on blur.
+
+Street and area pins are explicitly marked approximate, use a wider zoom and a different icon, and never show Street View. Nearby distances and directions originate at that indicative point. Exact addresses retain their verified house number and existing Street View behavior. No exact house location is invented from an area. Coordinates are used only in the current page, without adding database fields or persisting Places results.
+
+Google quota failures, unavailable API access and missing coverage remain separate limitations. Tests stub Google and block its hosts so validation makes no real paid Google requests.

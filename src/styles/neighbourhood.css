@@ -564,3 +564,12 @@
     margin-top: 0;
   }
 }
+
+.neighbourhood-home-pin.neighbourhood-area-pin::after {
+  mask: none;
+  border: 2px solid #f0d292;
+  border-radius: 50%;
+  background: transparent;
+  width: 14px;
+  height: 14px;
+}

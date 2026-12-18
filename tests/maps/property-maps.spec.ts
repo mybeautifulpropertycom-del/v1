@@ -18,7 +18,7 @@ test("Romanian address selection persists; editing it clears the pin, without bl
   const address = page.getByRole("combobox", { name: "Adresă", exact: true });
   await expect(
     page.getByText(
-      "Pentru hartă, alege o sugestie Google Maps sau scrie strada, numărul și localitatea după o virgulă. Adresa devine și linkul public al proprietății.",
+      "Poți indica adresa exactă sau doar strada ori zona, de exemplu „Strada Toamnei, Corbeanca” sau „Berceni, Ilfov”. Alege sugestia potrivită pentru hartă. Numărul casei este opțional.",
     ),
   ).toBeVisible();
   await address.fill("123 Test");
@@ -29,7 +29,10 @@ test("Romanian address selection persists; editing it clears the pin, without bl
   await address.press("Enter");
   await expect(address).toHaveValue("Strada Test 123, București, România");
   await expect(
-    page.getByText("Adresa a fost selectată.", { exact: true }),
+    page.getByText(
+      "Locația a fost selectată. Fără numărul casei, harta indică aproximativ strada sau zona.",
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(page.locator(".property-neighbourhood")).toHaveCount(0);
   const requests = await page.evaluate(() => window.__mapsTest);
@@ -58,7 +61,7 @@ test("Romanian address selection persists; editing it clears the pin, without bl
   expect(state.property.county).toBeNull();
 });
 
-test("non-Romanian/city selections and stale asynchronous selections never create a pin", async ({
+test("non-Romanian or incomplete selections and stale asynchronous selections never create a pin", async ({
   page,
 }) => {
   await mockGoogleMaps(page);

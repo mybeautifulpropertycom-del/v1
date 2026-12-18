@@ -12,6 +12,11 @@ import {
 import type { PropertyColorScheme, PublicProperty } from "@/lib/model";
 import { loadGoogleMaps, withMapsTimeout } from "@/lib/google-maps";
 import {
+  approximateLocationQuery,
+  matchesPropertyLocationQuery,
+  romanianLocationPrecision,
+} from "@/lib/approximate-property-location";
+import {
   TEMPLATE_LOCATION,
   TEMPLATE_LOCATION_QUERY,
   isTemplateAddress,
@@ -24,8 +29,8 @@ import {
   transportTypeLabel,
   walkingDirectionsLink,
   type NearbyTransportMode,
-  isRomanianAddress,
   manualPropertyAddress,
+  propertyAddressNeedsLocality,
   mapsEnabled,
   matchesManualPropertyAddress,
   nearbyCategories,
@@ -76,9 +81,8 @@ export function hasPropertyNeighbourhood(
     mapsEnabled() &&
     (PLACE_ID.test(property.google_place_id ?? "") ||
       (sample && property.location === TEMPLATE_LOCATION) ||
-      Boolean(
-        manualPropertyAddress(property.location, property.city)?.locality,
-      ))
+      (!propertyAddressNeedsLocality(property.location, property.city) &&
+        Boolean(approximateLocationQuery(property.location, property.city))))
   );
 }
 
@@ -158,6 +162,9 @@ function Neighbourhood({
   const ready = Boolean(streetViewHome);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [precision, setPrecision] = useState<"exact" | "street" | "area">(
+    "exact",
+  );
   const [category, setCategory] = useState<NearbyCategory>(nearbyCategories[0]);
   const [transportMode, setTransportMode] = useState<NearbyTransportMode>(
     nearbyTransportModes[0],
@@ -237,6 +244,42 @@ function Neighbourhood({
       );
       if (request !== currentRequest.current) return;
       let placeId = property.google_place_id;
+      let resolvedHome: google.maps.places.Place | undefined;
+      const approximateQuery =
+        !resolveSampleAddress &&
+        !PLACE_ID.test(placeId ?? "") &&
+        !manualAddress?.locality
+          ? approximateLocationQuery(property.location, property.city)
+          : null;
+      if (approximateQuery) {
+        const response = await withMapsTimeout(
+          placesLibrary.Place.searchByText({
+            textQuery: `${approximateQuery}, România`,
+            fields: ["id", "location", "addressComponents", "types"],
+            maxResultCount: 5,
+            language: "ro",
+            region: "ro",
+          }),
+        );
+        if (request !== currentRequest.current) return;
+        const candidates = [
+          ...new Map(
+            response.places
+              .filter(
+                (p) =>
+                  p.location &&
+                  matchesPropertyLocationQuery(approximateQuery, p),
+              )
+              .map((p) => [p.id, p]),
+          ).values(),
+        ];
+        if (candidates.length !== 1)
+          throw new Error(
+            "Adresa este incompletă sau ambiguă. Pentru hartă este necesară o locație clară, cu localitate și județ.",
+          );
+        resolvedHome = candidates[0];
+        placeId = resolvedHome.id;
+      }
       const searchAddress = resolveSampleAddress
         ? TEMPLATE_LOCATION_QUERY
         : manualAddress?.locality
@@ -257,29 +300,39 @@ function Neighbourhood({
       }
       if (!placeId || !PLACE_ID.test(placeId))
         throw new Error("Adresa nu a putut fi localizată.");
-      const home = new placesLibrary.Place({
-        id: placeId,
-        requestedLanguage: "ro",
-      });
-      await withMapsTimeout(
-        home.fetchFields({
-          fields: ["location", "addressComponents", "types"],
-        }),
-      );
+      const home =
+        resolvedHome ||
+        new placesLibrary.Place({
+          id: placeId,
+          requestedLanguage: "ro",
+        });
+      if (!resolvedHome)
+        await withMapsTimeout(
+          home.fetchFields({
+            fields: ["location", "addressComponents", "types"],
+          }),
+        );
       if (request !== currentRequest.current || !mapContainer.current) return;
       if (
         !home.location ||
-        !isRomanianAddress(home) ||
+        !romanianLocationPrecision(home) ||
         (resolveSampleAddress && !isTemplateAddress(home)) ||
         (manualAddress && !matchesManualPropertyAddress(manualAddress, home))
       )
         throw new Error("Adresa nu a putut fi localizată.");
       homePlaceId.current = home.id;
+      const resolvedPrecision = romanianLocationPrecision(home)!;
+      setPrecision(resolvedPrecision);
       const location = home.location.toJSON();
       centre.current = location;
       const propertyMap = new mapsLibrary.Map(mapContainer.current, {
         center: location,
-        zoom: 15,
+        zoom:
+          resolvedPrecision === "area"
+            ? 12
+            : resolvedPrecision === "street"
+              ? 14
+              : 15,
         mapId: process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID!.trim(),
         mapTypeControl: false,
         streetViewControl: false,
@@ -291,9 +344,15 @@ function Neighbourhood({
       });
       map.current = propertyMap;
       const label = document.createElement("div");
-      label.className = "neighbourhood-home-pin";
+      label.className =
+        resolvedPrecision === "exact"
+          ? "neighbourhood-home-pin"
+          : "neighbourhood-home-pin neighbourhood-area-pin";
       const caption = document.createElement("span");
-      caption.textContent = "Următoarea ta locuință";
+      caption.textContent =
+        resolvedPrecision === "exact"
+          ? "Următoarea ta locuință"
+          : "Zonă aproximativă · Adresa exactă nu este afișată";
       caption.hidden = true;
       label.append(caption);
       const marker = new markerLibrary.AdvancedMarkerElement({
@@ -308,7 +367,9 @@ function Neighbourhood({
         "aria-label",
         resolveSampleAddress
           ? "Marcajul adresei demonstrative"
-          : "Marcajul proprietății",
+          : resolvedPrecision === "exact"
+            ? "Marcajul proprietății"
+            : "Marcajul zonei aproximative",
       );
       marker.setAttribute("aria-expanded", "false");
       marker.addEventListener("gmp-click", () => {
@@ -325,13 +386,16 @@ function Neighbourhood({
         location,
         street: route?.longText || route?.shortText || "",
       });
-    } catch {
+    } catch (cause) {
       if (request === currentRequest.current) {
         if (homeMarker.current) homeMarker.current.map = null;
         map.current = null;
         mapContainer.current?.replaceChildren();
         setError(
-          "Harta nu este disponibilă momentan. Încearcă din nou în câteva momente.",
+          cause instanceof Error &&
+            cause.message.startsWith("Adresa este incompletă")
+            ? cause.message
+            : "Harta nu este disponibilă momentan. Încearcă din nou în câteva momente.",
         );
       }
     } finally {
@@ -579,6 +643,14 @@ function Neighbourhood({
           <MapPin size={17} aria-hidden="true" />
           <span>{property.location}</span>
         </div>
+        {ready && precision !== "exact" && (
+          <p className="neighbourhood-note">
+            Localizare aproximativă{" "}
+            {precision === "street" ? "la nivel de stradă" : "la nivel de zonă"}
+            . Pin-ul nu indică imobilul. Distanțele sunt calculate din punctul
+            orientativ al zonei.
+          </p>
+        )}
       </div>
       {stacked && <div className="neighbourhood-filters">{filters}</div>}
       <div className="neighbourhood-layout">
@@ -588,7 +660,7 @@ function Neighbourhood({
             className="neighbourhood-map"
             aria-label="Harta proprietății și a locurilor din apropiere"
           />
-          {streetViewEnabled && streetViewHome && (
+          {streetViewEnabled && precision === "exact" && streetViewHome && (
             <PropertyStreetView {...streetViewHome} />
           )}
           {!ready && (
