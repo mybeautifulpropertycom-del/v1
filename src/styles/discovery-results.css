@@ -29,6 +29,10 @@
   column-gap: clamp(16px, 2vw, 32px);
 }
 
+.discovery-results-column {
+  display: contents;
+}
+
 .discovery-results-intro {
   grid-area: intro;
   min-width: 0;
@@ -348,48 +352,208 @@
 .discovery-map-selection {
   position: absolute;
   z-index: 2;
-  inset: auto 50px 23px 13px;
-  max-height: 60%;
+  inset: auto 14px 14px;
+  max-width: 380px;
+  max-height: calc(100% - 28px);
+  margin-inline: auto;
   overflow: auto;
-  padding: 10px 30px 10px 12px;
-  border-radius: 14px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid #fffaf1;
+  border-radius: 20px;
   background: #fffbf5;
-  box-shadow: 0 4px 16px #62492529;
+  box-shadow: 0 12px 40px #293e343b;
 }
 
-.discovery-map-selection > button {
+.discovery-map-selection button:focus-visible,
+.discovery-map-gallery:focus-visible,
+.discovery-map-property-link:focus-visible {
+  outline: 3px solid #bc873d;
+  outline-offset: -3px;
+}
+
+.discovery-map-close {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  padding: 3px;
-  background: none;
-  color: var(--discovery-green);
-}
-
-.discovery-map-selection ul {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.discovery-map-selection li + li {
-  border-top: 1px solid var(--discovery-line);
-}
-
-.discovery-map-selection a {
+  z-index: 3;
+  top: 10px;
+  right: 10px;
   display: grid;
-  gap: 3px;
-  padding: 5px 0;
-  line-height: 1.25;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff85;
+  border-radius: 50%;
+  background: #fffbf5f2;
+  color: #204137;
+  box-shadow: 0 2px 8px #132f2224;
 }
 
-.discovery-map-selection a span {
+.discovery-map-address-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 50px 6px 10px;
+  color: #204137;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.discovery-map-address-list button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #efe8dc;
+  color: inherit;
+}
+
+.discovery-map-gallery {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #e9e1d3;
+  color: #204137;
+  touch-action: pan-y;
+}
+
+.discovery-map-gallery > img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
+.discovery-map-gallery > button {
+  position: absolute;
+  top: calc(50% - 18px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fffbf5ed;
+  color: #204137;
+  box-shadow: 0 2px 8px #132f2224;
+}
+
+.discovery-gallery-previous {
+  left: 10px;
+}
+.discovery-gallery-next {
+  right: 10px;
+}
+
+.discovery-gallery-count {
+  position: absolute;
+  inset: auto 12px 10px auto;
+  padding: 4px 9px;
+  border: 1px solid #ffffff42;
+  border-radius: 20px;
+  background: #173b30e6;
+  color: #fffaf0;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.discovery-map-property-body {
+  padding: 16px 18px 18px;
+}
+
+.discovery-map-property-price {
+  margin: 0 0 6px;
+  color: #204137;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.discovery-map-property h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.discovery-map-property-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 6px 0 0;
+  color: #666556;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.discovery-map-property-location svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.discovery-map-property-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  list-style: none;
+  margin: 14px 0;
+  padding: 13px 0;
+  border-block: 1px solid #e8ddcf;
+  color: #394b3e;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.discovery-map-property-facts li {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--discovery-green);
+}
+.discovery-map-property-facts svg {
+  color: #946624;
+  flex: none;
+}
+
+.discovery-map-property-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #204137;
+  color: #fffaf0;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
+}
+
+.discovery-map-property-link:hover {
+  background: #315746;
+}
+.discovery-gallery-error {
+  margin: 0 0 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #666556;
+}
+.discovery-gallery-error button {
+  background: none;
+  padding: 0;
+  color: #204137;
+  text-decoration: underline;
+  font-weight: 650;
+}
+.discovery-map-marker[aria-pressed="true"] {
+  z-index: 2;
+  background: #946624;
 }
 
 .discovery-map-list {
@@ -432,13 +596,21 @@
 @media (min-width: 831px) {
   .discovery-results[data-has-listings] {
     height: calc(100svh - var(--platform-header-height));
-    min-height: 440px;
+    min-height: 0;
+    grid-template-areas: "column map";
+    grid-template-rows: minmax(0, 1fr);
     padding-bottom: 20px;
   }
 
-  .discovery-results[data-has-listings] .discovery-results-list {
-    margin: -4px -8px 0;
-    padding: 4px 8px 16px;
+  .discovery-results[data-has-listings] .discovery-results-column {
+    grid-area: column;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    min-width: 0;
+    margin: 0 -8px;
+    padding: 0 8px 16px;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
@@ -446,9 +618,8 @@
   }
 
   .discovery-results-map {
-    align-self: start;
-    height: min(670px, max(440px, calc(100svh - 105px)));
-    max-height: 100%;
+    align-self: stretch;
+    height: 100%;
   }
 
   .discovery-map-marker[data-visible-listing] {
@@ -511,9 +682,18 @@
     font-weight: 780;
   }
 
-  .discovery-map-selection {
-    bottom: 61px;
-    max-height: 52%;
+  .discovery-results-map:has(.discovery-map-selection) {
+    height: clamp(380px, 72svh, 540px);
+  }
+
+  .discovery-results-map:has(.discovery-map-selection) .discovery-map-list {
+    display: none;
+  }
+
+  .discovery-map-close,
+  .discovery-map-gallery > button {
+    width: 42px;
+    height: 42px;
   }
 }
 

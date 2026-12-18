@@ -146,6 +146,26 @@ globalThis.fetch = async (input, init) => {
       amenities: ["Terasă", "Parcare", "Lift", "Aer condiționat"],
       image: "/images/discovery/apartament.webp",
     };
+    if (body.city_filter === "test-adresa-comuna") {
+      return Response.json({
+        total: 2,
+        city: "București",
+        items: [
+          {
+            ...template,
+            slug: "print-test-home",
+            title: "Prima proprietate",
+            google_place_id: "ChIJ-search-bucharest-1",
+          },
+          {
+            ...template,
+            slug: "share-test-home",
+            title: "A doua proprietate",
+            google_place_id: "ChIJ-search-bucharest-1",
+          },
+        ],
+      });
+    }
     const inventory = [
       {
         ...template,

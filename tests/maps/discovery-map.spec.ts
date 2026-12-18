@@ -33,7 +33,31 @@ test("search results show real listing details and map only the matches with sav
   const details = map.getByRole("region", {
     name: "Proprietăți la această adresă",
   });
-  const link = details.getByRole("link", { name: /Apartament în buget/ });
+  await expect(
+    details.getByRole("heading", { name: "Apartament în buget" }),
+  ).toBeVisible();
+  await expect(details).toContainText("75.000 EUR");
+  await expect(details).toContainText("2 dormitoare");
+  await expect(details).toContainText("2 băi");
+  await expect(
+    details.getByRole("list", { name: "Caracteristicile proprietății" }),
+  ).toContainText("m²");
+  const gallery = details.getByRole("group", {
+    name: /Fotografiile proprietății/,
+  });
+  await expect(
+    gallery.getByRole("button", { name: "Fotografia următoare" }),
+  ).toBeVisible();
+  const firstPhoto = await gallery.getByRole("img").getAttribute("src");
+  await gallery.getByRole("button", { name: "Fotografia următoare" }).click();
+  await expect(gallery.getByRole("img")).not.toHaveAttribute(
+    "src",
+    firstPhoto!,
+  );
+  await expect(gallery).toContainText("2 /");
+  await gallery.getByRole("button", { name: "Fotografia anterioară" }).click();
+  await expect(gallery.getByRole("img")).toHaveAttribute("src", firstPhoto!);
+  const link = details.getByRole("link", { name: "Descoperă proprietatea" });
   await expect(link).toHaveAttribute("href", "/print-test-address");
   const [listing] = await Promise.all([
     page.waitForEvent("popup"),
@@ -68,21 +92,25 @@ test("desktop results scroll beside a stationary map that follows the list", asy
   await mockGoogleMaps(page);
   const search = "/cauta/de-vanzare/apartamente/bucuresti";
   await page.goto(search);
-  const list = page.getByRole("region", { name: "Lista proprietăților" });
+  const list = page.locator(".discovery-results-column");
   const map = page.getByRole("complementary", { name: "Harta proprietăților" });
   const first = map.getByRole("button", { name: /Apartament în buget/ });
   const last = map.getByRole("button", { name: /Apartament cu trei camere/ });
   await expect(first).toHaveAttribute("data-visible-listing", "");
   await expect(last).not.toHaveAttribute("data-visible-listing");
   const originalMapBox = await map.boundingBox();
+  const heading = page.getByRole("heading", { level: 1 });
+  const originalHeadingBox = (await heading.boundingBox())!;
   const listBox = (await list.boundingBox())!;
   await page.mouse.move(listBox.x + 50, listBox.y + 50);
   await page.mouse.wheel(0, 700);
   await expect
     .poll(() => list.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
-  await expect(first).not.toHaveAttribute("data-visible-listing");
   await expect(last).toHaveAttribute("data-visible-listing", "");
+  expect((await heading.boundingBox())!.y).toBeLessThan(
+    originalHeadingBox.y - 30,
+  );
   expect(await map.boundingBox()).toEqual(originalMapBox);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => window.__mapsTest.maps)).toBe(1);
@@ -96,4 +124,137 @@ test("desktop results scroll beside a stationary map that follows the list", asy
   await expect(first).toBeVisible();
   await expect(last).toBeVisible();
   expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test("map gallery loads only on selection, is cached, and fits desktop and phone", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  const galleryRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/public-listings/"))
+      galleryRequests.push(request.url());
+  });
+  await page.goto("/cauta/de-vanzare/apartamente/bucuresti");
+  const map = page.getByRole("complementary", { name: "Harta proprietăților" });
+  const marker = map.getByRole("button", { name: /Apartament în buget/ });
+  await expect(marker).toBeVisible();
+  expect(galleryRequests).toHaveLength(0);
+  await marker.click();
+  const details = map.getByRole("region", {
+    name: "Proprietăți la această adresă",
+  });
+  await expect(
+    details.getByRole("button", { name: "Fotografia următoare" }),
+  ).toBeVisible();
+  await expect(marker).toHaveAttribute("aria-pressed", "true");
+  const cardBox = (await details.boundingBox())!;
+  const mapBox = (await map.boundingBox())!;
+  expect(cardBox.y).toBeGreaterThan(mapBox.y);
+  expect(cardBox.y + cardBox.height).toBeLessThan(mapBox.y + mapBox.height);
+  await page.screenshot({
+    path: "/workspace/previews/cauta-galerie-desktop.png",
+  });
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
+  await expect(marker).toBeFocused();
+  await marker.click();
+  await expect(
+    details.getByRole("button", { name: "Fotografia următoare" }),
+  ).toBeVisible();
+  expect(galleryRequests).toHaveLength(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    details.getByRole("link", { name: "Descoperă proprietatea" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await page.screenshot({
+    path: "/workspace/previews/cauta-galerie-mobil.png",
+    fullPage: true,
+  });
+});
+
+test("a failed gallery keeps the cover and details available and can be retried", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  let attempts = 0;
+  await page.route(
+    "**/api/public-listings/print-test-home/gallery",
+    (route) => {
+      attempts++;
+      return route.fulfill(
+        attempts === 1
+          ? { status: 503, json: { images: [] } }
+          : { json: { images: ["/images/villa.jpg", "/images/interior.jpg"] } },
+      );
+    },
+  );
+  await page.goto("/cauta/de-vanzare/apartamente/bucuresti");
+  const map = page.getByRole("complementary", { name: "Harta proprietăților" });
+  await map.getByRole("button", { name: /Apartament în buget/ }).click();
+  const details = map.getByRole("region", {
+    name: "Proprietăți la această adresă",
+  });
+  await expect(details.getByRole("img")).toHaveAttribute(
+    "src",
+    "/images/discovery/apartament.webp",
+  );
+  await expect(
+    details.getByRole("link", { name: "Descoperă proprietatea" }),
+  ).toBeVisible();
+  await details.getByRole("button", { name: "Reîncearcă" }).click();
+  await expect(
+    details.getByRole("button", { name: "Fotografia următoare" }),
+  ).toBeVisible();
+  await expect(details.getByRole("status")).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
+
+test("the gallery endpoint returns photos only from published properties", async ({
+  request,
+}) => {
+  const response = await request.get(
+    "/api/public-listings/print-test-home/gallery",
+  );
+  expect(response.status()).toBe(200);
+  const data = await response.json();
+  expect(Object.keys(data)).toEqual(["images"]);
+  expect(data.images.length).toBeGreaterThan(1);
+  const missing = await request.get(
+    "/api/public-listings/unpublished-listing/gallery",
+  );
+  expect(missing.status()).toBe(404);
+  expect(await missing.json()).toEqual({ images: [] });
+});
+
+test("properties sharing a map pin have separate details and galleries", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  await page.goto("/cauta/de-vanzare/apartamente/test-adresa-comuna");
+  const map = page.getByRole("complementary", { name: "Harta proprietăților" });
+  await expect(map.locator(".discovery-map-marker")).toHaveCount(1);
+  await map.getByRole("button", { name: "2 proprietăți", exact: true }).click();
+  const details = map.getByRole("region", {
+    name: "Proprietăți la această adresă",
+  });
+  await expect(details.getByRole("heading")).toHaveText("Prima proprietate");
+  await expect(
+    details.getByRole("button", { name: "Fotografia următoare" }),
+  ).toBeVisible();
+  await details.getByRole("button", { name: "Proprietatea următoare" }).click();
+  await expect(details.getByRole("heading")).toHaveText("A doua proprietate");
+  await expect(
+    details.getByRole("link", { name: "Descoperă proprietatea" }),
+  ).toHaveAttribute("href", "/p/share-test-home");
+  await expect(details.getByRole("navigation")).toContainText(
+    "2 / 2 proprietăți",
+  );
+  await details
+    .getByRole("button", { name: "Proprietatea anterioară" })
+    .click();
+  await expect(details.getByRole("heading")).toHaveText("Prima proprietate");
 });

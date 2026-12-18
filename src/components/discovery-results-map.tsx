@@ -1,16 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, House, List, MapPin, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bath,
+  BedDouble,
+  ChevronLeft,
+  ChevronRight,
+  House,
+  List,
+  MapPin,
+  Ruler,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PropertyImage } from "./property-image";
 import { loadGoogleMaps, withMapsTimeout } from "@/lib/google-maps";
 import { mapsEnabled } from "@/lib/property-location";
 
 type MapListing = {
   placeId: string;
+  slug: string;
   href: string;
   title: string;
   price: string;
+  location: string;
+  image: string | null;
+  bedrooms?: number;
+  bathrooms?: number;
+  area: number;
 };
 
 type MapPoint = {
@@ -154,6 +172,271 @@ function observeVisibleListings(list: HTMLElement, markers: MapMarker[]) {
 
 type Status = "waiting" | "loading" | "ready" | "error";
 
+function MapPropertyCard({
+  listing,
+  galleries,
+}: {
+  listing: MapListing;
+  galleries: Map<string, string[]>;
+}) {
+  const [images, setImages] = useState(
+    galleries.get(listing.slug) ?? (listing.image ? [listing.image] : []),
+  );
+  const [photo, setPhoto] = useState(0);
+  const [loading, setLoading] = useState(!galleries.has(listing.slug));
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const touch = useRef<number | null>(null);
+  useEffect(() => {
+    if (galleries.has(listing.slug)) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError(false);
+      void fetch(
+        `/api/public-listings/${encodeURIComponent(listing.slug)}/gallery`,
+        {
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10000),
+          ]),
+        },
+      )
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Gallery unavailable");
+          const data = await response.json();
+          if (!Array.isArray(data.images)) throw new Error("Invalid gallery");
+          const photos: string[] = data.images.filter(
+            (url: unknown) => typeof url === "string" && url.length > 0,
+          );
+          if (controller.signal.aborted) return;
+          galleries.set(listing.slug, photos);
+          if (photos.length) setImages(photos);
+          setPhoto(0);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setError(true);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [galleries, listing.slug, retry]);
+  function move(direction: number) {
+    if (images.length > 1)
+      setPhoto((value) => (value + direction + images.length) % images.length);
+  }
+  return (
+    <article className="discovery-map-property">
+      <div
+        className="discovery-map-gallery"
+        role="group"
+        aria-label={`Fotografiile proprietății ${listing.title}`}
+        aria-roledescription="carusel"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            event.stopPropagation();
+            move(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+        onTouchStart={(event) => {
+          touch.current = event.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          const end = event.changedTouches[0]?.clientX;
+          if (
+            touch.current !== null &&
+            end !== undefined &&
+            Math.abs(end - touch.current) > 40
+          )
+            move(end < touch.current ? 1 : -1);
+          touch.current = null;
+        }}
+      >
+        {images[photo] ? (
+          <PropertyImage
+            src={images[photo]}
+            alt={`${listing.title} — fotografia ${photo + 1}`}
+            sizes="(max-width: 830px) 90vw, 380px"
+            loading="eager"
+          />
+        ) : (
+          <House size={38} aria-hidden="true" />
+        )}
+        {images.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="discovery-gallery-previous"
+              aria-label="Fotografia anterioară"
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="discovery-gallery-next"
+              aria-label="Fotografia următoare"
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </>
+        )}
+        <span
+          className="discovery-gallery-count"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {loading
+            ? "Încărcăm galeria…"
+            : images.length
+              ? `${photo + 1} / ${images.length}`
+              : "Fără fotografii"}
+        </span>
+      </div>
+      <div className="discovery-map-property-body">
+        <p className="discovery-map-property-price">{listing.price}</p>
+        <h2>{listing.title}</h2>
+        {listing.location && (
+          <p className="discovery-map-property-location">
+            <MapPin size={13} aria-hidden="true" />
+            {listing.location}
+          </p>
+        )}
+        <ul
+          className="discovery-map-property-facts"
+          aria-label="Caracteristicile proprietății"
+        >
+          {listing.bedrooms != null && (
+            <li>
+              <BedDouble size={16} aria-hidden="true" />
+              {listing.bedrooms}{" "}
+              {listing.bedrooms === 1 ? "dormitor" : "dormitoare"}
+            </li>
+          )}
+          {listing.bathrooms != null && listing.bathrooms > 0 && (
+            <li>
+              <Bath size={16} aria-hidden="true" />
+              {listing.bathrooms.toLocaleString("ro-RO")}{" "}
+              {listing.bathrooms === 1 ? "baie" : "băi"}
+            </li>
+          )}
+          {listing.area > 0 && (
+            <li>
+              <Ruler size={16} aria-hidden="true" />
+              {listing.area.toLocaleString("ro-RO", {
+                maximumFractionDigits: 2,
+              })}{" "}
+              m²
+            </li>
+          )}
+        </ul>
+        {error && (
+          <p className="discovery-gallery-error" role="status">
+            Galeria nu este disponibilă momentan.{" "}
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              Reîncearcă
+            </button>
+          </p>
+        )}
+        <Link
+          className="discovery-map-property-link"
+          href={listing.href}
+          target="_blank"
+          rel="noopener"
+          prefetch={false}
+        >
+          Descoperă proprietatea <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function MapSelection({
+  point,
+  galleries,
+  onClose,
+}: {
+  point: MapPoint;
+  galleries: Map<string, string[]>;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeButton.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section
+      className="discovery-map-selection"
+      aria-label="Proprietăți la această adresă"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <button
+        ref={closeButton}
+        type="button"
+        className="discovery-map-close"
+        onClick={onClose}
+        aria-label="Închide detaliile de pe hartă"
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+      {point.listings.length > 1 && (
+        <nav
+          className="discovery-map-address-list"
+          aria-label="Proprietățile de la această adresă"
+        >
+          <button
+            type="button"
+            aria-label="Proprietatea anterioară"
+            onClick={() =>
+              setIndex(
+                (value) =>
+                  (value - 1 + point.listings.length) % point.listings.length,
+              )
+            }
+          >
+            <ChevronLeft size={17} aria-hidden="true" />
+          </button>
+          <span aria-live="polite">
+            {index + 1} / {point.listings.length} proprietăți
+          </span>
+          <button
+            type="button"
+            aria-label="Proprietatea următoare"
+            onClick={() =>
+              setIndex((value) => (value + 1) % point.listings.length)
+            }
+          >
+            <ChevronRight size={17} aria-hidden="true" />
+          </button>
+        </nav>
+      )}
+      <MapPropertyCard
+        key={point.listings[index].href}
+        listing={point.listings[index]}
+        galleries={galleries}
+      />
+    </section>
+  );
+}
+
 export function DiscoveryResultsMap({
   listings,
   resultCount,
@@ -163,12 +446,23 @@ export function DiscoveryResultsMap({
 }) {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  const galleries = useRef(new Map<string, string[]>());
+  const markerButtons = useRef<MapMarker[]>([]);
+  const selectedTrigger = useRef<HTMLButtonElement | null>(null);
   const [visible, setVisible] = useState(false);
   const [status, setStatus] = useState<Status>("waiting");
   const [attempt, setAttempt] = useState(0);
   const [count, setCount] = useState(0);
   const [selected, setSelected] = useState<MapPoint | null>(null);
   const enabled = mapsEnabled() && listings.length > 0;
+
+  useEffect(() => {
+    for (const marker of markerButtons.current)
+      marker.button.setAttribute(
+        "aria-pressed",
+        String(marker.listings === selected?.listings),
+      );
+  }, [selected]);
 
   useEffect(() => {
     if (!enabled || !section.current) return;
@@ -254,14 +548,23 @@ export function DiscoveryResultsMap({
                 ? label
                 : `${first.title}, ${first.price}`,
               () => {
-                if (active()) setSelected(point);
+                if (active()) {
+                  selectedTrigger.current =
+                    document.activeElement instanceof HTMLButtonElement
+                      ? document.activeElement
+                      : null;
+                  setSelected(point);
+                }
               },
             ),
             listings: point.listings,
           });
         }
         if (points.length > 1) map.fitBounds(bounds, 54);
-        const list = document.getElementById("rezultate");
+        markerButtons.current = markers;
+        const list = section.current
+          ?.closest(".discovery-results")
+          ?.querySelector<HTMLElement>(".discovery-results-column");
         if (list && "IntersectionObserver" in window) {
           listingObserver = observeVisibleListings(list, markers);
         }
@@ -280,6 +583,7 @@ export function DiscoveryResultsMap({
       window.removeEventListener("mbp-maps-error", unavailable);
       listingObserver?.disconnect();
       markers.forEach(({ overlay }) => overlay.setMap(null));
+      if (markerButtons.current === markers) markerButtons.current = [];
       node.replaceChildren();
     };
   }, [attempt, enabled, listings, visible]);
@@ -330,36 +634,15 @@ export function DiscoveryResultsMap({
             </div>
           </div>
           {selected && (
-            <section
-              className="discovery-map-selection"
-              aria-label="Proprietăți la această adresă"
-            >
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Închide detaliile de pe hartă"
-              >
-                <X size={17} aria-hidden="true" />
-              </button>
-              <ul>
-                {selected.listings.map((listing) => (
-                  <li key={listing.href}>
-                    <Link
-                      href={listing.href}
-                      target="_blank"
-                      rel="noopener"
-                      prefetch={false}
-                    >
-                      <strong>{listing.title}</strong>
-                      <span>
-                        {listing.price}{" "}
-                        <ArrowUpRight size={14} aria-hidden="true" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <MapSelection
+              key={selected.listings[0].href}
+              point={selected}
+              galleries={galleries.current}
+              onClose={() => {
+                setSelected(null);
+                selectedTrigger.current?.focus({ preventScroll: true });
+              }}
+            />
           )}
         </>
       )}

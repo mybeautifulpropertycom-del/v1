@@ -74,7 +74,9 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     page: filters.currency ? 1 : filters.page,
   });
   const offers =
-    filters.page > 1 ? `ofertele de pe pagina ${filters.page}` : "toate ofertele";
+    filters.page > 1
+      ? `ofertele de pe pagina ${filters.page}`
+      : "toate ofertele";
   return {
     title: { absolute: `${copy.metaTitle}${pageLabel}` },
     description: result.total
@@ -172,9 +174,16 @@ export default async function ResultsPage(props: PageProps) {
       ? [
           {
             placeId: item.google_place_id,
+            slug: item.slug,
             href: publicPath(item),
             title: item.title,
             price: formatPrice(item),
+            location: item.location || item.city || "",
+            image: item.image,
+            bedrooms: item.kind === "terenuri" ? undefined : item.bedrooms,
+            bathrooms: item.bathrooms,
+            area:
+              item.area_unit === "sqft" ? item.area * 0.09290304 : item.area,
           },
         ]
       : [],
@@ -214,19 +223,114 @@ export default async function ResultsPage(props: PageProps) {
         className="discovery-shell discovery-results"
         data-has-listings={items.length > 0 || undefined}
       >
-        <header className="discovery-results-intro">
-          <Link href="/#cautare" className="discovery-back">
-            <ArrowLeft size={16} aria-hidden="true" /> Schimbă căutarea
-          </Link>
-          <h1>
-            {personalized
-              ? `${count} ${total === 1 ? "potrivită" : "potrivite"} pentru tine`
-              : title}
-          </h1>
-          <p className="discovery-result-count">
-            {personalized ? title : count}
-          </p>
-        </header>
+        <div className="discovery-results-column" key={`column:${resultsPath}`}>
+          <header className="discovery-results-intro">
+            <Link href="/#cautare" className="discovery-back">
+              <ArrowLeft size={16} aria-hidden="true" /> Schimbă căutarea
+            </Link>
+            <h1>
+              {personalized
+                ? `${count} ${total === 1 ? "potrivită" : "potrivite"} pentru tine`
+                : title}
+            </h1>
+            <p className="discovery-result-count">
+              {personalized ? title : count}
+            </p>
+          </header>
+          <div className="discovery-results-controls">
+            {(items.length > 0 || budget || related.length > 0) && (
+              <nav
+                className="discovery-results-refine"
+                aria-label="Ajustează căutarea"
+              >
+                {items.length > 0 && (
+                  <span className="discovery-refine-active">
+                    {listingKinds[category.kind]} (
+                    {total.toLocaleString("ro-RO")})
+                  </span>
+                )}
+                {budget && (
+                  <Link href={discoveryPath(category)}>
+                    Elimină bugetul: {budget}
+                  </Link>
+                )}
+                {related.map(({ label, category: next }) => (
+                  <Link
+                    key={label}
+                    href={discoveryPath(next, { ...filters, page: 1 })}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+          <section
+            key={`list:${resultsPath}`}
+            className="discovery-results-list"
+            id="rezultate"
+            aria-label="Lista proprietăților"
+            tabIndex={-1}
+          >
+            {items.length > 0 ? (
+              <>
+                <script
+                  type="application/ld+json"
+                  dangerouslySetInnerHTML={{
+                    __html: serializeJsonLd({
+                      "@context": "https://schema.org",
+                      "@type": "ItemList",
+                      name: title,
+                      itemListElement: items.map((item, index) => ({
+                        "@type": "ListItem",
+                        position:
+                          (filters.page - 1) * DISCOVERY_PAGE_SIZE + index + 1,
+                        name: item.title,
+                        url: siteUrl(publicPath(item)),
+                      })),
+                    }),
+                  }}
+                />
+                <div className="discovery-listings">
+                  {items.map((item) => (
+                    <ListingCard key={item.slug} listing={item} />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="discovery-empty">
+                <h2>Nu am găsit proprietăți pentru această căutare.</h2>
+              </div>
+            )}
+            {resultPages > 1 && (
+              <nav className="discovery-pagination" aria-label="Paginare">
+                {filters.page > 1 && (
+                  <Link
+                    href={discoveryPath(category, {
+                      ...filters,
+                      page: filters.page - 1,
+                    })}
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" /> Pagina anterioară
+                  </Link>
+                )}
+                <span>
+                  Pagina {filters.page} din {resultPages}
+                </span>
+                {filters.page < resultPages && (
+                  <Link
+                    href={discoveryPath(category, {
+                      ...filters,
+                      page: filters.page + 1,
+                    })}
+                  >
+                    Pagina următoare <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
+              </nav>
+            )}
+          </section>
+        </div>
         {items.length > 0 && (
           <DiscoveryResultsMap
             key={resultsPath}
@@ -234,99 +338,6 @@ export default async function ResultsPage(props: PageProps) {
             resultCount={items.length}
           />
         )}
-        <div className="discovery-results-controls">
-          {(items.length > 0 || budget || related.length > 0) && (
-            <nav
-              className="discovery-results-refine"
-              aria-label="Ajustează căutarea"
-            >
-              {items.length > 0 && (
-                <span className="discovery-refine-active">
-                  {listingKinds[category.kind]} ({total.toLocaleString("ro-RO")}
-                  )
-                </span>
-              )}
-              {budget && (
-                <Link href={discoveryPath(category)}>
-                  Elimină bugetul: {budget}
-                </Link>
-              )}
-              {related.map(({ label, category: next }) => (
-                <Link
-                  key={label}
-                  href={discoveryPath(next, { ...filters, page: 1 })}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          )}
-        </div>
-        <section
-          key={`list:${resultsPath}`}
-          className="discovery-results-list"
-          id="rezultate"
-          aria-label="Lista proprietăților"
-          tabIndex={-1}
-        >
-          {items.length > 0 ? (
-            <>
-              <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                  __html: serializeJsonLd({
-                    "@context": "https://schema.org",
-                    "@type": "ItemList",
-                    name: title,
-                    itemListElement: items.map((item, index) => ({
-                      "@type": "ListItem",
-                      position:
-                        (filters.page - 1) * DISCOVERY_PAGE_SIZE + index + 1,
-                      name: item.title,
-                      url: siteUrl(publicPath(item)),
-                    })),
-                  }),
-                }}
-              />
-              <div className="discovery-listings">
-                {items.map((item) => (
-                  <ListingCard key={item.slug} listing={item} />
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="discovery-empty">
-              <h2>Nu am găsit proprietăți pentru această căutare.</h2>
-            </div>
-          )}
-          {resultPages > 1 && (
-            <nav className="discovery-pagination" aria-label="Paginare">
-              {filters.page > 1 && (
-                <Link
-                  href={discoveryPath(category, {
-                    ...filters,
-                    page: filters.page - 1,
-                  })}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" /> Pagina anterioară
-                </Link>
-              )}
-              <span>
-                Pagina {filters.page} din {resultPages}
-              </span>
-              {filters.page < resultPages && (
-                <Link
-                  href={discoveryPath(category, {
-                    ...filters,
-                    page: filters.page + 1,
-                  })}
-                >
-                  Pagina următoare <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              )}
-            </nav>
-          )}
-        </section>
       </main>
     </div>
   );
