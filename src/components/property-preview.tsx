@@ -35,7 +35,13 @@ import {
 import { preparePropertyWebsite } from "@/lib/request-property-story";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 import { propertyVideoUpgradePath } from "@/lib/property-video-upgrade";
-export function PropertyPreview({ id }: { id: string }) {
+export function PropertyPreview({
+  id,
+  backToPanel = false,
+}: {
+  id: string;
+  backToPanel?: boolean;
+}) {
   const router = useRouter();
   const {
     properties,
@@ -431,6 +437,11 @@ export function PropertyPreview({ id }: { id: string }) {
           profile={profile}
           brand={agencyAccess?.agency}
           preview
+          previewBackLink={
+            backToPanel
+              ? { href: paths.home, label: "Înapoi în panou" }
+              : undefined
+          }
           videoPanel={publication.videoPanel}
           film={publication.film}
           videoIncluded={publication.videoIncluded}

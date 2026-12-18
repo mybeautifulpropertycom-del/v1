@@ -1216,6 +1216,7 @@ function PropertyEditorForm({
               </p>
               <PropertyTemplateChoices
                 value={property.template}
+                coverImage={intake ? property.images[0] : undefined}
                 onChange={(template) => update("template", template)}
                 guide
               />
@@ -1295,8 +1296,15 @@ function PropertyEditorForm({
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">
-            <span className="eyebrow">SITE-UL TĂU PRINDE CONTUR</span>
-            <TemplateMiniature template={property.template} />
+            <span className="eyebrow">
+              {intake
+                ? "PREZENTAREA PRINDE CONTUR"
+                : "SITE-UL TĂU PRINDE CONTUR"}
+            </span>
+            <TemplateMiniature
+              template={property.template}
+              coverImage={intake ? property.images[0] : undefined}
+            />
             <h3>{property.title || "Următoarea ta proprietate"}</h3>
             <p>{property.location || "Un loc căruia să-i spui acasă"}</p>
             <div className="editor-site-link">

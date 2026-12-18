@@ -102,12 +102,18 @@ function Navigation({ name, dark = false }: { name: string; dark?: boolean }) {
 
 // Use the same demonstration images and details wherever a design is offered.
 // A fixed viewBox scales every detail together in dashboard cards and design choices.
-export function TemplateMiniature({ template }: { template: TemplateId }) {
+export function TemplateMiniature({
+  template,
+  coverImage,
+}: {
+  template: TemplateId;
+  coverImage?: string;
+}) {
   const gradient = useId();
   const name = templates.find((t) => t.id === template)!.name;
   const heritage = template === "minimal";
   const atelier = template === "panorama";
-  const image = templatePhotos[0];
+  const image = coverImage || templatePhotos[0];
   const photos = [image, ...[2, 1, 5, 6].map((index) => templatePhotos[index])];
   const sidePhotos = [2, 1, 3, 4, 5, 6].map((index) => templatePhotos[index]);
   const shortTitle = "Vila cu grădină";

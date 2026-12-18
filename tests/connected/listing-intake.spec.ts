@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Property } from "../../src/lib/model";
-import { owner } from "./workspace-fixture";
+import { owner, workspace } from "./workspace-fixture";
 
 test.use({ actionTimeout: 10000 });
 
@@ -20,6 +20,14 @@ test("the public intake keeps all listing sections in one step and retries publi
   let inserts = 0;
   let publicationAttempts = 0;
   let listing: Property | undefined;
+  let savedProfile = {
+    id: owner,
+    email: "",
+    agency: "",
+    bio: "",
+    name: "",
+    phone: "",
+  };
   const user = () => ({
     id: owner,
     is_anonymous: true,
@@ -75,11 +83,10 @@ test("the public intake keeps all listing sections in one step and retries publi
           phone,
           profile_role: "agent",
         });
+        savedProfile = { ...savedProfile, ...request.postDataJSON() };
         return route.fulfill({ status: 204 });
       }
-      return route.fulfill({
-        json: { id: owner, email: "", agency: "", bio: "" },
-      });
+      return route.fulfill({ json: savedProfile });
     }
     if (url.pathname === "/rest/v1/properties") {
       if (request.method() === "GET")
@@ -110,7 +117,16 @@ test("the public intake keeps all listing sections in one step and retries publi
   await page.route("**/api/properties/first-publication?*", (route) =>
     route.fulfill({ json: { firstPublication: true } }),
   );
-  await page.route("**/api/billing/checkout", (route) => {
+  await page.route("**/api/billing/checkout**", (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({
+        json: {
+          published: true,
+          videoIncluded: false,
+          allowed: true,
+          upgradeAvailable: true,
+        },
+      });
     publicationAttempts++;
     expect(route.request().postDataJSON()).toEqual({
       propertyId: listing?.id,
@@ -126,6 +142,7 @@ test("the public intake keeps all listing sections in one step and retries publi
         status: 503,
         json: { error: "Publicarea este temporar indisponibilă." },
       });
+    listing!.status = "published";
     return route.fulfill({
       json: { published: true, publicPath: publishedPath },
     });
@@ -140,9 +157,9 @@ test("the public intake keeps all listing sections in one step and retries publi
     "Facilități și dotări",
     "Adaugă fotografiile",
     "Alege prezentarea",
-    "Creează-ți contul",
+    "Datele de contact",
   ]);
-  const account = page.getByRole("form", { name: "Creează-ți contul" });
+  const account = page.getByRole("form", { name: "Datele de contact" });
   await account.getByLabel("Nume complet").fill(name);
   await account.getByLabel("Adresă de e-mail").fill(email);
   await account.getByLabel("Număr de telefon").fill(phone);
@@ -183,9 +200,94 @@ test("the public intake keeps all listing sections in one step and retries publi
     page.locator(".listing-intake-account").getByRole("alert"),
   ).toHaveText("Publicarea este temporar indisponibilă.");
   await publish.click();
-  await expect(page).toHaveURL(publishedPath);
+  await expect(page).toHaveURL(`/previzualizare/${listing!.id}?from=intake`);
+  await page
+    .getByRole("button", { name: "Editează pe pagină", exact: true })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Editează titlul proprietății" }),
+  ).toHaveText("Apartament de test cu balcon");
+  const back = page.getByRole("link", { name: "Înapoi în panou", exact: true });
+  await expect(back).toHaveAttribute("href", "/panou");
+  await back.click();
+  await expect(page).toHaveURL("/panou");
+  await expect(
+    page.getByRole("heading", { name: "Apartament de test cu balcon" }),
+  ).toBeVisible();
   expect(registered).toBe(1);
   expect(inserts).toBe(1);
   expect(uploads).toBe(1);
   expect(publicationAttempts).toBe(2);
+});
+
+test("intake headings, mobile WhatsApp and cover previews stay consistent without changing dashboard samples", async ({
+  page,
+}) => {
+  await workspace(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/adauga-anunt");
+  const whatsapp = page
+    .locator(".listing-intake-header")
+    .getByRole("link", { name: "WhatsApp", exact: true });
+  await expect(whatsapp).toBeVisible();
+  const href = new URL((await whatsapp.getAttribute("href"))!);
+  expect(href.pathname).toBe("/40759773692");
+  expect(href.searchParams.get("text")).toBe(
+    "Vreau sa adaug un anunt imobiliar.",
+  );
+  const contact = page.locator(".listing-intake-account .form-section-title");
+  await expect(contact.locator("span")).toHaveText("05");
+  const typography = await page
+    .locator(".intake-form > section > .form-section-title > h2")
+    .first()
+    .evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.fontFamily, s.fontSize, s.fontWeight];
+    });
+  expect(
+    await contact.locator("h2").evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.fontFamily, s.fontSize, s.fontWeight];
+    }),
+  ).toEqual(typography);
+  await expect(
+    page.getByText("PREZENTAREA PRINDE CONTUR", { exact: true }),
+  ).toBeAttached();
+  await page
+    .locator('input[type="file"][multiple]')
+    .setInputFiles(["public/images/villa.jpg", "public/images/interior.jpg"]);
+  await expect(page.locator(".image-editor-card")).toHaveCount(2);
+  const miniatures = page.locator(".template-miniature");
+  const verify = async (src: string) => {
+    for (let i = 0; i < (await miniatures.count()); i++)
+      await expect(miniatures.nth(i).locator("image").first()).toHaveAttribute(
+        "href",
+        src,
+      );
+  };
+  const initial = (await page
+    .locator(".image-editor-card img")
+    .first()
+    .getAttribute("src"))!;
+  await verify(initial);
+  const second = (await page
+    .locator(".image-editor-card img")
+    .nth(1)
+    .getAttribute("src"))!;
+  await page.getByRole("button", { name: "Setează drept copertă" }).click();
+  await verify(second);
+  await page.getByRole("button", { name: /^The Atelier/ }).click();
+  await expect(
+    page.locator(".editor-preview-card .template-miniature"),
+  ).toHaveAttribute("data-template-preview", "panorama");
+  await verify(second);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(whatsapp).toBeHidden();
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.goto("/panou/modele");
+  for (const image of await page.locator(".template-miniature").all())
+    await expect(image.locator("image").first()).toHaveAttribute(
+      "href",
+      "/images/template-property/01-exterior.webp",
+    );
 });

@@ -3,12 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Globe2, LoaderCircle } from "lucide-react";
-import {
-  profileErrors,
-  publicPath,
-  type Profile,
-  type Property,
-} from "@/lib/model";
+import { profileErrors, type Profile, type Property } from "@/lib/model";
 import { profileBioRoles, type ProfileBioRole } from "@/lib/profile-bio";
 import { getSupabase } from "@/lib/supabase";
 import {
@@ -21,6 +16,7 @@ import {
   type IntakePhoto,
 } from "@/lib/listing-intake";
 import { optimizeImage } from "@/lib/photo-upload";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 import { IntakePropertyEditor } from "./property-editor";
 import {
   publishFreePresentation,
@@ -242,7 +238,9 @@ function ListingIntakeAccount({
       const current = await readIntakeListing(supabase, user.id, property.id);
       if (current?.status === "published") {
         void reportPublicationConversion(property.id);
-        router.replace(publicPath(current));
+        router.replace(
+          `${propertyWorkspacePaths().preview(current.id)}?from=intake`,
+        );
         navigating = true;
         return;
       }
@@ -276,7 +274,9 @@ function ListingIntakeAccount({
       )
         throw new Error("Publicarea nu s-a încheiat. Încearcă din nou.");
       void reportPublicationConversion(draft.id);
-      router.replace(result.publicPath);
+      router.replace(
+        `${propertyWorkspacePaths().preview(draft.id)}?from=intake`,
+      );
       navigating = true;
     } catch (reason) {
       const code =
@@ -321,12 +321,9 @@ function ListingIntakeAccount({
       onSubmit={(event) => void submit(event)}
     >
       <div className="form-section-title">
+        <span>05</span>
         <h2 id="listing-intake-account-title">
-          {login
-            ? "Intră în cont"
-            : profile
-              ? "Datele de contact"
-              : "Creează-ți contul"}
+          {login ? "Intră în cont" : "Datele de contact"}
         </h2>
       </div>
       <p className="form-intro">
