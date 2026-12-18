@@ -283,8 +283,8 @@
   overflow-wrap: anywhere;
 }
 .atelier-price > small {
-  font-size: 0.7em;
-  letter-spacing: -0.015em;
+  font: inherit;
+  letter-spacing: inherit;
 }
 .atelier-price > .atelier-price-period {
   font-size: 12px;
