@@ -14,7 +14,9 @@ import type { Property } from "@/lib/model";
 import {
   propertyGroupPost,
   propertyShareLinks,
-  propertyShareSource,
+  propertyShareDraftSource,
+  withPropertyPostContact,
+  type PropertyPostContact,
 } from "@/lib/property-sharing";
 import { requestPropertyShare } from "@/lib/request-property-share";
 import {
@@ -27,17 +29,21 @@ import { trapDialogFocus } from "./website-dialog-focus";
 export function PropertyGroupPost({
   property,
   ownerId,
+  profile,
   onClose,
 }: {
   property: Property;
   ownerId?: string;
+  profile?: PropertyPostContact;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const edited = useRef(false);
   const downloadController = useRef<AbortController | null>(null);
-  const [text, setText] = useState(() => propertyGroupPost(property));
+  const [text, setText] = useState(() =>
+    propertyGroupPost(property, "", profile),
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -52,7 +58,7 @@ export function PropertyGroupPost({
   const [completed, setCompleted] = useState(0);
   const [downloadError, setDownloadError] = useState("");
   const [retry, setRetry] = useState(0);
-  const source = propertyShareSource(property);
+  const source = propertyShareDraftSource(property, profile);
   const cacheKey = `up-property-share:${property.owner_id}:${property.id}`;
   function remember(value: string) {
     try {
@@ -98,8 +104,9 @@ export function PropertyGroupPost({
     void requestPropertyShare(property, ownerId)
       .then((result) => {
         if (!active || edited.current) return;
-        setText(result);
-        remember(result);
+        const post = withPropertyPostContact(result, profile);
+        setText(post);
+        remember(post);
       })
       .catch((e) => {
         if (active)

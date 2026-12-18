@@ -1331,7 +1331,11 @@ function PropertyEditorForm({
               !demo &&
               !busy &&
               existing?.status === "published" && (
-                <PropertySharing property={existing} ownerId={managedOwnerId} />
+                <PropertySharing
+                  property={existing}
+                  profile={profile}
+                  ownerId={managedOwnerId}
+                />
               )}
             {!intake && dirty && (
               <small className="unsaved-hint">

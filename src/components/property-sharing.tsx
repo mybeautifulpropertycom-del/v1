@@ -5,16 +5,19 @@ import { Check, Facebook, FileDown, Link2, Share2 } from "lucide-react";
 import type { Property } from "@/lib/model";
 import {
   propertyShareLinks,
-  propertyShareSource,
+  propertyShareDraftSource,
+  type PropertyPostContact,
 } from "@/lib/property-sharing";
 import { PropertyGroupPost } from "./property-group-post";
 
 export function PropertySharing({
   property,
   ownerId,
+  profile,
 }: {
   property: Property;
   ownerId?: string;
+  profile?: PropertyPostContact;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -70,8 +73,9 @@ export function PropertySharing({
       )}
       {open && (
         <PropertyGroupPost
-          key={propertyShareSource(property)}
+          key={propertyShareDraftSource(property, profile)}
           property={property}
+          profile={profile}
           ownerId={ownerId}
           onClose={() => setOpen(false)}
         />

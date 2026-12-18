@@ -5,6 +5,8 @@ import {
   propertyGroupPost,
   propertyShareLinks,
   propertyShareSource,
+  propertyShareDraftSource,
+  withPropertyPostContact,
 } from "../src/lib/property-sharing";
 
 test("sharing uses canonical public URLs and safely encodes titles and email text", () => {
@@ -72,6 +74,57 @@ test("group posts preserve exact saved facts and show rentals as a monthly price
     !propertyGroupPost({ ...property, type: "Land" }).includes("dormitor"),
   );
 });
+test("post contacts use the property's account and sit between facilities and the canonical link without email", () => {
+  const { profile, properties } = demoWorkspace();
+  const property = { ...properties[0], status: "published" as const };
+  const base = propertyGroupPost(
+    property,
+    "O introducere verificată despre proprietate.",
+  );
+  const post = propertyGroupPost(
+    property,
+    "O introducere verificată despre proprietate.",
+    profile,
+  );
+  const contact = `Contact:\n${profile.name}\n${profile.agency}\nTelefon / WhatsApp: ${profile.phone}`;
+  assert.ok(
+    post.includes(
+      `\n\n${contact}\n\nFotografii și toate detaliile proprietății:\n`,
+    ),
+  );
+  assert.ok(post.indexOf("Contact:") > post.indexOf("Dotări:"));
+  assert.equal(post.endsWith(propertyShareLinks(property)!.url), true);
+  assert.equal(post.includes(profile.email), false);
+  assert.equal(withPropertyPostContact(base, profile), post);
+  assert.equal(withPropertyPostContact(post, profile), post);
+  const source = propertyShareDraftSource(property, profile);
+  assert.notEqual(
+    source,
+    propertyShareDraftSource(property, {
+      ...profile,
+      phone: "+40 700 111 222",
+    }),
+  );
+  assert.notEqual(
+    source,
+    propertyShareDraftSource(property, { ...profile, agency: "Altă agenție" }),
+  );
+  const updatedEmail = { ...profile, email: "updated@example.com" };
+  assert.equal(source, propertyShareDraftSource(property, updatedEmail));
+  assert.equal(source.includes(profile.email), false);
+  assert.equal(
+    propertyGroupPost(property, "", { name: "", agency: "", phone: "" }),
+    propertyGroupPost(property),
+  );
+  const nameOnly = propertyGroupPost(property, "", {
+    name: "Agent Test",
+    agency: " ",
+    phone: "",
+  });
+  assert.ok(nameOnly.includes("Contact:\nAgent Test\n\nFotografii"));
+  assert.equal(nameOnly.includes("Telefon / WhatsApp:"), false);
+});
+
 after(() => {
   globalThis.fetch = originalFetch;
 });

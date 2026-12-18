@@ -3,8 +3,50 @@ import {
   propertyTypeLabel,
   type Property,
   type PublicProperty,
+  type PublicProfile,
 } from "./model";
 import { siteUrl } from "./seo";
+
+export type PropertyPostContact = Pick<
+  PublicProfile,
+  "name" | "agency" | "phone"
+>;
+const photosHeading = "Fotografii și toate detaliile proprietății:";
+
+function postContact(profile?: PropertyPostContact) {
+  if (!profile) return "";
+  const clean = (value: string) => value.trim().replace(/\s+/g, " ");
+  const name = clean(profile.name);
+  const agency = clean(profile.agency);
+  const phone = clean(profile.phone);
+  const lines = [
+    name,
+    agency,
+    phone ? `Telefon / WhatsApp: ${phone}` : "",
+  ].filter(Boolean);
+  return lines.length ? ["Contact:", ...lines].join("\n") : "";
+}
+
+export function propertyShareDraftSource(
+  property: Property | PublicProperty,
+  profile?: PropertyPostContact,
+) {
+  return JSON.stringify([propertyShareSource(property), postContact(profile)]);
+}
+
+// Profile details are already loaded for the property's owner. Append them
+// locally after the AI introduction, without sending contact data to the model.
+export function withPropertyPostContact(
+  text: string,
+  profile?: PropertyPostContact,
+) {
+  const contact = postContact(profile);
+  if (!contact) return text;
+  const footer = `\n\n${photosHeading}\n`;
+  const index = text.lastIndexOf(footer);
+  if (index < 0 || text.includes(`\n\n${contact}\n\n`)) return text;
+  return `${text.slice(0, index)}\n\n${contact}${text.slice(index)}`;
+}
 
 export function propertyShareLinks(property: Property | PublicProperty) {
   if (property.status !== "published") return null;
@@ -44,6 +86,7 @@ export function propertyShareSource(property: Property | PublicProperty) {
 export function propertyGroupPost(
   property: Property | PublicProperty,
   introduction = "",
+  profile?: PropertyPostContact,
 ) {
   const links = propertyShareLinks(property);
   if (!links) return "";
@@ -62,7 +105,7 @@ export function propertyGroupPost(
         ]
       : []),
   ].join(" · ");
-  return [
+  const text = [
     property.title,
     `${property.transaction === "rent" ? "De închiriat" : "De vânzare"} · ${propertyTypeLabel(property.type)}`,
     property.location,
@@ -74,7 +117,8 @@ export function propertyGroupPost(
       ? [`Dotări: ${property.amenities.slice(0, 8).join(", ")}`]
       : []),
     "",
-    "Fotografii și toate detaliile proprietății:",
+    photosHeading,
     links.url,
   ].join("\n");
+  return withPropertyPostContact(text, profile);
 }

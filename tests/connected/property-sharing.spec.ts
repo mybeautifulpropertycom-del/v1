@@ -223,6 +223,14 @@ test("published listings show three stacked sharing cards and copy the saved can
   await expect(modal.getByLabel("Textul postării")).not.toHaveValue(
     /Unsaved headline/,
   );
+  const preparedPost = await modal.getByLabel("Textul postării").inputValue();
+  expect(preparedPost).toContain(
+    `\n\nContact:\n${state.profile.name}\n${state.profile.agency}\nTelefon / WhatsApp: ${state.profile.phone}\n\nFotografii și toate detaliile proprietății:\n`,
+  );
+  expect(preparedPost).not.toContain(state.profile.email);
+  expect(preparedPost.indexOf("Contact:")).toBeGreaterThan(
+    preparedPost.indexOf("Dotări:"),
+  );
   const editedPost =
     (await modal.getByLabel("Textul postării").inputValue()) +
     "\nMesaj verificat și editat de agent.";
@@ -495,6 +503,15 @@ test("manual edits survive a late AI reply; a failed AI request leaves facts and
     name: "Pregătește postarea pentru grupuri",
   });
   await expect.poll(() => Boolean(release)).toBe(true);
+  await expect(dialog.getByLabel("Textul postării")).toHaveValue(
+    new RegExp(state.profile.name),
+  );
+  expect(await dialog.getByLabel("Textul postării").inputValue()).toContain(
+    `Telefon / WhatsApp: ${state.profile.phone}`,
+  );
+  expect(await dialog.getByLabel("Textul postării").inputValue()).not.toContain(
+    state.profile.email,
+  );
   await dialog
     .getByLabel("Textul postării")
     .fill("Textul ales de agent, păstrat după răspunsul AI.");
