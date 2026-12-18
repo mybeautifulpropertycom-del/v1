@@ -100,6 +100,27 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
+.property-website .property-price-vat {
+  align-self: baseline;
+  margin-bottom: 0;
+  transform: translateY(-0.12em);
+}
+@media (min-width: 681px) {
+  .estate-hero .estate-facts:has(.property-price-vat) {
+    grid-template-columns:
+      minmax(max-content, 1.21fr) minmax(0, 1.05fr)
+      minmax(0, 0.8fr) minmax(0, 0.88fr);
+  }
+}
+@media (max-width: 640px) {
+  .atelier-intro:has(.property-price-vat) {
+    grid-template-areas:
+      "identity identity"
+      "facts facts"
+      "price price"
+      "action action";
+  }
+}
 @media (max-width: 600px) {
   .field-grid > .property-price-field {
     grid-column: 1 / -1;
