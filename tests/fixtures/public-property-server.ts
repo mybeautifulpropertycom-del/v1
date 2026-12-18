@@ -323,6 +323,31 @@ globalThis.fetch = async (input, init) => {
     body.property_slug === "proprietate-inexistenta"
   )
     await new Promise((resolve) => setTimeout(resolve, 60));
+  const vatCase =
+    /^vat-(included|excluded|unspecified)-test-(editorial|minimal|panorama)(-rent)?$/.exec(
+      body.property_slug || "",
+    );
+  if (vatCase) {
+    const sample = demoWorkspace();
+    return Response.json({
+      videoIncluded: false,
+      property: {
+        ...sample.properties[0],
+        slug: body.property_slug,
+        address_slug: body.property_slug,
+        template: vatCase[2],
+        transaction: vatCase[3] ? "rent" : "sale",
+        price: vatCase[3] ? 1500 : 75000,
+        currency: "EUR",
+        status: "published",
+        website_copy:
+          vatCase[1] === "unspecified"
+            ? undefined
+            : { vatIncluded: vatCase[1] === "included" },
+      },
+      profile: sample.profile,
+    });
+  }
   const priceCase =
     /^(rent|sale)-price-test-(editorial|minimal|panorama)-(apartment|house)$/.exec(
       body.property_slug || "",

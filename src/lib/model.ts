@@ -58,6 +58,8 @@ export type Property = {
   website_copy?:
     | (Partial<SavedPropertyStory> & {
         colorScheme?: PropertyColorScheme;
+        /** null/absent means the seller has not specified a VAT treatment. */
+        vatIncluded?: boolean | null;
       })
     | null;
 };
@@ -67,6 +69,20 @@ export type PublicProperty = Omit<
   "owner_id" | "created_at" | "updated_at" | "first_published_at"
 >;
 export type PublicProfile = Omit<Profile, "id">;
+
+export function propertyVatIncluded(
+  property: Pick<PublicProperty, "website_copy">,
+): boolean | null {
+  const value = property.website_copy?.vatIncluded;
+  return typeof value === "boolean" ? value : null;
+}
+
+export function propertyVatLabel(
+  property: Pick<PublicProperty, "website_copy">,
+): string | null {
+  const value = propertyVatIncluded(property);
+  return value === null ? null : value ? "TVA inclus" : "+ TVA";
+}
 
 export function propertyColorScheme(
   property: Pick<PublicProperty, "website_copy">,

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Property } from "@/lib/model";
 
 export function PriceInput({
+  id,
   value,
   currency,
   transaction,
@@ -11,6 +12,7 @@ export function PriceInput({
   guideField,
   guideIssue,
 }: {
+  id?: string;
   value: number;
   currency: Property["currency"];
   transaction: Property["transaction"];
@@ -49,6 +51,7 @@ export function PriceInput({
   });
   return (
     <input
+      id={id}
       data-property-guide-field={guideField}
       data-guide-issue={guideIssue || undefined}
       ref={input}

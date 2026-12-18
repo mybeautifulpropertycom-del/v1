@@ -382,6 +382,7 @@ export function applyPropertyStory(
   return {
     ...next,
     website_copy: {
+      ...property.website_copy,
       version: 2,
       source: propertyStorySource(next),
       description: draft.description,
@@ -431,6 +432,7 @@ export function editWebsiteCopy(
   return {
     ...next,
     website_copy: {
+      ...property.website_copy,
       version,
       source: propertyStorySource(next, version),
       description: field === "storyBody" ? value.trim() : storyBody,

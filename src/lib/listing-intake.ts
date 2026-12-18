@@ -173,13 +173,21 @@ export async function saveListingDraft(
   const values = {
     ...property,
     owner_id: owner,
+    // A retry starts from the intake form, whose description is still empty.
+    // Keep the text already prepared on the saved draft.
+    description: property.description.trim()
+      ? property.description
+      : current?.description || property.description,
     slug: current?.slug ?? `${slugify(property.title)}-${property.id}`,
     city: property.city?.trim() || null,
     land_area: hasLandArea(property.type) ? property.land_area : null,
     floor: hasUnitFloor(property.type) ? property.floor : null,
     total_floors: hasUnitFloor(property.type) ? property.total_floors : null,
     images,
-    website_copy: current?.website_copy,
+    website_copy:
+      property.website_copy || current?.website_copy
+        ? { ...current?.website_copy, ...property.website_copy }
+        : undefined,
     updated_at: new Date().toISOString(),
   };
   const draft = current

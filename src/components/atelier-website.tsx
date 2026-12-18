@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { PropertyVatNote } from "./property-price";
 import { ArrowLeft, ArrowUpRight, Expand, MapPin, Phone } from "lucide-react";
-import { formatPrice, propertyTypeLabel, safePhone } from "@/lib/model";
+import {
+  formatPrice,
+  propertyTypeLabel,
+  propertyVatLabel,
+  safePhone,
+} from "@/lib/model";
 import { propertyStory } from "@/lib/property-story";
 import { AgencyWordmark } from "./agency-wordmark";
 import { EditorialWebsite } from "./editorial-website";
@@ -221,7 +227,12 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
                 <div className="atelier-intro-price">
                   <p
                     className="atelier-price"
-                    aria-label={formatPrice(property)}
+                    aria-label={[
+                      formatPrice(property),
+                      propertyVatLabel(property),
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                   >
                     <span>
                       {property.price.toLocaleString("ro-RO", {
@@ -232,6 +243,7 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
                     {property.transaction === "rent" && (
                       <small className="atelier-price-period">/ lună</small>
                     )}
+                    <PropertyVatNote property={property} />
                   </p>
                   <small>
                     {sample

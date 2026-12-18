@@ -14,6 +14,7 @@ import "@/styles/workspace-typography.css";
 import "@/styles/agent-guide.css";
 import "@/styles/white-label.css";
 import "@/styles/property-appearance.css";
+import "@/styles/property-pricing.css";
 import { htmlLanguage } from "@/i18n/config";
 import { GOOGLE_ADS_ID } from "@/lib/google-ads";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";

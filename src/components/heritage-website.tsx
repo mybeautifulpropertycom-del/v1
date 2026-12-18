@@ -1,4 +1,5 @@
 "use client";
+import { PropertyPrice } from "./property-price";
 import { EditorialWebsite } from "./editorial-website";
 import { PropertySectionLinks } from "./property-section-links";
 import { HeritageHeroPhotos } from "./heritage-hero-photos";
@@ -8,7 +9,7 @@ import { usePropertyContactConversion } from "./property-contact-conversions";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, MapPin, Phone } from "lucide-react";
-import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
+import { propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { ViewingDialog } from "./viewing-dialog";
 import { EditableText } from "./website-editable-text";
@@ -171,7 +172,9 @@ export function HeritageWebsite({
                     <dl className="heritage-facts">
                       <div className="heritage-hero-price">
                         <dt>{priceLabel}</dt>
-                        <dd>{formatPrice(property)}</dd>
+                        <dd>
+                          <PropertyPrice property={property} />
+                        </dd>
                       </div>
                       <div>
                         <dt className="sr-only">Dormitoare</dt>

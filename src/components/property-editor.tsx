@@ -1,9 +1,9 @@
 "use client";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";
-import { propertyTypeLabel } from "@/lib/model";
+import { propertyTypeLabel, propertyVatIncluded } from "@/lib/model";
 import { PropertyPhotoGrid } from "./property-photo-grid";
 import { propertyGuideIssues } from "@/lib/property-guide";
-import { PriceInput } from "./price-input";
+import { PropertyPriceField } from "./property-price-field";
 import { PropertySharing } from "./property-sharing";
 import {
   publishFreePresentation,
@@ -857,17 +857,18 @@ function PropertyEditorForm({
                     <option value="rent">De închiriat</option>
                   </PropertySelect>
                 </label>
-                <label>
-                  Preț{property.transaction === "rent" ? " / lună" : ""}
-                  <PriceInput
-                    guideField="price"
-                    guideIssue={guideIssues.price}
-                    value={property.price}
-                    currency={property.currency}
-                    transaction={property.transaction}
-                    onChange={(value) => update("price", value)}
-                  />
-                </label>
+                <PropertyPriceField
+                  property={property}
+                  vatIncluded={propertyVatIncluded(property)}
+                  guideIssue={guideIssues.price}
+                  onPriceChange={(value) => update("price", value)}
+                  onVatChange={(vatIncluded) =>
+                    update("website_copy", {
+                      ...property.website_copy,
+                      vatIncluded,
+                    })
+                  }
+                />
                 <label>
                   Monedă
                   <PropertySelect

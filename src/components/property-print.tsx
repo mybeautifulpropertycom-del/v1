@@ -1,7 +1,7 @@
+import { PropertyPrice } from "./property-price";
 import { presentationCopy, propertyInvitation } from "@/lib/presentation-copy";
 import { propertyTypeLabel } from "@/lib/model";
 import {
-  formatPrice,
   publicPath,
   safePhone,
   type PublicProperty,
@@ -80,7 +80,9 @@ export function PropertyPrint({
           </p>
           <h1>{property.title}</h1>
           <p>{property.location}</p>
-          <strong>{formatPrice(property)}</strong>
+          <strong>
+            <PropertyPrice property={property} />
+          </strong>
           {copy.heroIntro && <p>{copy.heroIntro}</p>}
         </header>
         {property.images[0] && (

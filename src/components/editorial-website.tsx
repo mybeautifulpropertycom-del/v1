@@ -1,4 +1,5 @@
 "use client";
+import { PropertyPrice } from "./property-price";
 import { presentationCopy, propertyInvitation } from "@/lib/presentation-copy";
 import { propertyExtraDetail, propertyTypeLabel } from "@/lib/model";
 import { PropertyMortgage } from "./property-mortgage";
@@ -31,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { propertyIntroductionField, propertyStory } from "@/lib/property-story";
-import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
+import { propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { EditableText } from "./website-editable-text";
 import { ViewingDialog } from "./viewing-dialog";
@@ -528,7 +529,9 @@ export function EditorialWebsite({
             <div className="estate-hero-bottom">
               <dl className="estate-facts">
                 <div className="estate-hero-price">
-                  <dd>{formatPrice(property)}</dd>
+                  <dd>
+                    <PropertyPrice property={property} />
+                  </dd>
                   <dt>
                     {sample ? (
                       <>
@@ -870,7 +873,9 @@ export function EditorialWebsite({
               <CalendarDays size={15} />
               {presentationCopy.invitation.note}
             </span>
-            <p className="estate-invitation-price">{formatPrice(property)}</p>
+            <p className="estate-invitation-price">
+              <PropertyPrice property={property} />
+            </p>
           </div>
         </section>
       </main>

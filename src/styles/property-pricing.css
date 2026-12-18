@@ -1,0 +1,113 @@
+.property-price-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.property-price-input-group {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(84px, 1fr);
+  min-height: 44px;
+  border: 1px solid #dfe3dd;
+  border-radius: 7px;
+  background: #fff;
+}
+.property-price-input-group:focus-within {
+  border-color: #bc8f72;
+  box-shadow: 0 0 0 3px #e4c6ad24;
+}
+.property-price-input-group[data-guide-issue] {
+  border-color: #c76145;
+}
+.property-price-input-group > input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.property-vat-control {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 7px;
+  border-left: 1px solid #e6e9e3;
+  border-radius: 0 7px 7px 0;
+  background: #f7f8f4;
+}
+.property-vat-control > span {
+  color: #596150;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.property-vat-control > .property-vat-help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.property-vat-control > div {
+  display: flex;
+  gap: 9px;
+}
+.property-vat-control label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding-block: 2px;
+  font-size: 10px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.property-vat-control input[type="checkbox"] {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border-radius: 3px;
+  accent-color: #204137;
+  cursor: pointer;
+}
+.property-price-display {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 7px;
+  max-width: 100%;
+}
+.property-price-display > .property-price-vat {
+  margin-inline-start: auto;
+}
+.property-price-vat,
+.atelier-price > .property-price-vat {
+  display: inline-block;
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: 0.18em;
+  font-family: var(--workspace-font);
+  font-size: clamp(9px, 0.34em, 12px);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .field-grid > .property-price-field {
+    grid-column: 1 / -1;
+  }
+  .property-price-input-group {
+    min-height: 48px;
+  }
+  .property-vat-control label {
+    padding-block: 4px;
+  }
+}

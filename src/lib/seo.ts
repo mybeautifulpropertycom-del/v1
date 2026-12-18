@@ -1,6 +1,11 @@
 import { PLATFORM_NAME, PLATFORM_ORIGIN } from "./platform-brand";
 import type { Metadata } from "next";
-import { propertyTypeLabel, publicPath, type PublicProperty } from "./model";
+import {
+  propertyTypeLabel,
+  propertyVatIncluded,
+  publicPath,
+  type PublicProperty,
+} from "./model";
 import { propertyStory } from "./property-story";
 import { discoveryCities } from "./property-discovery";
 
@@ -320,6 +325,14 @@ export function propertyJsonLd(property: PublicProperty) {
         url,
         price: property.price,
         priceCurrency: property.currency,
+        ...(propertyVatIncluded(property) !== null && {
+          priceSpecification: {
+            "@type": "PriceSpecification",
+            price: property.price,
+            priceCurrency: property.currency,
+            valueAddedTaxIncluded: propertyVatIncluded(property),
+          },
+        }),
         businessFunction: `http://purl.org/goodrelations/v1#${property.transaction === "rent" ? "LeaseOut" : "Sell"}`,
       },
     }),

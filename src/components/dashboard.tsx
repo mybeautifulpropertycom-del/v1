@@ -1,4 +1,5 @@
 "use client";
+import { PropertyPrice } from "./property-price";
 import { propertyTypeLabel } from "@/lib/model";
 
 import Link from "next/link";
@@ -26,7 +27,6 @@ import {
 import { DeleteAction } from "./delete-action";
 import { useWorkspace } from "./workspace-provider";
 import {
-  formatPrice,
   profileErrors,
   publicPath,
   propertyTypeOptions,
@@ -140,7 +140,11 @@ export function PropertyCard(
         </div>
         <div className="card-price-row">
           <strong>
-            {property.price ? formatPrice(property) : "Preț necompletat"}
+            {property.price ? (
+              <PropertyPrice property={property} />
+            ) : (
+              "Preț necompletat"
+            )}
           </strong>
           <span className="template-label">
             {template.name.replace("The ", "")}

@@ -99,6 +99,7 @@ test("the public intake keeps all listing sections in one step and retries publi
           status: "draft",
           amenities: ["Balcon"],
           template: "minimal",
+          website_copy: { vatIncluded: false },
         });
       } else {
         expect(url.searchParams.get("status")).toBe("eq.draft");
@@ -179,6 +180,10 @@ test("the public intake keeps all listing sections in one step and retries publi
     .fill("Strada Lalelelor 5, București");
   await page.locator('[data-property-guide-field="price"]').fill("89000");
   await page.getByLabel("Suprafață utilă").fill("58");
+  await page
+    .getByRole("group", { name: "Prețul include TVA?" })
+    .getByRole("checkbox", { name: "Nu", exact: true })
+    .check();
   await page.getByRole("button", { name: "Balcon", exact: true }).click();
   await page
     .locator('input[type="file"][multiple]')
@@ -218,6 +223,7 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(inserts).toBe(1);
   expect(uploads).toBe(1);
   expect(publicationAttempts).toBe(2);
+  expect(listing!.website_copy?.vatIncluded).toBe(false);
 });
 
 test("intake headings, mobile WhatsApp and cover previews stay consistent without changing dashboard samples", async ({
