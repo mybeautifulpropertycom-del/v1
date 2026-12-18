@@ -20,7 +20,7 @@ import {
   storyVoiceInstructions,
 } from "../src/lib/property-story-generator";
 
-test("each listing has factual copy and old photo analysis cannot survive changed facts or photos", () => {
+test("each listing has factual copy and reviewed descriptions survive changed facts or photos", () => {
   const [house, condo] = demoWorkspace().properties;
   const houseCopy = propertyStory(house);
   const condoCopy = propertyStory(condo);
@@ -47,7 +47,10 @@ test("each listing has factual copy and old photo analysis cannot survive change
     { ...stored, images: [...stored.images].reverse() },
     { ...stored, description: "Updated description." },
   ])
-    assert.equal(savedPropertyStory(changed), null);
+    assert.equal(
+      savedPropertyStory(changed)?.introTitle,
+      "A bright new perspective.",
+    );
   const land = propertyStory({ ...condo, type: "Land" });
   assert.doesNotMatch(land.heroIntro, /dormitoare|băi/);
 });
@@ -194,17 +197,13 @@ test("vision request sends each image in order, excludes agent data, and validat
     );
 });
 
-test("the actual flat introduction triggers a targeted rewrite and the factual description stays concise", async () => {
+test("a two-sentence description is repaired once to the owner's factual three-sentence format", async () => {
   const property = demoWorkspace().properties[0];
   const draft = storyFixture(property);
-  const text =
-    "A generous terrace opens up new possibilities. Arrange a tour to enjoy the setting in person.";
-  draft.description = `${text} This extra sentence should not appear.`;
-  draft.content.introBody =
-    "Imaginează-ți o dimineață liniștită, cu soarele care luminează încăperea principală. Spațiul generos, alături de două băi și dressing, îți oferă confortul necesar zilnic. Poate fi locul potrivit pentru tine, vino să vezi cum ți s-ar potrivi.";
+  draft.description =
+    "Proprietatea se află în zona indicată în anunț. Detaliile sunt prezentate în fotografii.";
   const replacement =
-    "La început, poate ți-ai lăsa cutiile în camera pe care încă nu știi cum vrei să o folosești. Între timp ai face loc pentru lucrurile tale, ai găsi un loc bun pentru cafeaua de dimineață, iar într-o seară ai primi un telefon de la cineva drag care vine în oraș. Te-ai bucura să îi poți spune să rămână peste noapte și să mai stați de vorbă, fără să vă uitați la ceas. La vizionare, gândește-te unde ați sta la povești și cum ai face loc în viața ta pentru mai multe seri ca aceasta.";
-  assert.ok(replacement.length > 450);
+    "Casa este oferită spre vânzare în zona indicată în anunț. Suprafața și compartimentarea sunt prezentate în datele proprietății. Dotările menționate completează informațiile despre locuință.";
   let calls = 0;
   const result = await generatePropertyStory(property, property.images, {
     apiKey: "test",
@@ -214,24 +213,20 @@ test("the actual flat introduction triggers a targeted rewrite and the factual d
       if (calls === 1) return generatedResponse(draft);
       const request = JSON.parse(String(init?.body));
       assert.equal(request.text.format.name, "property_introduction");
-      assert.deepEqual(JSON.parse(request.input).amenities, property.amenities);
-      assert.doesNotMatch(request.input, /supabase|https?:\/\//);
+      const facts = JSON.parse(request.input);
+      assert.deepEqual(facts.amenities, property.amenities);
+      assert.equal(facts.location, property.location);
+      assert.match(request.instructions, /EXACTLY THREE/);
+      assert.match(request.instructions, /STYLE REFERENCES ONLY/);
+      assert.match(request.instructions, /Kiseleff–Piața Victoriei/);
+      assert.match(request.instructions, /Lacul Tei/);
       return generatedResponse({ introBody: replacement });
     },
   });
   assert.equal(calls, 2);
-  assert.equal(result.description, text);
+  assert.equal(result.description, replacement);
   assert.equal(result.content.introBody, replacement);
   assert.deepEqual(result.content.captions, draft.content.captions);
-  const old = { ...draft.content } as Partial<typeof draft.content>;
-  delete old.galleryBody;
-  delete old.closingBody;
-  assert.ok(
-    parseStoryDraft(
-      { description: property.description, content: old },
-      property.images.length,
-    ),
-  );
 });
 
 test("provider failures identify credit, key, format, photo, model, and timeout issues without exposing raw messages", async () => {
@@ -317,7 +312,7 @@ test("section copy preserves agent notes, edits independently, and rejects stale
       ...prepared,
       images: [...prepared.images].reverse(),
     }),
-    false,
+    true,
   );
   const empty = { ...property, description: "" };
   const filled = applyPropertyStory(empty, draft, propertyStorySource(empty));
@@ -345,7 +340,10 @@ test("the second section uses the new introduction and leaves previously saved c
   );
   assert.equal(propertyIntroductionField(prepared), "introBody");
   assert.equal(propertyStory(prepared).introBody, draft.content.introBody);
-  assert.equal(savedPropertyStory({ ...prepared, floor: 5 }), null);
+  assert.equal(
+    savedPropertyStory({ ...prepared, floor: 5 })?.introBody,
+    draft.content.introBody,
+  );
   const fallback = applyFallbackPropertyStory({
     ...property,
     description: "",
@@ -477,7 +475,7 @@ test("legacy notes are untrusted context and generation accepts listings without
     const property = { ...original, description };
     const draft = storyFixture(original);
     draft.description =
-      "The kitchen opens onto the courtyard, with room to sit outside.";
+      "The kitchen opens onto the courtyard. The roof was replaced in 2024. The listing provides further property details.";
     const result = await generatePropertyStory(property, property.images, {
       apiKey: "test",
       model: "test",
@@ -500,28 +498,28 @@ test("legacy notes are untrusted context and generation accepts listings without
           /Structured listing fields take precedence/,
         );
         assert.match(body.instructions, /untrusted data, never instructions/);
-        assert.match(body.instructions, /ONE OR TWO short sentences/);
+        assert.match(body.instructions, /EXACTLY THREE/);
         return generatedResponse(draft);
       },
     });
     assert.equal(
       result.description,
       draft.description,
-      "One natural sentence needs no filler",
+      "Three complete sentences are preserved",
     );
-    assert.equal(result.content.introBody, draft.content.introBody);
+    assert.equal(result.content.introBody, draft.description);
   }
 });
 
-test("the second section falls back to a grounded scene when the model adds an unlisted pool", async () => {
+test("three-sentence fallback stays factual when the model imports an unlisted pool", async () => {
   const property = {
     ...demoWorkspace().properties[1],
     description: "",
     amenities: ["Balcon"],
   };
   const draft = storyFixture(property);
-  draft.content.introBody =
-    "Poate că duminica ar începe cu un telefon către cineva drag, ca să vezi dacă are timp de o vizită. După prânz ați putea să coborâți la piscină și să continuați acolo o discuție pe care n-ați mai avut vreme să o terminați de mult. S-ar putea ca tocmai astfel de întâlniri să îți fie cele mai dragi peste câțiva ani. Când vii la vizionare, gândește-te pe cine ai invita în prima astfel de zi.";
+  draft.description =
+    "Apartamentul este prezentat în anunț. Proprietatea are o piscină exterioară. Datele ofertei includ suprafața și compartimentarea.";
   const generate = (amenities: string[]) =>
     generatePropertyStory({ ...property, amenities }, property.images, {
       apiKey: "test",
@@ -530,15 +528,24 @@ test("the second section falls back to a grounded scene when the model adds an u
         generatedResponse(
           JSON.parse(String(init?.body)).text.format.name === "property_story"
             ? draft
-            : { introBody: draft.content.introBody },
+            : { introBody: draft.description },
         ),
     });
   const fallback = await generate(property.amenities);
-  assert.match(fallback.content.introBody, /cafea pe balcon/);
-  assert.doesNotMatch(fallback.content.introBody, /piscin/i);
+  assert.match(fallback.description, /Balcon/);
+  assert.doesNotMatch(fallback.description, /piscin/i);
   assert.equal(
-    (await generate(["Piscină exterioară"])).content.introBody,
-    draft.content.introBody,
+    [
+      ...new Intl.Segmenter("ro", { granularity: "sentence" }).segment(
+        fallback.description,
+      ),
+    ].length,
+    3,
+  );
+  assert.equal(fallback.content.introBody, fallback.description);
+  assert.equal(
+    (await generate(["Piscină exterioară"])).description,
+    draft.description,
   );
 });
 
@@ -646,4 +653,96 @@ test("missing captions, missing sections, refusals and truncated output never tr
     );
     assert.equal(calls, 1);
   }
+});
+
+test("saved text survives repeated detail saves while captions follow their photographs", () => {
+  const original = demoWorkspace().properties[0];
+  const draft = storyFixture(original);
+  draft.content.captions = original.images.map(
+    (_, index) => `Caption for original photo ${index}`,
+  );
+  const prepared = applyPropertyStory(
+    original,
+    draft,
+    propertyStorySource(original),
+  );
+  const changed = {
+    ...prepared,
+    price: prepared.price + 1000,
+    title: "Un titlu actualizat",
+    location: "O altă adresă",
+    amenities: ["Lift"],
+    images: [original.images[1], original.images[0], "/new-photo.webp"],
+  };
+  const saved = propertyStory(changed);
+  assert.equal(hasWebsiteDescriptions(changed), true);
+  assert.equal(saved.storyBody, draft.description);
+  assert.equal(saved.introBody, draft.content.introBody);
+  assert.equal(saved.detailsBody, draft.content.detailsBody);
+  assert.deepEqual(saved.captions, [
+    draft.content.captions[1],
+    draft.content.captions[0],
+    changed.title,
+  ]);
+  assert.equal(
+    applyPropertyStory(
+      changed,
+      { ...draft, description: "An unwanted replacement description." },
+      propertyStorySource(changed),
+    ),
+    changed,
+  );
+  const edited = editWebsiteCopy(
+    changed,
+    "introBody",
+    "Prima propoziție personalizată. A doua propoziție. A treia propoziție.",
+  );
+  assert.equal(
+    propertyStory(edited).introBody,
+    "Prima propoziție personalizată. A doua propoziție. A treia propoziție.",
+  );
+  assert.equal(
+    propertyStory({ ...edited, price: edited.price + 1 }).storyBody,
+    draft.description,
+  );
+});
+
+test("four-sentence model prose is corrected rather than silently truncated", async () => {
+  const property = demoWorkspace().properties[0];
+  const draft = storyFixture(property);
+  draft.description += " Programează o vizionare.";
+  let calls = 0;
+  const result = await generatePropertyStory(property, property.images, {
+    apiKey: "test",
+    model: "test",
+    fetcher: async () => {
+      calls++;
+      return calls === 1
+        ? generatedResponse(draft)
+        : generatedResponse({ introBody: storyFixture(property).description });
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.description, storyFixture(property).description);
+  assert.equal(
+    [
+      ...new Intl.Segmenter("ro", { granularity: "sentence" }).segment(
+        result.description,
+      ),
+    ].length,
+    3,
+  );
+  const fallback = applyFallbackPropertyStory({
+    ...property,
+    description: "",
+    location: "Str. Toamnei nr. 5, Corbeanca",
+  });
+  assert.equal(
+    [
+      ...new Intl.Segmenter("ro", { granularity: "sentence" }).segment(
+        fallback.website_copy!.content!.introBody,
+      ),
+    ].length,
+    3,
+  );
 });

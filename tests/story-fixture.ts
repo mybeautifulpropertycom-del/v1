@@ -6,13 +6,13 @@ export function storyFixture(property: Property): StoryDraft {
   const { storyBody: _body, ...content } = propertyStory(property);
   return {
     description:
-      "The second photograph offers a closer perspective on the living space. Visit in person to imagine how you would make it your own.",
+      "Descoperă această proprietate în zona indicată în anunț. Fotografiile prezintă spațiile interioare și detaliile locuinței. Suprafața și dotările sunt menționate în datele de prezentare.",
     content: {
       ...content,
       heroIntro:
         "A welcoming first view sets the scene for this home. Step inside for a new perspective.",
       introBody:
-        "Într-o zi, printre cutiile rămase după mutare, găsești în sfârșit cana pe care o cauți de dimineață. Îți faci o cafea și dai un telefon să îi spui cuiva drag că ai început să te așezi. Poate că la început o să te gândești la tot ce mai ai de făcut, iar peste câteva luni la serile în care ai vrea să îi ai pe ai tăi aproape. Când vii la vizionare, gândește-te cum ai vrea să arate o zi obișnuită petrecută aici.",
+        "Descoperă această proprietate în zona indicată în anunț. Fotografiile prezintă spațiile interioare și detaliile locuinței. Suprafața și dotările sunt menționate în datele de prezentare.",
       detailsBody:
         "Look closer at the details of the third photograph. A tour is an opportunity to explore the features that matter to you.",
       settingBody:

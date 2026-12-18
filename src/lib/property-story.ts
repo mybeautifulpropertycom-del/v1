@@ -33,8 +33,8 @@ export type SavedPropertyStory = {
 };
 type Listing = Property | PublicProperty;
 
-// Exact input snapshot, not a security token. Changes to any listing facts or
-// photograph order invalidate the old copy rather than showing stale claims.
+// Exact input snapshot for rejecting responses generated from outdated inputs.
+// Saved editorial copy survives later changes to the property details.
 export function propertyStorySource(p: Listing, version: 1 | 2 = 2): string {
   return JSON.stringify({
     title: p.title,
@@ -111,19 +111,40 @@ export function parseStoryDraft(
 }
 export function savedPropertyStory(p: Listing): StoryContent | null {
   const saved = p.website_copy;
-  if (
-    !saved ||
-    (saved.version !== 1 && saved.version !== 2) ||
-    saved.source !== propertyStorySource(p, saved.version)
-  )
-    return null;
-  return parseStoryContent(saved.content, p.images.length);
+  if (!saved || (saved.version !== 1 && saved.version !== 2)) return null;
+  // Copy is written once. Price, facts, template and photo changes do not discard
+  // the agent's reviewed text. Captions follow their original photo URLs.
+  const count = Array.isArray(saved.content?.captions)
+    ? saved.content.captions.length
+    : 0;
+  const content = parseStoryContent(saved.content, count);
+  if (!content) return null;
+  let originalImages: unknown;
+  try {
+    originalImages = JSON.parse(saved.source || "{}").images;
+  } catch {
+    /* Older snapshots may be missing. */
+  }
+  const images: string[] =
+    Array.isArray(originalImages) &&
+    originalImages.every((image) => typeof image === "string")
+      ? originalImages
+      : [];
+  return {
+    ...content,
+    captions: p.images.map((image) => {
+      const index = images.indexOf(image);
+      return (
+        (index >= 0 ? content.captions[index] : undefined) ||
+        p.title.trim().slice(0, 150) ||
+        propertyTypeLabel(p.type)
+      );
+    }),
+  };
 }
 
 export function hasWebsiteDescriptions(p: Listing): boolean {
-  return Boolean(
-    savedPropertyStory(p) && validText(p.website_copy?.description, 12000),
-  );
+  return Boolean(savedPropertyStory(p));
 }
 
 const lifestyleAmenities = {
@@ -155,28 +176,47 @@ export function groundedPropertyIntroduction(p: Listing, text: string) {
   return missing ? propertyLifestyleIntroduction(p) : text;
 }
 
-// A ready-to-use introduction when the owner continues without AI.
-export function propertyLifestyleIntroduction(
-  p: Pick<Listing, "amenities" | "bedrooms" | "type">,
-): string {
-  const amenities = confirmedLifestyleAmenities(p);
-  if (p.type === "Land")
-    return "Când te gândești la un teren, probabil ai în minte ceva ce ai vrea să existe aici peste câțiva ani. Unele lucruri devin mai clare abia când ajungi la fața locului și ai timp să privești împrejurimile, să parcurgi distanțele și să îți imaginezi cum ai folosi spațiul. La o vizită poți vedea ce se potrivește planurilor tale și ce ai vrea să afli mai departe.";
-  if (amenities.some((value) => lifestyleAmenities.pool.test(value)))
-    return "Imaginează-ți o duminică de vară în care ai lăsat ziua liberă. Poate începi cu o cafea, apoi mergi la piscină, intri în apă și rămâi acolo mai mult decât plănuiai, pentru că în sfârșit ai timp. Peste câțiva ani, s-ar putea ca tocmai după-amiezile acestea obișnuite, petrecute acasă cu cei dragi, să îți rămână cel mai bine în minte. La o vizionare poți vedea dacă ți-ai dori să îți petreci aici mai multe dintre zilele libere.";
-  if (amenities.some((value) => lifestyleAmenities.garden.test(value)))
-    return "Poate că primele momente în care te-ai simți acasă aici ar fi cele petrecute în grădină. Într-o dimineață ai ieși doar să îți bei cafeaua, iar după o vreme te-ai surprinde urmărind cum crește ceva plantat chiar de tine. În weekend ai putea să îi chemi pe cei dragi și să rămâneți afară la povești mai mult decât plănuiați. La o vizionare, gândește-te la lucrurile pentru care ți-ar plăcea să ai mai mult timp acasă.";
-  if (amenities.some((value) => lifestyleAmenities.terrace.test(value)))
-    return "Gândește-te la o seară obișnuită, când ajungi acasă și hotărăști să duci cina pe terasă. Uneori ai rămâne acolo citind până târziu, alteori i-ai chema pe cei dragi și ați mai avea câte ceva de spus după ce se strânge masa. Peste un timp, poate că tocmai serile acestea ar fi cele la care te-ai gândi cu drag în drum spre casă. Merită să vezi locul și să îți imaginezi ce ai vrea să faci aici după o zi plină.";
-  if (amenities.some((value) => lifestyleAmenities.balcony.test(value)))
-    return "În primele zile după mutare, poate ai ieși la o cafea pe balcon doar cât să faci o pauză între două cutii. Peste câteva luni, același loc ar putea fi cel în care te oprești dimineața, înainte să înceapă ziua, sau unde mai stai câteva minute când ajungi acasă. Așa îți faci, încet, obiceiuri într-un loc nou. La o vizionare, vezi dacă acesta e unul pe care ți-ar plăcea să îl ai.";
-  if (p.bedrooms >= 2)
-    return "Gândește-te la cine ți-ar plăcea să poți găzdui peste noapte la tine acasă. Poate că atunci când vine cineva drag din alt oraș ați putea să mai stați seara de vorbă, fără să vă grăbiți, și să luați micul dejun împreună a doua zi. Între vizite, camera în care a stat ar putea primi un cu totul alt rost, în funcție de ce ai nevoie în perioada aceea. La o vizionare îți poți da seama cum ai împărți spațiul între zilele tale obișnuite și momentele pe care ai vrea să le petreci cu alții.";
-  return "Când te muți, îți ia câteva zile să afli unde îți vine cel mai firesc să lași cheile și unde îți place să te așezi când ai zece minute pentru tine. La început totul ține de cutii și de lucruri de pus la loc. Apoi vine prima duminică în care te trezești fără planuri și îți dai seama că ai început să îți găsești ritmul. La vizionare, gândește-te la o zi ca aceea și la ce ți-ar face plăcere să poți face aici.";
+// A factual three-sentence description when AI is unavailable. Use confirmed
+// structured fields only; never import a location or amenity from an example.
+export function propertyLifestyleIntroduction(p: Listing): string {
+  const type = propertyTypeLabel(p.type).toLocaleLowerCase("ro-RO");
+  const location = p.location
+    .trim()
+    .replace(/\bstr\.\s*/giu, "Strada ")
+    .replace(/\b(?:sos|șos|şos)\.\s*/giu, "Șoseaua ")
+    .replace(/\b(?:bd|bld)\.\s*/giu, "Bulevardul ")
+    .replace(/\bnr\.\s*/giu, "numărul ")
+    .replace(/[.!?]+$/, "");
+  const first = `${propertyTypeLabel(p.type)} ${p.transaction === "rent" ? "de închiriat" : "de vânzare"}${location ? ` în ${location}` : ""}.`;
+  const size =
+    p.area > 0
+      ? `o suprafață de ${p.area.toLocaleString("ro-RO", { maximumFractionDigits: 2 })} ${p.area_unit === "sqft" ? "sq ft" : "m²"}`
+      : "detaliile prezentate în anunț";
+  const rooms =
+    p.type === "Land"
+      ? ""
+      : [
+          p.bedrooms > 0
+            ? `${p.bedrooms} ${p.bedrooms === 1 ? "dormitor" : "dormitoare"}`
+            : "",
+          p.bathrooms > 0
+            ? `${p.bathrooms.toLocaleString("ro-RO")} ${p.bathrooms === 1 ? "baie" : "băi"}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" și ");
+  const second = `Proprietatea are ${size}${rooms ? `, cu ${rooms}` : ""}.`;
+  const features = p.amenities
+    .slice(0, 3)
+    .map((value) => value.trim().replace(/[.!?]+$/, ""))
+    .filter(Boolean);
+  const third = features.length
+    ? `Printre dotările menționate se numără ${features.join(", ")}.`
+    : `Fotografiile și detaliile din anunț oferă o primă privire asupra ${type === "teren" ? "terenului" : "proprietății"}.`;
+  return [first, second, third].join(" ");
 }
 
-// Factual copy works before AI is configured and when older generated copy is
-// invalidated. It never claims to have inspected a photograph.
+// Factual copy works before AI is configured. It never claims to have inspected a photograph.
 export function propertyStory(
   p: Listing,
 ): StoryContent & { storyBody: string } {
@@ -196,9 +236,9 @@ export function propertyStory(
           : caption,
       ),
       storyBody:
-        typeof p.website_copy?.description === "string"
-          ? p.website_copy.description
-          : p.description,
+        p.website_copy?.description?.trim() ||
+        p.description.trim() ||
+        propertyLifestyleIntroduction(p),
     };
   }
   const location = p.location.trim() || "locația aleasă";
@@ -212,8 +252,7 @@ export function propertyStory(
     storyBody:
       (!p.website_copy?.generatedDescription && p.description.trim()
         ? p.description
-        : "") ||
-      `${propertyTypeLabel(p.type)} ${p.transaction === "rent" ? "de închiriat" : "de vânzare"} în ${location}. Descoperă detaliile la o vizionare.`,
+        : "") || propertyLifestyleIntroduction(p),
     heroLine:
       p.transaction === "rent"
         ? "Următoarea ta adresă."
@@ -332,6 +371,7 @@ export function applyPropertyStory(
     throw new Error(
       "Proprietatea s-a modificat în timpul pregătirii site-ului. Salvează modificările și încearcă din nou.",
     );
+  if (hasWebsiteDescriptions(property)) return property;
   // Preserve useful notes. The prepared text supplies the publication minimum
   // for listings created without the old notes field.
   const generatedDescription =

@@ -34,11 +34,14 @@ test("home metadata uses the requested copy and one canonical origin", () => {
 
 test("search metadata uses the listing category and the count shown to buyers", () => {
   const apartment = { kind: "apartamente", transaction: "sale" } as const;
-  assert.deepEqual(discoveryCopy({ ...apartment, rooms: 1, city: "bucuresti" }), {
-    title: "Apartamente cu 2 camere de vânzare în București",
-    metaTitle: "Apartament 2 camere de vânzare în București",
-    question: "Cauți un apartament cu 2 camere de vânzare în București?",
-  });
+  assert.deepEqual(
+    discoveryCopy({ ...apartment, rooms: 1, city: "bucuresti" }),
+    {
+      title: "Apartamente cu 2 camere de vânzare în București",
+      metaTitle: "Apartament 2 camere de vânzare în București",
+      question: "Cauți un apartament cu 2 camere de vânzare în București?",
+    },
+  );
   assert.equal(
     discoveryCopy({
       kind: "case",
@@ -145,13 +148,10 @@ test("sale metadata counts the living room and reads the locality after a postal
     propertyMetadata({ ...property, location: "Strada Lalelelor 7" }).title,
     { absolute: "Apartament 2 camere de vânzare | Strada Lalelelor 7" },
   );
-  assert.deepEqual(
-    propertyMetadata({ ...property, bedrooms: 0 }).title,
-    {
-      absolute:
-        "Apartament de vânzare în București | Bulevardul Unirii 15, 040102 București",
-    },
-  );
+  assert.deepEqual(propertyMetadata({ ...property, bedrooms: 0 }).title, {
+    absolute:
+      "Apartament de vânzare în București | Bulevardul Unirii 15, 040102 București",
+  });
 });
 
 test("a long address falls back to a factual description that fits the snippet", () => {
@@ -353,5 +353,8 @@ test("structured data uses current reader-facing copy and search descriptions us
     ),
   );
   const changed = { ...published, location: "O adresă actualizată" };
-  assert.equal(propertyJsonLd(changed).description, changed.description);
+  assert.equal(
+    propertyJsonLd(changed).description,
+    published.website_copy!.description,
+  );
 });

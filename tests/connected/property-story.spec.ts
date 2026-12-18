@@ -7,7 +7,7 @@ import {
 import { storyFixture } from "../story-fixture";
 import { workspace, id } from "./workspace-fixture";
 
-test("facilities are saved before generation and refresh the second section without written notes", async ({
+test("the first save generates once and later price and facility saves preserve every reviewed text", async ({
   page,
 }) => {
   const state = await workspace(page, {
@@ -15,51 +15,53 @@ test("facilities are saved before generation and refresh the second section with
     description: "",
     amenities: [],
   });
-  const copy = [
-    "Imaginează-ți o după-amiază de vară lângă piscină. Vino să vezi cum ți-ai petrece zilele aici.",
-    "Imaginează-ți o dimineață în care îți bei cafeaua pe balcon, înainte să înceapă ziua.",
-  ];
   let requests = 0;
+  let originalDraft: ReturnType<typeof storyFixture>;
   await page.route("**/api/property-story", async (route) => {
-    expect(state.property.amenities).toEqual([
-      requests === 0 ? "Piscină" : "Balcon",
-    ]);
-    if (requests === 0) expect(state.property.description).toBe("");
-    const draft = storyFixture(state.property);
-    draft.content.introBody = copy[requests++];
-    await route.fulfill({
-      json: { draft, source: propertyStorySource(state.property) },
+    requests++;
+    originalDraft = storyFixture(state.property);
+    return route.fulfill({
+      json: {
+        draft: originalDraft,
+        source: propertyStorySource(state.property),
+      },
     });
   });
-  for (let i = 0; i < copy.length; i++) {
-    await page.goto(`/panou/proprietati/${id}`);
-    await expect(
-      page.getByRole("heading", { name: "Facilități și dotări" }),
-    ).toBeVisible();
-    await expect(
-      page
-        .locator(".form-section-title + .guide-facilities")
-        .getByRole("button", { name: "Piscină", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("textbox", { name: "Descriere", exact: true }),
-    ).toHaveCount(0);
-    await page.getByRole("button", { name: "Piscină", exact: true }).click();
-    if (i === 1)
-      await page.getByRole("button", { name: "Balcon", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Salvează modificările", exact: true })
-      .click();
-    await expect(
-      page.getByText("Modificările au fost salvate.", { exact: true }),
-    ).toBeVisible();
-    expect(state.property.description.length).toBeGreaterThanOrEqual(30);
-    await page.goto(`/previzualizare/${id}`);
-    await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
-      copy[i],
-    );
-    expect(requests).toBe(i + 1);
-  }
+  await page.goto(`/panou/proprietati/${id}`);
+  await page.getByRole("button", { name: "Balcon", exact: true }).click();
+  const save = page.getByRole("button", {
+    name: "Salvează modificările",
+    exact: true,
+  });
+  await save.click();
+  await expect(
+    page.getByText("Modificările au fost salvate.", { exact: true }),
+  ).toBeVisible();
+  const savedDescription = state.property.description;
+  const savedCopy = structuredClone(state.property.website_copy);
+  expect(requests).toBe(1);
+  await page.getByLabel("Preț", { exact: true }).fill("94000");
+  await save.click();
+  await expect.poll(() => state.property.price).toBe(94000);
+  await expect(save).toBeEnabled();
+  await page.getByRole("button", { name: "Balcon", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Loc de parcare", exact: true })
+    .click();
+  await save.click();
+  await expect(save).toBeEnabled();
+  expect(state.property.description).toBe(savedDescription);
+  expect(state.property.website_copy).toEqual(savedCopy);
+  expect(requests).toBe(1);
+  await page.goto(`/previzualizare/${id}`);
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+    originalDraft!.content.introBody,
+  );
+  await page.reload();
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+    originalDraft!.content.introBody,
+  );
+  expect(requests).toBe(1);
 });
 
 test("save prepares separate section text, preserves notes, and reuses saved copy", async ({
@@ -101,16 +103,16 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
     page.getByRole("button", { name: "Salvează modificările", exact: true }),
   ).toBeEnabled();
   await page.goto(`/previzualizare/${id}`);
-  await expect(page.locator(".heritage-story-text > p")).toHaveText(
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
     draft.content.introBody,
   );
   await expect(
     page.locator(".heritage-story > .heritage-section-heading"),
   ).toHaveCount(0);
-  await expect(page.locator("#gallery .heritage-gallery-intro p")).toHaveText(
+  expect(state.property.website_copy?.content?.galleryBody).toBe(
     draft.content.galleryBody,
   );
-  await expect(page.locator(".heritage-invitation-copy")).toHaveText(
+  await expect(page.locator(".estate-invitation-copy")).toHaveText(
     propertyInvitation(state.property.location),
   );
   expect(requests).toBe(1);
@@ -119,7 +121,7 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
     "Your personal introduction belongs right here. Visit to explore this home for yourself.";
   await page
     .getByRole("textbox", {
-      name: "Editează Textul introducerii",
+      name: "Editează Descrierea secțiunii principale",
       exact: true,
     })
     .fill(custom);
@@ -128,7 +130,9 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
     page.getByText("Modificările site-ului au fost salvate.", { exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.locator(".heritage-story-text > p")).toHaveText(custom);
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+    custom,
+  );
   expect(requests).toBe(1);
   expect(state.property.description).toBe(notes);
   await page.getByRole("button", { name: "Editează pe pagină" }).click();
@@ -140,7 +144,11 @@ test("save prepares separate section text, preserves notes, and reuses saved cop
     page.getByText("Modificările site-ului au fost salvate.", { exact: true }),
   ).toBeVisible();
   expect(state.property.location).toBe("Portland, OR");
-  expect(requests).toBe(2);
+  expect(requests).toBe(1);
+  await page.reload();
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
+    custom,
+  );
 });
 
 test("an existing introduction stays unchanged without a rewrite action", async ({
@@ -185,7 +193,7 @@ test("private preview prepares text in place but only saves it on request", asyn
     });
   });
   await page.goto(`/previzualizare/${id}`);
-  await expect(page.locator(".heritage-story-text > p")).toHaveText(
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
     draft.content.introBody,
   );
   await expect(
@@ -331,7 +339,7 @@ test("private preview reports a platform timeout and lets the agent retry in pla
   await page
     .getByRole("button", { name: "Încearcă din nou", exact: true })
     .click();
-  await expect(page.locator(".heritage-story-text > p")).toHaveText(
+  await expect(page.locator("#details .estate-details-copy > p")).toHaveText(
     storyFixture(state.property).content.introBody,
   );
   expect(requests).toBe(2);

@@ -175,8 +175,8 @@ export function PropertyPreview({
         value.images.length &&
         !hasWebsiteDescriptions(value)
       ) {
-        // Headline/location edits change the facts used by the section copy.
-        // Save these inputs before asking the server to prepare their update.
+        // Generate only when this listing has no prepared copy yet. Existing
+        // descriptions survive headline, address and other detail changes.
         if (demo) value = applyFallbackPropertyStory(value);
         else {
           setPreparing(true);

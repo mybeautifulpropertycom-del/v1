@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { demoWorkspace } from "../src/lib/demo";
 import { storyFixture } from "./story-fixture";
+import {
+  applyPropertyStory,
+  propertyStorySource,
+} from "../src/lib/property-story";
 
 // Mock the two external services at their HTTP boundary; never send real photos,
 // credentials, or paid requests in tests.
@@ -114,7 +118,7 @@ test("story route authenticates, rejects inaccessible listings, and never calls 
     413,
   );
   assert.equal((await POST(request("test-user-token", "{}"))).status, 400);
-  assert.equal(databaseCalls, 0);
+  assert.equal(databaseCalls, 1);
   available = false;
   assert.equal((await POST(request())).status, 404);
   available = true;
@@ -214,5 +218,30 @@ test("invalid output logs the failure category under its reference without leaki
   } finally {
     console.warn = originalWarn;
     providerPayload = undefined;
+  }
+});
+
+test("an existing description is returned unchanged after a price edit even without AI configuration or quota", async () => {
+  const draft = storyFixture(property);
+  Object.assign(
+    property,
+    applyPropertyStory(property, draft, propertyStorySource(property)),
+  );
+  property.price += 1000;
+  const calls = providerCalls;
+  const reads = databaseCalls;
+  delete process.env.OPENAI_API_KEY;
+  quota = "cooldown";
+  try {
+    const response = await POST(request());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.draft.description, draft.description);
+    assert.deepEqual(result.draft.content, draft.content);
+    assert.equal(providerCalls, calls);
+    assert.equal(databaseCalls, reads + 1);
+    assert.equal(mutationCalls, 0);
+  } finally {
+    process.env.OPENAI_API_KEY = "test-only-key";
   }
 });

@@ -7,6 +7,7 @@ import {
   applyPropertyStory,
   parseStoryDraft,
   propertyStorySource,
+  hasWebsiteDescriptions,
 } from "./property-story";
 
 // Concurrent preview/editor requests for the same saved input share one job.
@@ -18,6 +19,8 @@ export function preparePropertyWebsite(
   section?: "introduction",
   managedOwnerId?: string,
 ): Promise<Property> {
+  if (!section && hasWebsiteDescriptions(property))
+    return Promise.resolve(property);
   const key = `${managedOwnerId ?? ""}:${property.id}:${section ?? "website"}:${propertyStorySource(property)}`;
   const existing = pending.get(key);
   if (existing) return existing;

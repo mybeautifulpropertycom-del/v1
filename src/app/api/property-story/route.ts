@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase";
-import { propertyStorySource } from "@/lib/property-story";
+import {
+  propertyStorySource,
+  hasWebsiteDescriptions,
+  propertyStory,
+} from "@/lib/property-story";
 import {
   approvedStoryImages,
   generatePropertyIntroduction,
@@ -47,17 +51,6 @@ export async function POST(request: Request) {
       throw new PropertyStoryError("AI_UNAVAILABLE", 503);
     if (authError || !user)
       return json({ error: "Autentifică-te din nou." }, 401);
-    const apiKey = process.env.OPENAI_API_KEY?.trim();
-    if (!apiKey)
-      return json(
-        {
-          error:
-            "Descrierile automate nu sunt încă activate. Detaliile proprietății sunt salvate. Contactează asistența.",
-          code: "AI_NOT_CONFIGURED",
-        },
-        503,
-      );
-    // Facts and photo URLs always come from the saved listing for the verified account.
     const reader = request.body?.getReader();
     let body = "";
     if (reader) {
@@ -110,6 +103,26 @@ export async function POST(request: Request) {
         404,
       );
     const property = data as Property;
+    // Ordinary saves and repeated requests reuse reviewed copy, without spending
+    // a generation reservation or depending on the AI service being configured.
+    if (!section && hasWebsiteDescriptions(property)) {
+      const { storyBody, ...content } = propertyStory(property);
+      return json({
+        draft: { description: storyBody, content },
+        source: propertyStorySource(property),
+      });
+    }
+    const apiKey = process.env.OPENAI_API_KEY?.trim();
+    if (!apiKey)
+      return json(
+        {
+          error:
+            "Descrierile automate nu sunt încă activate. Detaliile proprietății sunt salvate. Contactează asistența.",
+          code: "AI_NOT_CONFIGURED",
+        },
+        503,
+      );
+    // Facts and photo URLs always come from the saved listing for the verified account.
     const images = approvedStoryImages(
       property,
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
