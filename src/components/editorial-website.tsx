@@ -1,5 +1,5 @@
 "use client";
-import { PropertyPrice } from "./property-price";
+import { PropertyPrice, PropertyPriceDetails } from "./property-price";
 import { presentationCopy, propertyInvitation } from "@/lib/presentation-copy";
 import { propertyExtraDetail, propertyTypeLabel } from "@/lib/model";
 import { PropertyMortgage } from "./property-mortgage";
@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { propertyIntroductionField, propertyStory } from "@/lib/property-story";
-import { propertyColorScheme, safePhone } from "@/lib/model";
+import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { EditableText } from "./website-editable-text";
 import { ViewingDialog } from "./viewing-dialog";
@@ -528,23 +528,28 @@ export function EditorialWebsite({
             </div>
             <div className="estate-hero-bottom">
               <dl className="estate-facts">
-                <div className="estate-hero-price">
-                  <dd>
-                    <PropertyPrice property={property} />
+                <div className="estate-hero-price property-presentation-price">
+                  <dd className="property-price-value">
+                    {formatPrice(property)}
                   </dd>
                   <dt>
-                    {sample ? (
-                      <>
-                        <span className="estate-price-example">
-                          Date exemplificative
-                        </span>
-                        <span className="estate-price-transaction">
-                          {priceLabel}
-                        </span>
-                      </>
-                    ) : (
-                      priceLabel
-                    )}
+                    <PropertyPriceDetails
+                      property={property}
+                      label={
+                        sample ? (
+                          <>
+                            <span className="estate-price-example">
+                              Date exemplificative
+                            </span>
+                            <span className="estate-price-transaction">
+                              {priceLabel}
+                            </span>
+                          </>
+                        ) : (
+                          priceLabel
+                        )
+                      }
+                    />
                   </dt>
                 </div>
                 <div>

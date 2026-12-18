@@ -1,14 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { PropertyVatNote } from "./property-price";
+import { PropertyPriceDetails } from "./property-price";
 import { ArrowLeft, ArrowUpRight, Expand, MapPin, Phone } from "lucide-react";
-import {
-  formatPrice,
-  propertyTypeLabel,
-  propertyVatLabel,
-  safePhone,
-} from "@/lib/model";
+import { formatPrice, propertyTypeLabel, safePhone } from "@/lib/model";
 import { propertyStory } from "@/lib/property-story";
 import { AgencyWordmark } from "./agency-wordmark";
 import { EditorialWebsite } from "./editorial-website";
@@ -224,15 +219,10 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
                     </dd>
                   </div>
                 </dl>
-                <div className="atelier-intro-price">
+                <div className="atelier-intro-price property-presentation-price">
                   <p
-                    className="atelier-price"
-                    aria-label={[
-                      formatPrice(property),
-                      propertyVatLabel(property),
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
+                    className="atelier-price property-price-value"
+                    aria-label={formatPrice(property)}
                   >
                     <span>
                       {property.price.toLocaleString("ro-RO", {
@@ -243,15 +233,17 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
                     {property.transaction === "rent" && (
                       <small className="atelier-price-period">/ lună</small>
                     )}
-                    <PropertyVatNote property={property} />
                   </p>
-                  <small>
-                    {sample
-                      ? "Date exemplificative"
-                      : property.transaction === "rent"
-                        ? "Chirie lunară"
-                        : "Preț de vânzare"}
-                  </small>
+                  <PropertyPriceDetails
+                    property={property}
+                    label={
+                      sample
+                        ? "Date exemplificative"
+                        : property.transaction === "rent"
+                          ? "Chirie lunară"
+                          : "Preț de vânzare"
+                    }
+                  />
                 </div>
                 <div className="atelier-intro-action">
                   {tour("atelier-button atelier-hero-tour")}

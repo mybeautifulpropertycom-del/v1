@@ -1,5 +1,5 @@
 "use client";
-import { PropertyPrice } from "./property-price";
+import { PropertyPriceDetails } from "./property-price";
 import { EditorialWebsite } from "./editorial-website";
 import { PropertySectionLinks } from "./property-section-links";
 import { HeritageHeroPhotos } from "./heritage-hero-photos";
@@ -9,7 +9,7 @@ import { usePropertyContactConversion } from "./property-contact-conversions";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, MapPin, Phone } from "lucide-react";
-import { propertyColorScheme, safePhone } from "@/lib/model";
+import { formatPrice, propertyColorScheme, safePhone } from "@/lib/model";
 import type { PropertyWebsiteProps } from "./property-website";
 import { ViewingDialog } from "./viewing-dialog";
 import { EditableText } from "./website-editable-text";
@@ -170,10 +170,15 @@ export function HeritageWebsite({
                   </p>
                   <div className="heritage-hero-summary">
                     <dl className="heritage-facts">
-                      <div className="heritage-hero-price">
-                        <dt>{priceLabel}</dt>
-                        <dd>
-                          <PropertyPrice property={property} />
+                      <div className="heritage-hero-price property-presentation-price">
+                        <dt>
+                          <PropertyPriceDetails
+                            property={property}
+                            label={priceLabel}
+                          />
+                        </dt>
+                        <dd className="property-price-value">
+                          {formatPrice(property)}
                         </dd>
                       </div>
                       <div>

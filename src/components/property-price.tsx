@@ -3,6 +3,7 @@ import {
   propertyVatLabel,
   type PublicProperty,
 } from "@/lib/model";
+import type { ReactNode } from "react";
 
 type PriceProperty = Pick<
   PublicProperty,
@@ -16,6 +17,21 @@ export function PropertyVatNote({
 }) {
   const label = propertyVatLabel(property);
   return label ? <small className="property-price-vat">{label}</small> : null;
+}
+
+export function PropertyPriceDetails({
+  property,
+  label,
+}: {
+  property: Pick<PublicProperty, "website_copy">;
+  label: ReactNode;
+}) {
+  return (
+    <span className="property-price-details">
+      <PropertyVatNote property={property} />
+      <span className="property-price-caption">{label}</span>
+    </span>
+  );
 }
 
 export function PropertyPrice({ property }: { property: PriceProperty }) {

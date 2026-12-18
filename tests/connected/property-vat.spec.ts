@@ -103,7 +103,13 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
         .first()
         .evaluate((element) => [
           parseFloat(getComputedStyle(element).fontSize),
-          parseFloat(getComputedStyle(element.parentElement!).fontSize),
+          parseFloat(
+            getComputedStyle(
+              element
+                .closest(".property-presentation-price")!
+                .querySelector(".property-price-value")!,
+            ).fontSize,
+          ),
         ]);
       expect(sizes[0]).toBeLessThan(sizes[1] * 0.6);
       if (choice === "included") {
