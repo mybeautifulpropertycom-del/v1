@@ -174,8 +174,11 @@
   }
 }
 @media (max-width: 600px) {
-  .field-grid > .property-price-field {
+  .field-grid > :is(.property-price-field, .property-currency-field) {
     grid-column: 1 / -1;
+  }
+  .property-currency-field select {
+    min-height: 48px;
   }
   .property-price-input-group {
     min-height: 48px;

@@ -869,7 +869,7 @@ function PropertyEditorForm({
                     })
                   }
                 />
-                <label>
+                <label className="property-currency-field">
                   Monedă
                   <PropertySelect
                     data-property-guide-field="currency"
