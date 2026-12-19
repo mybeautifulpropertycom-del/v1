@@ -19,50 +19,62 @@ export type SocialPublicationPayload = {
   images: { url: string; position: number; caption: string }[];
 };
 
-export function socialPublicationConfiguration(
-  env: Partial<NodeJS.ProcessEnv> = process.env,
+function inspectSocialPublicationConfiguration(
+  env: Partial<NodeJS.ProcessEnv>,
 ) {
-  if (env.SOCIAL_AUTOPUBLISH_ENABLED !== "true") return null;
+  // Only names leave this function on failure, never values or URL parse errors.
+  const issues: string[] = [];
+  if (env.SOCIAL_AUTOPUBLISH_ENABLED !== "true")
+    issues.push("SOCIAL_AUTOPUBLISH_ENABLED");
   const apiKey = env.MAKE_SOCIAL_WEBHOOK_API_KEY?.trim();
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!apiKey || !/^[\x21-\x7e]{1,512}$/.test(apiKey))
+    issues.push("MAKE_SOCIAL_WEBHOOK_API_KEY");
+  if (!serviceKey) issues.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl?.trim()) issues.push("NEXT_PUBLIC_SUPABASE_URL");
+  const hook = URL.parse(env.MAKE_SOCIAL_WEBHOOK_URL || "");
   if (
-    !apiKey ||
-    !/^[\x21-\x7e]{1,512}$/.test(apiKey) ||
-    !serviceKey ||
-    !supabaseUrl
+    !hook ||
+    hook.protocol !== "https:" ||
+    !/^hook\.[a-z0-9-]+\.make\.com$/.test(hook.hostname) ||
+    hook.port ||
+    hook.username ||
+    hook.password ||
+    hook.search ||
+    hook.hash ||
+    !/^\/[A-Za-z0-9_-]{16,128}$/.test(hook.pathname)
   )
-    return null;
-  try {
-    const hook = new URL(env.MAKE_SOCIAL_WEBHOOK_URL || "");
-    const site = new URL(env.NEXT_PUBLIC_SITE_URL || "");
-    if (
-      hook.protocol !== "https:" ||
-      !/^hook\.[a-z0-9-]+\.make\.com$/.test(hook.hostname) ||
-      hook.port ||
-      hook.username ||
-      hook.password ||
-      hook.search ||
-      hook.hash ||
-      !/^\/[A-Za-z0-9_-]{16,128}$/.test(hook.pathname) ||
-      site.origin !== "https://urmatoarea-proprietate.ro" ||
-      site.pathname !== "/" ||
-      site.username ||
-      site.password ||
-      site.search ||
-      site.hash
-    )
-      return null;
-    return {
+    issues.push("MAKE_SOCIAL_WEBHOOK_URL");
+  const site = URL.parse(env.NEXT_PUBLIC_SITE_URL || "");
+  if (
+    !site ||
+    site.origin !== "https://urmatoarea-proprietate.ro" ||
+    site.pathname !== "/" ||
+    site.username ||
+    site.password ||
+    site.search ||
+    site.hash
+  )
+    issues.push("NEXT_PUBLIC_SITE_URL");
+  if (issues.length || !apiKey || !serviceKey || !supabaseUrl || !hook || !site)
+    return { config: null, issues };
+  return {
+    config: {
       apiKey,
       serviceKey,
       supabaseUrl,
       webhookUrl: hook.href,
       siteOrigin: site.origin,
-    };
-  } catch {
-    return null;
-  }
+    },
+    issues,
+  };
+}
+
+export function socialPublicationConfiguration(
+  env: Partial<NodeJS.ProcessEnv> = process.env,
+) {
+  return inspectSocialPublicationConfiguration(env).config;
 }
 
 export function socialPublicationPayload(
@@ -108,8 +120,16 @@ type Job = {
 };
 type Options = { env?: Partial<NodeJS.ProcessEnv>; fetcher?: typeof fetch };
 export async function runSocialPublicationWorker(options: Options = {}) {
-  const config = socialPublicationConfiguration(options.env);
-  if (!config) return { configured: false, processed: 0, accepted: 0 };
+  const { config, issues } = inspectSocialPublicationConfiguration(
+    options.env || process.env,
+  );
+  if (!config)
+    return {
+      configured: false,
+      processed: 0,
+      accepted: 0,
+      configuration_issues: issues,
+    };
   const fetcher = options.fetcher || fetch;
   const db = createClient(config.supabaseUrl, config.serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },

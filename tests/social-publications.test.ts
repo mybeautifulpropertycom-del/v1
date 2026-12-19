@@ -231,5 +231,50 @@ test("disabled workers make no database or webhook calls", async () => {
       throw new Error("Unexpected request");
     },
   });
-  assert.deepEqual(result, { configured: false, processed: 0, accepted: 0 });
+  assert.deepEqual(result, {
+    configured: false,
+    processed: 0,
+    accepted: 0,
+    configuration_issues: ["SOCIAL_AUTOPUBLISH_ENABLED"],
+  });
+});
+
+test("worker configuration diagnostics identify missing or invalid settings without exposing values or making requests", async () => {
+  let requests = 0;
+  for (const [name, invalid] of [
+    ["SOCIAL_AUTOPUBLISH_ENABLED", "enabled-but-not-true"],
+    ["MAKE_SOCIAL_WEBHOOK_API_KEY", "invalid\r\nprivate-test-key"],
+    ["SUPABASE_SERVICE_ROLE_KEY", ""],
+    ["NEXT_PUBLIC_SUPABASE_URL", " "],
+    [
+      "MAKE_SOCIAL_WEBHOOK_URL",
+      "https://someone:private-test-key@hook.eu1.make.com/test-only-webhook-123456",
+    ],
+    ["MAKE_SOCIAL_WEBHOOK_URL", "not-a-url-private-test-key"],
+    ["NEXT_PUBLIC_SITE_URL", "https://white-label.example"],
+    ["NEXT_PUBLIC_SITE_URL", ""],
+  ]) {
+    const result = await runSocialPublicationWorker({
+      env: { ...env, [name]: invalid },
+      fetcher: async () => {
+        requests++;
+        throw new Error("Unexpected request");
+      },
+    });
+    assert.deepEqual(result, {
+      configured: false,
+      processed: 0,
+      accepted: 0,
+      configuration_issues: [name],
+    });
+    const diagnostic = JSON.stringify(result);
+    for (const sensitive of [
+      env.MAKE_SOCIAL_WEBHOOK_API_KEY,
+      env.SUPABASE_SERVICE_ROLE_KEY,
+      env.MAKE_SOCIAL_WEBHOOK_URL,
+      "private-test-key",
+    ])
+      assert.ok(!diagnostic.includes(sensitive));
+  }
+  assert.equal(requests, 0);
 });

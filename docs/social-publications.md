@@ -39,6 +39,8 @@ limit 50;
 
 Only service-role workers can read/update jobs or execute queue RPCs; anonymous and signed-in property owners cannot operate the queue. Frozen payloads contain public post content, never the webhook key. Property deletion cascades queue data.
 
+If the authenticated notification worker returns `social.configured=false`, its `configuration_issues` array identifies each missing or invalid environment setting by name. It never contains setting values, credentials or URLs. A scheduler HTTP 200 confirms the worker answered; it does not mean the social worker is configured. Check the named variables in the main Vercel project's **Production** environment and redeploy. `SOCIAL_AUTOPUBLISH_ENABLED` must be exactly `true`; `NEXT_PUBLIC_SITE_URL` must be `https://urmatoarea-proprietate.ro`. Once configuration is valid, still-queued jobs are picked up by the existing scheduler without a manual Make replay.
+
 This integration intentionally does not automatically resubmit an accepted or uncertain whole Make event. A whole-scenario replay could duplicate a Facebook post when LinkedIn failed later. Make History and the network post IDs are required for reconciliation. The Make blueprint withholds LinkedIn publication if all selected images are not AVAILABLE after its two checks; its overall execution can still show Success in that case. Per-network publication callbacks and automatic reconciliation are not included.
 
 ## Validation and cost
