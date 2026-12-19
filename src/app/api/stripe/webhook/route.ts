@@ -1,6 +1,10 @@
 import { videoEnabled } from "@/lib/video-service";
 import { after } from "next/server";
 import { wakeVideoWorker } from "@/lib/higgsfield-worker";
+import {
+  socialPublicationConfiguration,
+  wakeSocialPublicationWorker,
+} from "@/lib/social-publications";
 import type Stripe from "stripe";
 import { handleLiveWebhook } from "@/lib/stripe-live";
 import { promotionWebhook } from "@/lib/promotion-server";
@@ -44,6 +48,7 @@ export async function POST(request: Request) {
     if (config.live) {
       const response = await handleLiveWebhook(config, event);
       if (videoEnabled()) after(wakeVideoWorker);
+      if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
       return response;
     }
     if (

@@ -3940,3 +3940,205 @@ test("the account owner and administrator can publish after signup while email c
   );
   await db.exec("reset role");
 });
+
+test("social publication outbox captures first publication once and never replays uncertain delivery", async () => {
+  const database = await createTestDatabase();
+  try {
+    const migration = await readFile(
+      new URL(
+        "../supabase/migrations/202612190001_social_publication_outbox.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const setup = await readFile(
+      new URL("../supabase/sql-editor-setup.sql", import.meta.url),
+      "utf8",
+    );
+    await database.exec(setup.replace(migration.trim(), ""));
+    await database.query(
+      "insert into auth.users(id,email) values($1,'social-owner@example.com')",
+      [agentA],
+    );
+    await database.query(
+      "update profiles set name='Agent Social',phone='+40 700 000 000' where id=$1",
+      [agentA],
+    );
+    const listing = async (id: string, slug: string, status = "draft") =>
+      database.query(
+        `insert into properties(id,owner_id,slug,title,description,location,price,area,images,status)
+       values($1,$2,$3,'Proprietate socială','O descriere suficient de lungă pentru această proprietate.',
+       'Strada Traian 15, București',100000,80,array['https://photos.example/cover.webp'],$4)`,
+        [id, agentA, slug, status],
+      );
+    const legacy = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    await listing(legacy, "old-published-social-listing", "published");
+    await database.exec(migration);
+    await database.exec(migration);
+    const jobs = async () =>
+      (
+        await database.query<{
+          id: string;
+          property_id: string;
+          status: string;
+          lease_token: string;
+        }>(
+          "select id,property_id,status,lease_token from social_publication_jobs order by created_at,id",
+        )
+      ).rows;
+    assert.equal((await jobs()).length, 0, "No historical backfill");
+    await listing(propertyA, "new-social-listing");
+    assert.equal(
+      (await jobs()).length,
+      0,
+      "A draft is not a social publication",
+    );
+    await database.query(
+      "update properties set status='published' where id=$1",
+      [propertyA],
+    );
+    assert.equal((await jobs()).length, 1);
+    await database.query(
+      "update properties set price=120000,description='O descriere modificată care rămâne suficient de lungă.' where id=$1",
+      [propertyA],
+    );
+    await database.query("update properties set status='draft' where id=$1", [
+      propertyA,
+    ]);
+    await database.query(
+      "update properties set status='published' where id=$1",
+      [propertyA],
+    );
+    assert.equal(
+      (await jobs()).length,
+      1,
+      "Edits and republication do not duplicate the event",
+    );
+    await listing(propertyB, "inserted-published-social-listing", "published");
+    await database.exec("begin");
+    await listing(
+      "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "rolled-back-social-listing",
+      "published",
+    );
+    await database.exec("rollback");
+    assert.equal(
+      (await jobs()).length,
+      2,
+      "Publication and outbox roll back together",
+    );
+    await database.exec("set role anon");
+    await assert.rejects(
+      database.query("select * from social_publication_jobs"),
+      /permission denied/i,
+    );
+    await assert.rejects(
+      database.query("select * from claim_social_publications(2)"),
+      /permission denied/i,
+    );
+    await database.exec("reset role; set role authenticated");
+    await assert.rejects(
+      database.query("select * from claim_social_publications(2)"),
+      /permission denied/i,
+    );
+    await database.exec("reset role; set role service_role");
+    const claim = async () =>
+      (
+        await database.query<{
+          id: string;
+          property_id: string;
+          lease_token: string;
+        }>(
+          "select id,property_id,lease_token from claim_social_publications(1000)",
+        )
+      ).rows;
+    const batch = await claim();
+    assert.equal(batch.length, 2);
+    assert.equal(
+      (await claim()).length,
+      0,
+      "Concurrent claims cannot receive reserved jobs",
+    );
+    const payload = (job: (typeof batch)[number]) => ({
+      event_id: job.id,
+      event_type: "property.published",
+      is_test: false,
+      property_id: job.property_id,
+      property_url: "https://urmatoarea-proprietate.ro/new-social-listing",
+      post_text: 'Casă cu "grădină".\nContact public.',
+      post_text_json: JSON.stringify('Casă cu "grădină".\nContact public.'),
+      image_count: 1,
+      images: [
+        { url: "https://photos.example/cover.webp", position: 1, caption: "" },
+      ],
+    });
+    const start = async (
+      job: (typeof batch)[number],
+      lease = job.lease_token,
+    ) =>
+      (
+        await database.query<{ result: unknown }>(
+          "select begin_social_publication_delivery($1,$2,$3::jsonb) as result",
+          [job.id, lease, JSON.stringify(payload(job))],
+        )
+      ).rows[0].result;
+    const first = batch[0],
+      second = batch[1];
+    assert.equal(
+      await start(first, "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"),
+      null,
+    );
+    assert.deepEqual(await start(first), payload(first));
+    assert.equal(
+      await start(first),
+      null,
+      "The same reservation cannot send twice",
+    );
+    await database.query(
+      "select finish_social_publication_delivery($1,$2,'accepted',null)",
+      [first.id, first.lease_token],
+    );
+    assert.equal((await claim()).length, 0);
+    await database.exec("reset role");
+    await database.query(
+      "update social_publication_jobs set lease_expires_at=now()-interval '1 minute' where id=$1",
+      [second.id],
+    );
+    await database.exec("set role service_role");
+    const reclaimed = (await claim())[0];
+    assert.equal(reclaimed.id, second.id);
+    assert.notEqual(reclaimed.lease_token, second.lease_token);
+    assert.equal(
+      await start(second),
+      null,
+      "An expired preparing worker cannot send later",
+    );
+    await start(reclaimed);
+    await database.exec("reset role");
+    await database.query(
+      "update social_publication_jobs set lease_expires_at=now()-interval '1 minute' where id=$1",
+      [second.id],
+    );
+    await database.exec("set role service_role");
+    assert.equal(
+      (await claim()).length,
+      0,
+      "A send with unknown outcome is never automatically retried",
+    );
+    assert.equal(
+      (await jobs()).find((j) => j.id === second.id)?.status,
+      "uncertain",
+    );
+    await database.query(
+      "select finish_social_publication_delivery($1,$2,'accepted',null)",
+      [second.id, reclaimed.lease_token],
+    );
+    assert.equal(
+      (await jobs()).find((j) => j.id === second.id)?.status,
+      "accepted",
+      "A late acknowledgement can resolve uncertainty",
+    );
+  } finally {
+    await database.close();
+  }
+});

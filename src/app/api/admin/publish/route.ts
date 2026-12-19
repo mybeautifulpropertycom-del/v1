@@ -15,6 +15,10 @@ import { publicationErrors, type Property, type Profile } from "@/lib/model";
 import { recordLiveSession } from "@/lib/stripe-live";
 import { wakeVideoWorker } from "@/lib/higgsfield-worker";
 import { publicationDatabaseError } from "@/lib/publication-error";
+import {
+  socialPublicationConfiguration,
+  wakeSocialPublicationWorker,
+} from "@/lib/social-publications";
 export const runtime = "nodejs";
 export const maxDuration = 180;
 export async function POST(request: Request) {
@@ -109,6 +113,7 @@ export async function POST(request: Request) {
     if (publishError || !result?.published)
       throw publicationDatabaseError("admin_publish_property", publishError);
     if (result.videoIncluded && videoEnabled()) after(wakeVideoWorker);
+    if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
     return billingJson(result);
   } catch (error) {
     return adminFailure(error);

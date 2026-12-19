@@ -810,3 +810,44 @@ await writeFile(
   new URL("../supabase/sql-editor-photo-video-upgrade.sql", import.meta.url),
   `-- Existing installations after MBP_FREE_PHOTO_PUBLICATION_READY. Run the entire file.\nbegin;\n${photoVideoUpgrade.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_PHOTO_VIDEO_UPGRADE_READY' as status;\n`,
 );
+
+const socialPublications = await readFile(
+  new URL("202612190001_social_publication_outbox.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-social-publications.sql", import.meta.url),
+  `-- Existing installation. Future first publications only; no historical backfill.
+-- Does not post to social media. Dispatch requires explicit activation in Vercel.
+begin;
+${socialPublications.trim()}
+
+-- Reuse the existing notification scheduler and its Vault credentials.
+create or replace function pg_temp.ensure_social_publication_scheduler() returns boolean
+language plpgsql as $$
+declare scheduled_job bigint;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.secrets') is null
+    or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return false;
+  end if;
+  if not exists(select 1 from vault.secrets where name='mbp_higgsfield_site')
+    or not exists(select 1 from vault.secrets where name='mbp_higgsfield_worker') then
+    return false;
+  end if;
+  scheduled_job := cron.schedule('mbp-lead-email-worker','* * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_site') || '/api/notifications/worker',
+      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_worker')),
+      body := '{}'::jsonb, timeout_milliseconds := 60000
+    );
+  $job$);
+  perform cron.alter_job(scheduled_job, active := true);
+  return true;
+end;
+$$;
+notify pgrst,'reload schema';
+commit;
+select 'MBP_SOCIAL_PUBLICATIONS_READY' as status, pg_temp.ensure_social_publication_scheduler() as worker_programat;
+`,
+);

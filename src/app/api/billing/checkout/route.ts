@@ -1,4 +1,9 @@
 import { requireRomanianOrder } from "@/lib/stripe-server";
+import { after } from "next/server";
+import {
+  socialPublicationConfiguration,
+  wakeSocialPublicationWorker,
+} from "@/lib/social-publications";
 import { videoEnabled } from "@/lib/video-service";
 import {
   publicPath,
@@ -216,7 +221,9 @@ export async function POST(request: Request) {
           "Prezentarea cu fotografii este acum gratuită. Reîncarcă pagina și alege «Publică proprietatea».",
           409,
         );
-      return billingJson(await publishPropertyPhotos(id, ownerId));
+      const result = await publishPropertyPhotos(id, ownerId);
+      if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
+      return billingJson(result);
     }
     const config = stripeConfiguration();
     if (embedded)
