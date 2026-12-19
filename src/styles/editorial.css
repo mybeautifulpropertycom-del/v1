@@ -440,7 +440,7 @@
     padding-top: 32px;
   }
   .estate-main-content > .property-neighbourhood:has(+ .property-mortgage) {
-    padding-bottom: 8px;
+    padding-bottom: 16px;
   }
   .estate-main-content .property-mortgage {
     padding: 40px 20px 28px;
