@@ -250,29 +250,31 @@ test("the mobile viewing calendar stays accessible after browsing the photos", a
   await expect(trigger).toBeFocused();
   await trigger.click();
   await expect(contact.getByLabel("Numele tău")).toHaveValue("Alex Popescu");
-  await contact
-    .getByRole("button", { name: "Programează o vizionare", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog", { name: /Să ne întâlnim/ });
-  await expect(dialog).toBeVisible();
   expect(
-    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    await contact.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
-  await dialog.getByRole("button", { name: "Luna următoare" }).click();
-  await dialog
-    .getByRole("button", { name: "Solicită o vizionare privată" })
-    .scrollIntoViewIfNeeded();
-  await expect(
-    dialog.getByRole("button", { name: "Solicită o vizionare privată" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
+  await contact.getByLabel("Telefon", { exact: true }).fill("0712345678");
+  await contact.getByRole("button", { name: "Luna următoare" }).click();
+  await contact.locator(".viewing-days button:enabled").first().click();
+  const submit = contact.getByRole("button", {
+    name: "Programează o vizionare",
+    exact: true,
+  });
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeVisible();
+  await submit.click();
+  await expect(contact.getByRole("status")).toContainText(
+    "Nu a fost trimisă nicio cerere",
+  );
   await expect(contact).toBeVisible();
   await contact
     .getByRole("button", { name: "Închide formularul de vizionare" })
     .click();
-  await page.locator("#contact").evaluate((section) =>
-    section.scrollIntoView({ block: "start", behavior: "instant" }),
-  );
+  await page
+    .locator("#contact")
+    .evaluate((section) =>
+      section.scrollIntoView({ block: "start", behavior: "instant" }),
+    );
   await expect(dock).toBeHidden();
 
   const footer = page.locator(".estate-footer");

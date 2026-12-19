@@ -843,7 +843,7 @@ body:has(.estate-mobile-contact-dialog[open]) {
 }
 .estate-agent-person {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 13px;
 }
 .estate-agent-monogram {

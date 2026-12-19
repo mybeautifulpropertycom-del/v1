@@ -25,7 +25,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Expand,
-  Mail,
   MapPin,
   Phone,
   UserRound,
@@ -257,12 +256,6 @@ export function EditorialWebsite({
                 <a href={phoneHref} onClick={() => trackContact("phone")}>
                   <Phone size={15} aria-hidden="true" />
                   {profile.phone}
-                </a>
-              )}
-              {profile.email && (
-                <a href={`mailto:${profile.email}`}>
-                  <Mail size={15} aria-hidden="true" />
-                  {profile.email}
                 </a>
               )}
             </div>
