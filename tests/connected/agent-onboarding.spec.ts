@@ -770,7 +770,7 @@ test("manual navigation to Messages can skip promotion and completed guides stay
   expect(state.status).toBe("completed");
   await page.goto("/panou/promovare");
   await expect(
-    page.getByRole("heading", { name: "Fii prezent în căutările potrivite." }),
+    page.getByRole("heading", { name: "Fii prezent în căutările Google." }),
   ).toBeVisible();
   await expect(page.locator(".guide-coachmark")).toHaveCount(0);
   expect(state.promotionPosts).toBe(0);
