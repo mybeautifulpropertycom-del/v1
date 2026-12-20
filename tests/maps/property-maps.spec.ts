@@ -18,7 +18,7 @@ test("Romanian address selection persists; editing it clears the pin, without bl
   const address = page.getByRole("combobox", { name: "Adresă", exact: true });
   await expect(
     page.getByText(
-      "Poți indica adresa exactă sau doar strada ori zona, de exemplu „Strada Toamnei, Corbeanca” sau „Berceni, Ilfov”. Alege sugestia potrivită pentru hartă. Numărul casei este opțional.",
+      "Caută și selectează adresa proprietății din sugestiile oferite.",
     ),
   ).toBeVisible();
   await address.fill("123 Test");

@@ -253,7 +253,7 @@ export function PropertyAddressInput({
         {enabled
           ? placeId
             ? "Locația a fost selectată. Fără numărul casei, harta indică aproximativ strada sau zona."
-            : "Poți indica adresa exactă sau doar strada ori zona, de exemplu „Strada Toamnei, Corbeanca” sau „Berceni, Ilfov”. Alege sugestia potrivită pentru hartă. Numărul casei este opțional."
+            : "Caută și selectează adresa proprietății din sugestiile oferite."
           : "Poți indica adresa exactă sau doar strada ori zona, cu localitatea. Numărul casei este opțional."}
       </small>
       {enabled && (
