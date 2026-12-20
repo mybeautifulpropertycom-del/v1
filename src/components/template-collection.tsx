@@ -10,13 +10,16 @@ export function TemplateCollection({ ownerId }: { ownerId?: string }) {
     <>
       <div className="page-heading compact workspace-tab-heading">
         <div>
-          <span className="eyebrow">COLECȚIA DE DESIGNURI</span>
+          <span className="eyebrow">MODELE DE PREZENTARE</span>
           <h1>
             O primă impresie diferită.
             <br />
             <em>Pentru o locuință deosebită.</em>
           </h1>
-          <p>Trei stiluri distincte. O primă impresie memorabilă.</p>
+          <p>
+            Alege din trei variante de prezentare pentru o impresie memorabilă și
+            eficientă.
+          </p>
         </div>
         <span className="collection-number">01 — 03</span>
       </div>
