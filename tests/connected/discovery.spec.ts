@@ -135,6 +135,16 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
     .getByRole("button", { name: "București / Ilfov", exact: true })
     .click();
   await expect(mobileProgress).toHaveAttribute("aria-valuenow", "5");
+  await expect(
+    page.getByRole("form").locator(".discovery-choices button"),
+  ).toHaveText([
+    "€0 – €50.000",
+    "€50.000 – €100.000",
+    "€100.000 – €200.000",
+    "€200.000 – €500.000",
+    "€500.000 – €1.000.000",
+    "€1.000.000+",
+  ]);
   await page.getByRole("button", { name: "Înapoi" }).click();
   await expect(mobileProgress).toHaveAttribute("aria-valuenow", "4");
   await expect(
@@ -295,7 +305,7 @@ test("the 8+ choice includes houses with at least eight bedrooms", async ({
   await page.getByRole("button", { name: "8+", exact: true }).click();
   await page.getByRole("button", { name: "București / Ilfov" }).click();
   await page
-    .getByRole("button", { name: "€300.000 – €500.000", exact: true })
+    .getByRole("button", { name: "€200.000 – €500.000", exact: true })
     .click();
 
   await expect(page).toHaveURL(/\/case\/8-plus-camere\/bucuresti-ilfov\?/);
