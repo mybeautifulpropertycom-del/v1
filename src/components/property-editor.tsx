@@ -38,7 +38,6 @@ import {
   Mail,
   Phone,
   Save,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -1193,10 +1192,7 @@ function PropertyEditorForm({
                 }
               />
               {property.images.length === 0 && (
-                <p className="photo-tip">
-                  <Sparkles size={16} />
-                  Începe cu o fotografie panoramică, bine luminată.
-                </p>
+                <p className="photo-tip">Maxim 40 de fotografii.</p>
               )}
             </section>
             <section className="form-card editor-form-section">
