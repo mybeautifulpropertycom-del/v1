@@ -1292,11 +1292,7 @@ function PropertyEditorForm({
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">
-            <span className="eyebrow">
-              {intake
-                ? "PREZENTAREA PRINDE CONTUR"
-                : "SITE-UL TĂU PRINDE CONTUR"}
-            </span>
+            <span className="eyebrow">PREZENTAREA PRINDE CONTUR</span>
             <TemplateMiniature
               template={property.template}
               images={property.images}
