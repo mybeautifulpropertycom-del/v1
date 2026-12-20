@@ -384,6 +384,7 @@ export function PropertyPreview({
           </div>
           <PropertyTemplateChoices
             value={nextTemplate}
+            images={property.images}
             onChange={setNextTemplate}
           />
           <button

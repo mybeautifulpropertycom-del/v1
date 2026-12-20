@@ -100,22 +100,27 @@ function Navigation({ name, dark = false }: { name: string; dark?: boolean }) {
   );
 }
 
-// Use the same demonstration images and details wherever a design is offered.
+// Generic design cards use examples; property previews use the uploaded gallery.
 // A fixed viewBox scales every detail together in dashboard cards and design choices.
 export function TemplateMiniature({
   template,
-  coverImage,
+  images = [],
 }: {
   template: TemplateId;
-  coverImage?: string;
+  images?: readonly string[];
 }) {
   const gradient = useId();
   const name = templates.find((t) => t.id === template)!.name;
   const heritage = template === "minimal";
   const atelier = template === "panorama";
-  const image = coverImage || templatePhotos[0];
-  const photos = [image, ...[2, 1, 5, 6].map((index) => templatePhotos[index])];
-  const sidePhotos = [2, 1, 3, 4, 5, 6].map((index) => templatePhotos[index]);
+  const uploadedPhotos = images.filter(Boolean);
+  const image = uploadedPhotos[0] || templatePhotos[0];
+  const photos = uploadedPhotos.length
+    ? uploadedPhotos.slice(0, 5)
+    : [image, ...[2, 1, 5, 6].map((index) => templatePhotos[index])];
+  const sidePhotos = uploadedPhotos.length
+    ? uploadedPhotos.slice(1, 7)
+    : [2, 1, 3, 4, 5, 6].map((index) => templatePhotos[index]);
   const shortTitle = "Vila cu grădină";
   const shortLocation = "Strada Sipca Numar 9, București";
   const price = formatPrice({

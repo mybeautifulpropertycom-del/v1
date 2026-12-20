@@ -1217,7 +1217,7 @@ function PropertyEditorForm({
               </p>
               <PropertyTemplateChoices
                 value={property.template}
-                coverImage={intake || !id ? property.images[0] : undefined}
+                images={property.images}
                 onChange={(template) => update("template", template)}
                 guide
               />
@@ -1304,7 +1304,7 @@ function PropertyEditorForm({
             </span>
             <TemplateMiniature
               template={property.template}
-              coverImage={intake || !id ? property.images[0] : undefined}
+              images={property.images}
             />
             <h3>{property.title || "Următoarea ta proprietate"}</h3>
             <p>{property.location || "Un loc căruia să-i spui acasă"}</p>

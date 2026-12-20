@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { Property } from "../../src/lib/model";
-import { owner, workspace } from "./workspace-fixture";
+import { owner, id, workspace } from "./workspace-fixture";
 
 test.use({ actionTimeout: 10000 });
 
@@ -9,6 +9,29 @@ const name = "Proprietar Test";
 const password = "Parola-test-123";
 const phone = "0712345678";
 const publishedPath = "/casa-de-vanzare-4-camere/strada-test-123-bucuresti";
+
+async function verifyMiniatureGallery(page: Page, images: string[]) {
+  const miniatures = page.locator(".template-miniature");
+  await expect(miniatures).toHaveCount(4);
+  for (const miniature of await miniatures.all()) {
+    const template = await miniature.getAttribute("data-template-preview");
+    const expected =
+      template === "minimal" && images.length > 1
+        ? [images[0], ...images.slice(0, 5)]
+        : template === "panorama"
+          ? images.slice(0, 7)
+          : [images[0]];
+    await expect
+      .poll(() =>
+        miniature
+          .locator("image")
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute("href")),
+          ),
+      )
+      .toEqual(expected);
+  }
+}
 
 test("the public intake keeps all listing sections in one step and retries publication on the same account and draft", async ({
   page,
@@ -226,7 +249,7 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(listing!.website_copy?.vatIncluded).toBe(false);
 });
 
-test("intake headings, mobile WhatsApp and cover previews stay consistent without changing dashboard samples", async ({
+test("intake headings, mobile WhatsApp and gallery previews stay consistent without changing dashboard samples", async ({
   page,
 }) => {
   await workspace(page);
@@ -263,30 +286,27 @@ test("intake headings, mobile WhatsApp and cover previews stay consistent withou
     .locator('input[type="file"][multiple]')
     .setInputFiles(["public/images/villa.jpg", "public/images/interior.jpg"]);
   await expect(page.locator(".image-editor-card")).toHaveCount(2);
-  const miniatures = page.locator(".template-miniature");
-  const verify = async (src: string) => {
-    for (let i = 0; i < (await miniatures.count()); i++)
-      await expect(miniatures.nth(i).locator("image").first()).toHaveAttribute(
-        "href",
-        src,
-      );
-  };
+  const verify = (images: string[]) => verifyMiniatureGallery(page, images);
   const initial = (await page
     .locator(".image-editor-card img")
     .first()
     .getAttribute("src"))!;
-  await verify(initial);
   const second = (await page
     .locator(".image-editor-card img")
     .nth(1)
     .getAttribute("src"))!;
+  await verify([initial, second]);
   await page.getByRole("button", { name: "Setează drept copertă" }).click();
-  await verify(second);
+  await verify([second, initial]);
   await page.getByRole("button", { name: /^The Atelier/ }).click();
   await expect(
     page.locator(".editor-preview-card .template-miniature"),
   ).toHaveAttribute("data-template-preview", "panorama");
-  await verify(second);
+  await verify([second, initial]);
+  await page
+    .getByRole("button", { name: "Elimină fotografia 2", exact: true })
+    .click();
+  await verify([second]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(whatsapp).toBeHidden();
   page.on("dialog", (dialog) => dialog.accept());
@@ -297,3 +317,71 @@ test("intake headings, mobile WhatsApp and cover previews stay consistent withou
       "/images/template-property/01-exterior.webp",
     );
 });
+
+for (const existing of [false, true]) {
+  test(`dashboard ${existing ? "editing" : "creation"} updates all theme photos after upload, cover changes and removal`, async ({
+    page,
+  }) => {
+    await workspace(page, { images: [] });
+    const uploaded = new Map<string, Buffer>();
+    await page.route(
+      /https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\//,
+      async (route) => {
+        const request = route.request();
+        const pathname = new URL(request.url()).pathname.replace(
+          "/public/",
+          "/",
+        );
+        if (request.method() === "POST") {
+          expect(pathname).toContain(`/property-images/${owner}/`);
+          uploaded.set(pathname, request.postDataBuffer()!);
+          return route.fulfill({ json: { Key: pathname } });
+        }
+        if (request.method() === "GET" && uploaded.has(pathname))
+          return route.fulfill({
+            body: uploaded.get(pathname),
+            contentType: "image/webp",
+          });
+        return route.fallback();
+      },
+    );
+    await page.setViewportSize({ width: existing ? 390 : 1440, height: 1000 });
+    await page.goto(
+      existing ? `/panou/proprietati/${id}` : "/panou/proprietati/noua",
+    );
+    await page
+      .locator('input[type="file"][multiple]')
+      .setInputFiles([
+        "public/images/villa.jpg",
+        "public/images/interior.jpg",
+        "public/images/template-property/14-bedroom.webp",
+      ]);
+    await expect(page.locator(".image-editor-card")).toHaveCount(3);
+    const images = await page
+      .locator(".image-editor-card img")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src")!));
+    await verifyMiniatureGallery(page, images);
+    await page
+      .locator(".image-editor-card")
+      .nth(2)
+      .getByRole("button", { name: "Setează drept copertă" })
+      .click();
+    await verifyMiniatureGallery(page, [images[2], images[0], images[1]]);
+    await page
+      .getByRole("button", { name: "Elimină fotografia 2", exact: true })
+      .click();
+    await verifyMiniatureGallery(page, [images[2], images[1]]);
+    await page
+      .getByRole("button", { name: "Elimină fotografia 1", exact: true })
+      .click();
+    await verifyMiniatureGallery(page, [images[1]]);
+    await page
+      .getByRole("button", { name: "Elimină fotografia 1", exact: true })
+      .click();
+    for (const miniature of await page.locator(".template-miniature").all())
+      await expect(miniature.locator("image").first()).toHaveAttribute(
+        "href",
+        "/images/template-property/01-exterior.webp",
+      );
+  });
+}
