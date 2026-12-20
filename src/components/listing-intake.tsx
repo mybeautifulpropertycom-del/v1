@@ -321,7 +321,6 @@ function ListingIntakeAccount({
       onSubmit={(event) => void submit(event)}
     >
       <div className="form-section-title">
-        <span>05</span>
         <h2 id="listing-intake-account-title">
           {login ? "Intră în cont" : "Datele de contact"}
         </h2>

@@ -265,7 +265,9 @@ test("intake headings, mobile WhatsApp and gallery previews stay consistent with
     "Vreau sa adaug un anunt imobiliar.",
   );
   const contact = page.locator(".listing-intake-account .form-section-title");
-  await expect(contact.locator("span")).toHaveText("05");
+  await expect(
+    page.locator(".intake-form .form-section-title > span"),
+  ).toHaveCount(0);
   const typography = await page
     .locator(".intake-form > section > .form-section-title > h2")
     .first()

@@ -757,7 +757,7 @@ function PropertyEditorForm({
           disabled={!ready || busy || publishing || uploading || intake?.locked}
         >
           <div
-            className={intake ? "intake-form" : "form-card editor-form"}
+            className={intake ? "intake-form" : "editor-form"}
             role={intake ? undefined : "region"}
             aria-label={intake ? undefined : "Editorul proprietății"}
             data-guide-editor={intake ? undefined : true}
@@ -768,10 +768,9 @@ function PropertyEditorForm({
           >
             <section
               id={intake ? undefined : "detalii-proprietate"}
-              className={intake ? "form-card" : "editor-form-section"}
+              className="form-card editor-form-section"
             >
               <div className="form-section-title">
-                {intake && <span>01</span>}
                 <h2 data-guide-details-title>{t.details}</h2>
               </div>
               <div className="field-grid">
@@ -1050,9 +1049,8 @@ function PropertyEditorForm({
                 </div>
               </div>
             </section>
-            <section className={intake ? "form-card" : "editor-form-section"}>
+            <section className="form-card editor-form-section">
               <div className="form-section-title">
-                {intake && <span>02</span>}
                 <h2>{t.amenities}</h2>
               </div>
               <div
@@ -1103,9 +1101,8 @@ function PropertyEditorForm({
                 </div>
               </div>
             </section>
-            <section className={intake ? "form-card" : "editor-form-section"}>
+            <section className="form-card editor-form-section">
               <div className="form-section-title">
-                {intake && <span>03</span>}
                 <h2 data-guide-photos>{t.photography}</h2>
               </div>
               <p className="form-intro">
@@ -1206,9 +1203,8 @@ function PropertyEditorForm({
                 </p>
               )}
             </section>
-            <section className={intake ? "form-card" : "editor-form-section"}>
+            <section className="form-card editor-form-section">
               <div className="form-section-title">
-                {intake && <span>04</span>}
                 <h2 data-guide-design>{t.design}</h2>
               </div>
               <p className="form-intro">
@@ -1223,7 +1219,10 @@ function PropertyEditorForm({
               />
             </section>
             {showVideoPackages && (
-              <section className="editor-form-section" id={videoPackageSection}>
+              <section
+                className="form-card editor-form-section"
+                id={videoPackageSection}
+              >
                 <div className="form-section-title">
                   <h2 id="editor-publication-packages-title">Alege pachetul</h2>
                 </div>

@@ -1716,13 +1716,9 @@ label small {
 .editor-content {
   min-width: 0;
 }
-.intake-form > .form-card + .form-card {
+.intake-form > .form-card + .form-card,
+.editor-form > .form-card + .form-card {
   margin-top: 23px;
-}
-.editor-form-section + .editor-form-section {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
 }
 .editor-form > .editor-step-actions,
 .listing-intake-account > .editor-step-actions {
@@ -1748,16 +1744,6 @@ label small {
   gap: 12px;
   margin-bottom: 25px;
 }
-.form-section-title > span {
-  font-size: 11px;
-  color: #c2c6b6;
-  border: 1px solid var(--line);
-  height: 29px;
-  width: 29px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
 .form-section-title > h2 {
   font-family: var(--serif);
   font-size: 22px;
@@ -1769,10 +1755,10 @@ label small {
   color: #9aa38d;
   margin-bottom: 24px;
 }
-.editor-form .form-section-title:has(+ .form-intro) {
+:is(.editor-form, .intake-form) .form-section-title:has(+ .form-intro) {
   margin-bottom: 6px;
 }
-.editor-form .form-intro {
+:is(.editor-form, .intake-form) .form-intro {
   margin-bottom: 18px;
 }
 .amenity-options {
@@ -3865,10 +3851,6 @@ html:has(.image-editor-card[data-dragging]) {
   }
   .form-section-title > h2 {
     font-size: 21px;
-  }
-  .editor-form-section + .editor-form-section {
-    margin-top: 20px;
-    padding-top: 20px;
   }
   .templates-gallery {
     gap: 25px;
