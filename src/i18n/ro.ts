@@ -33,7 +33,7 @@ export const ro = {
       "Adaugă numele, e-mailul și telefonul înainte de a crea prima proprietate.",
   },
   editor: {
-    eyebrow: "O PREZENTARE CARE ATRAGE ATENȚIA",
+    eyebrow: "VINDE SAU ÎNCHIRIAZĂ MAI REPEDE",
     newTitle: "Publică anunțul proprietății.",
     editTitle: "Fiecare detaliu contează.",
     intro:
