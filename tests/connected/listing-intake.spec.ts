@@ -174,7 +174,7 @@ test("the public intake keeps all listing sections in one step and retries publi
 
   await page.goto("/adauga-anunt");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "O nouă poveste începe aici.",
+    "Publică anunțul proprietății.",
   );
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Detaliile esențiale.",

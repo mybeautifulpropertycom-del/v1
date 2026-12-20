@@ -34,10 +34,10 @@ export const ro = {
   },
   editor: {
     eyebrow: "PUNE PROPRIETATEA ÎN VALOARE",
-    newTitle: "O nouă poveste începe aici.",
+    newTitle: "Publică anunțul proprietății.",
     editTitle: "Fiecare detaliu contează.",
     intro:
-      "Adaugă detaliile. Alege stilul. Creează o primă impresie memorabilă.",
+      "Completează detaliile proprietății, adaugă fotografiile, alege stilul și publică anunțul.",
     saved: "Modificările au fost salvate.",
     published: "Site-ul proprietății a fost publicat.",
     demoPublished:

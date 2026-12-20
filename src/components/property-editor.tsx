@@ -670,11 +670,7 @@ function PropertyEditorForm({
         <div>
           <span className="eyebrow">{t.eyebrow}</span>
           <h1>{id ? t.editTitle : t.newTitle}</h1>
-          <p>
-            {intake
-              ? "Creează și publică gratuit prezentarea proprietății tale."
-              : t.intro}
-          </p>
+          <p>{t.intro}</p>
         </div>
         {!intake && (
           <div className="editor-header-actions">
@@ -1106,8 +1102,8 @@ function PropertyEditorForm({
                 <h2 data-guide-photos>{t.photography}</h2>
               </div>
               <p className="form-intro">
-                Fotografiile bune fac prima impresie. Prima fotografie devine
-                coperta.
+                Adaugă fotografiile care reprezintă cel mai bine proprietatea.
+                Prima fotografie devine coperta.
               </p>
               {uploading ? (
                 <div
