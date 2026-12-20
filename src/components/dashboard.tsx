@@ -243,7 +243,7 @@ export function Dashboard() {
           </h1>
           <p>
             Bine ai revenit, {profile.name.split(" ")[0] || "there"}. Hai să
-            pregătim următoarea ta proprietate.
+            pregătim următorul anunț imobiliar.
           </p>
         </div>
         <Link
