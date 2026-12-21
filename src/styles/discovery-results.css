@@ -590,12 +590,8 @@
     font-size: clamp(26px, 2.7vw, 38px);
   }
 
-  .discovery-listing-heading h2 {
-    font-size: calc(clamp(16px, 1.3vw, 20px) - 2px);
-  }
-
   .discovery-price {
-    font-size: calc(clamp(15px, 1.6vw, 24px) - 3px);
+    font-size: calc(clamp(15px, 1.6vw, 24px) - 2px);
   }
 
   .discovery-map-property-price {
