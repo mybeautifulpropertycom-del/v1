@@ -171,7 +171,13 @@ test("map gallery loads only on selection, is cached, and fits desktop and phone
     const compactBox = (await details.boundingBox())!;
     expect(compactBox.width).toBeLessThanOrEqual(300);
     expect(compactBox.height).toBeLessThan(350);
-    expect((await map.boundingBox())!.height).toBeLessThanOrEqual(380);
+    const mobileMapBox = (await map.boundingBox())!;
+    expect(compactBox.y + compactBox.height).toBeLessThan(
+      mobileMapBox.y + mobileMapBox.height,
+    );
+    expect(
+      await details.evaluate((node) => node.scrollHeight - node.clientHeight),
+    ).toBeLessThanOrEqual(1);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(width);
@@ -184,6 +190,7 @@ test("map gallery loads only on selection, is cached, and fits desktop and phone
 test("a failed gallery keeps the cover and details available and can be retried", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await mockGoogleMaps(page);
   let attempts = 0;
   await page.route(
@@ -210,6 +217,22 @@ test("a failed gallery keeps the cover and details available and can be retried"
   await expect(
     details.getByRole("link", { name: "Descoperă proprietatea" }),
   ).toBeVisible();
+  await expect(details.getByRole("status")).toBeVisible();
+  expect(
+    await details.evaluate((node) => node.scrollHeight - node.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  const [cardBox, mapBox, linkBox] = await Promise.all([
+    details.boundingBox(),
+    map.boundingBox(),
+    details.getByRole("link", { name: "Descoperă proprietatea" }).boundingBox(),
+  ]);
+  expect(linkBox!.y + linkBox!.height).toBeLessThan(
+    cardBox!.y + cardBox!.height,
+  );
+  expect(cardBox!.y + cardBox!.height).toBeLessThan(mapBox!.y + mapBox!.height);
+  await page.screenshot({
+    path: "/workspace/previews/cauta-popup-fara-scroll-320.png",
+  });
   await details.getByRole("button", { name: "Reîncearcă" }).click();
   await expect(
     details.getByRole("button", { name: "Fotografia următoare" }),

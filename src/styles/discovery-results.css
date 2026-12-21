@@ -687,13 +687,23 @@
   }
 
   .discovery-results-map:has(.discovery-map-selection) {
-    height: clamp(330px, 48svh, 380px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: auto;
+    min-height: clamp(330px, 48svh, 380px);
+    padding: 62px 10px 10px;
   }
 
   .discovery-map-selection {
-    inset: auto 10px 10px;
+    position: relative;
+    inset: auto;
+    flex-shrink: 0;
+    width: 100%;
     max-width: 300px;
-    max-height: calc(100% - 20px);
+    max-height: none;
+    margin: 0 auto;
+    overflow: hidden;
     border-radius: 16px;
   }
 
