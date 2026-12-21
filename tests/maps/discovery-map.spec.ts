@@ -163,17 +163,22 @@ test("map gallery loads only on selection, is cached, and fits desktop and phone
     details.getByRole("button", { name: "Fotografia următoare" }),
   ).toBeVisible();
   expect(galleryRequests).toHaveLength(1);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    details.getByRole("link", { name: "Descoperă proprietatea" }),
-  ).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390,
-  );
-  await page.screenshot({
-    path: "/workspace/previews/cauta-galerie-mobil.png",
-    fullPage: true,
-  });
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(
+      details.getByRole("link", { name: "Descoperă proprietatea" }),
+    ).toBeVisible();
+    const compactBox = (await details.boundingBox())!;
+    expect(compactBox.width).toBeLessThanOrEqual(300);
+    expect(compactBox.height).toBeLessThan(350);
+    expect((await map.boundingBox())!.height).toBeLessThanOrEqual(380);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.screenshot({
+      path: `/workspace/previews/cauta-galerie-mobil-${width}.png`,
+    });
+  }
 });
 
 test("a failed gallery keeps the cover and details available and can be retried", async ({
@@ -230,31 +235,49 @@ test("the gallery endpoint returns photos only from published properties", async
   expect(await missing.json()).toEqual({ images: [] });
 });
 
-test("properties sharing a map pin have separate details and galleries", async ({
+test("properties at the same address have individual price markers and galleries", async ({
   page,
 }) => {
   await mockGoogleMaps(page);
   await page.goto("/cauta/de-vanzare/apartamente/test-adresa-comuna");
   const map = page.getByRole("complementary", { name: "Harta proprietăților" });
-  await expect(map.locator(".discovery-map-marker")).toHaveCount(1);
-  await map.getByRole("button", { name: "2 proprietăți", exact: true }).click();
-  const details = map.getByRole("region", {
-    name: "Proprietăți la această adresă",
-  });
-  await expect(details.getByRole("heading")).toHaveText("Prima proprietate");
+  const first = map.getByRole("button", { name: /Prima proprietate,/ });
+  const second = map.getByRole("button", { name: /A doua proprietate,/ });
+  await expect(map.locator(".discovery-map-marker")).toHaveCount(2);
   await expect(
-    details.getByRole("button", { name: "Fotografia următoare" }),
-  ).toBeVisible();
-  await details.getByRole("button", { name: "Proprietatea următoare" }).click();
-  await expect(details.getByRole("heading")).toHaveText("A doua proprietate");
-  await expect(
-    details.getByRole("link", { name: "Descoperă proprietatea" }),
-  ).toHaveAttribute("href", "/p/share-test-home");
-  await expect(details.getByRole("navigation")).toContainText(
-    "2 / 2 proprietăți",
-  );
-  await details
-    .getByRole("button", { name: "Proprietatea anterioară" })
-    .click();
-  await expect(details.getByRole("heading")).toHaveText("Prima proprietate");
+    map.getByRole("button", { name: "2 proprietăți", exact: true }),
+  ).toHaveCount(0);
+  // Resolving a shared address still needs only one Places request.
+  expect((await page.evaluate(() => window.__mapsTest.details)).length).toBe(1);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const a = (await first.boundingBox())!;
+    const b = (await second.boundingBox())!;
+    expect(
+      a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y,
+    ).toBe(true);
+    await first.click();
+    const details = map.getByRole("region", {
+      name: "Proprietăți la această adresă",
+    });
+    await expect(details.getByRole("heading")).toHaveText("Prima proprietate");
+    await expect(
+      details.getByRole("button", { name: "Fotografia următoare" }),
+    ).toBeVisible();
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(second).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Escape");
+    await expect(first).toBeFocused();
+    await second.click();
+    await expect(details.getByRole("heading")).toHaveText("A doua proprietate");
+    await expect(
+      details.getByRole("link", { name: "Descoperă proprietatea" }),
+    ).toHaveAttribute("href", "/p/share-test-home");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(second).toBeFocused();
+  }
 });

@@ -39,7 +39,7 @@ type MapPoint = {
 type MapMarker = {
   overlay: google.maps.OverlayView;
   button: HTMLButtonElement;
-  listings: MapListing[];
+  listing: MapListing;
 };
 
 const resultMapStyle: google.maps.MapTypeStyle[] = [
@@ -113,35 +113,50 @@ async function locateListings(
   return [...points.values()];
 }
 
-function addMarker(
+function addMarkers(
   OverlayView: typeof google.maps.OverlayView,
   map: google.maps.Map,
+  canvas: HTMLElement,
   position: google.maps.LatLng,
-  label: string,
-  description: string,
-  onSelect: () => void,
-) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "discovery-map-marker";
-  button.textContent = label;
-  button.setAttribute("aria-label", description);
-  button.addEventListener("click", onSelect);
-  OverlayView.preventMapHitsAndGesturesFrom(button);
-
+  listings: MapListing[],
+  onSelect: (listing: MapListing, button: HTMLButtonElement) => void,
+): MapMarker[] {
+  const group = document.createElement("div");
+  group.className = "discovery-map-markers";
   const overlay = new OverlayView();
+  const markers = listings.map((listing) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "discovery-map-marker";
+    button.textContent = listing.price;
+    button.setAttribute("aria-label", `${listing.title}, ${listing.price}`);
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => onSelect(listing, button));
+    OverlayView.preventMapHitsAndGesturesFrom(button);
+    group.append(button);
+    return { overlay, button, listing };
+  });
+
   overlay.onAdd = () => {
-    overlay.getPanes()?.overlayMouseTarget.append(button);
+    overlay.getPanes()?.overlayMouseTarget.append(group);
   };
   overlay.draw = () => {
     const pixel = overlay.getProjection().fromLatLngToDivPixel(position);
     if (!pixel) return;
-    button.style.left = `${pixel.x}px`;
-    button.style.top = `${pixel.y}px`;
+    // Keep individual prices legible even when listings share a saved place.
+    const width = Math.max(...markers.map(({ button }) => button.offsetWidth));
+    const columns = Math.min(
+      listings.length,
+      3,
+      Math.max(1, Math.floor((canvas.clientWidth - 32) / (width + 8))),
+    );
+    group.style.gridTemplateColumns = `repeat(${columns}, max-content)`;
+    group.style.left = `${pixel.x}px`;
+    group.style.top = `${pixel.y}px`;
   };
-  overlay.onRemove = () => button.remove();
+  overlay.onRemove = () => group.remove();
   overlay.setMap(map);
-  return { overlay, button };
+  return markers;
 }
 
 function observeVisibleListings(list: HTMLElement, markers: MapMarker[]) {
@@ -155,10 +170,10 @@ function observeVisibleListings(list: HTMLElement, markers: MapMarker[]) {
         if (entry.intersectionRatio >= threshold) visibleLinks.add(href);
         else visibleLinks.delete(href);
       }
-      for (const { button, listings } of markers) {
+      for (const { button, listing } of markers) {
         button.toggleAttribute(
           "data-visible-listing",
-          listings.some(({ href }) => visibleLinks.has(href)),
+          visibleLinks.has(listing.href),
         );
       }
     },
@@ -364,15 +379,14 @@ function MapPropertyCard({
 }
 
 function MapSelection({
-  point,
+  listing,
   galleries,
   onClose,
 }: {
-  point: MapPoint;
+  listing: MapListing;
   galleries: Map<string, string[]>;
   onClose: () => void;
 }) {
-  const [index, setIndex] = useState(0);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeButton.current?.focus({ preventScroll: true });
@@ -397,40 +411,9 @@ function MapSelection({
       >
         <X size={18} aria-hidden="true" />
       </button>
-      {point.listings.length > 1 && (
-        <nav
-          className="discovery-map-address-list"
-          aria-label="Proprietățile de la această adresă"
-        >
-          <button
-            type="button"
-            aria-label="Proprietatea anterioară"
-            onClick={() =>
-              setIndex(
-                (value) =>
-                  (value - 1 + point.listings.length) % point.listings.length,
-              )
-            }
-          >
-            <ChevronLeft size={17} aria-hidden="true" />
-          </button>
-          <span aria-live="polite">
-            {index + 1} / {point.listings.length} proprietăți
-          </span>
-          <button
-            type="button"
-            aria-label="Proprietatea următoare"
-            onClick={() =>
-              setIndex((value) => (value + 1) % point.listings.length)
-            }
-          >
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
-        </nav>
-      )}
       <MapPropertyCard
-        key={point.listings[index].href}
-        listing={point.listings[index]}
+        key={listing.href}
+        listing={listing}
         galleries={galleries}
       />
     </section>
@@ -453,14 +436,14 @@ export function DiscoveryResultsMap({
   const [status, setStatus] = useState<Status>("waiting");
   const [attempt, setAttempt] = useState(0);
   const [count, setCount] = useState(0);
-  const [selected, setSelected] = useState<MapPoint | null>(null);
+  const [selected, setSelected] = useState<MapListing | null>(null);
   const enabled = mapsEnabled() && listings.length > 0;
 
   useEffect(() => {
     for (const marker of markerButtons.current)
       marker.button.setAttribute(
         "aria-pressed",
-        String(marker.listings === selected?.listings),
+        String(marker.listing.href === selected?.href),
       );
   }, [selected]);
 
@@ -532,33 +515,22 @@ export function DiscoveryResultsMap({
         const bounds = new core.LatLngBounds();
         for (const point of points) {
           const position = new core.LatLng(point.position);
-          const first = point.listings[0];
-          const label =
-            point.listings.length > 1
-              ? `${point.listings.length} proprietăți`
-              : first.price;
           bounds.extend(position);
-          markers.push({
-            ...addMarker(
+          markers.push(
+            ...addMarkers(
               mapsLibrary.OverlayView,
               map,
+              node,
               position,
-              label,
-              point.listings.length > 1
-                ? label
-                : `${first.title}, ${first.price}`,
-              () => {
+              point.listings,
+              (listing, button) => {
                 if (active()) {
-                  selectedTrigger.current =
-                    document.activeElement instanceof HTMLButtonElement
-                      ? document.activeElement
-                      : null;
-                  setSelected(point);
+                  selectedTrigger.current = button;
+                  setSelected(listing);
                 }
               },
             ),
-            listings: point.listings,
-          });
+          );
         }
         if (points.length > 1) map.fitBounds(bounds, 54);
         markerButtons.current = markers;
@@ -582,7 +554,8 @@ export function DiscoveryResultsMap({
       window.clearTimeout(timer);
       window.removeEventListener("mbp-maps-error", unavailable);
       listingObserver?.disconnect();
-      markers.forEach(({ overlay }) => overlay.setMap(null));
+      for (const overlay of new Set(markers.map(({ overlay }) => overlay)))
+        overlay.setMap(null);
       if (markerButtons.current === markers) markerButtons.current = [];
       node.replaceChildren();
     };
@@ -635,8 +608,8 @@ export function DiscoveryResultsMap({
           </div>
           {selected && (
             <MapSelection
-              key={selected.listings[0].href}
-              point={selected}
+              key={selected.href}
+              listing={selected}
               galleries={galleries.current}
               onClose={() => {
                 setSelected(null);

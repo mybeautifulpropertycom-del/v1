@@ -160,7 +160,7 @@
 
 .discovery-listing-heading h2 {
   grid-area: title;
-  font: 780 clamp(17px, 1.52vw, 23px)/1.13 var(--workspace-font);
+  font: 600 clamp(16px, 1.3vw, 20px)/1.25 var(--workspace-font);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
@@ -316,10 +316,24 @@
   font-size: 11px;
 }
 
-.discovery-map-marker {
+.discovery-map-markers {
   position: absolute;
   transform: translate(-50%, -100%);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: max-content;
   z-index: 0;
+}
+
+.discovery-map-markers:hover,
+.discovery-map-markers:focus-within,
+.discovery-map-markers:has([aria-pressed="true"]) {
+  z-index: 1;
+}
+
+.discovery-map-marker {
+  position: relative;
+  justify-self: center;
   padding: 5px 9px;
   border: 2px solid #fff9eb;
   border-radius: 18px;
@@ -386,28 +400,6 @@
   background: #fffbf5f2;
   color: #204137;
   box-shadow: 0 2px 8px #132f2224;
-}
-
-.discovery-map-address-list {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 50px 6px 10px;
-  color: #204137;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.discovery-map-address-list button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #efe8dc;
-  color: inherit;
 }
 
 .discovery-map-gallery {
@@ -683,7 +675,45 @@
   }
 
   .discovery-results-map:has(.discovery-map-selection) {
-    height: clamp(380px, 72svh, 540px);
+    height: clamp(330px, 48svh, 380px);
+  }
+
+  .discovery-map-selection {
+    inset: auto 10px 10px;
+    max-width: 300px;
+    max-height: calc(100% - 20px);
+    border-radius: 16px;
+  }
+
+  .discovery-map-gallery {
+    aspect-ratio: 5 / 2;
+  }
+
+  .discovery-map-property-body {
+    padding: 11px 13px 13px;
+  }
+
+  .discovery-map-property-price {
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  .discovery-map-property h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .discovery-map-property-facts {
+    gap: 6px 10px;
+    margin: 9px 0;
+    padding: 9px 0;
+    font-size: 10px;
+  }
+
+  .discovery-map-property-link {
+    min-height: 42px;
+    padding: 8px 11px;
+    font-size: 11px;
   }
 
   .discovery-results-map:has(.discovery-map-selection) .discovery-map-list {
@@ -728,7 +758,7 @@
   }
 
   .discovery-listing-heading h2 {
-    font-size: clamp(14px, 3.7vw, 17px);
+    font-size: clamp(13px, 3.4vw, 15px);
   }
 
   .discovery-listing-location {
