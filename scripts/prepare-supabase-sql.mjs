@@ -851,3 +851,15 @@ commit;
 select 'MBP_SOCIAL_PUBLICATIONS_READY' as status, pg_temp.ensure_social_publication_scheduler() as worker_programat;
 `,
 );
+
+const agencyPublicListings = await readFile(
+  new URL("202612190002_white_label_public_listings.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL(
+    "../supabase/sql-editor-white-label-public-listings.sql",
+    import.meta.url,
+  ),
+  `-- Existing project with White Label and property discovery installed.\n-- Run the entire file in one Supabase SQL Editor query.\nbegin;\n${agencyPublicListings.trim()}\ncommit;\nselect 'MBP_AGENCY_PUBLIC_PAGES_READY' as status;\n`,
+);

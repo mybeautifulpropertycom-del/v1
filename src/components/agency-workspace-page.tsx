@@ -23,6 +23,7 @@ import { PropertyAgencyLogo } from "./property-agency-logo";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
 import { useWorkspace } from "./workspace-provider";
 import { DeleteAction } from "./delete-action";
+import { agencyPublicPath, isAgencyPublicSlug } from "@/lib/agency-public-page";
 import { confirmationPath } from "@/lib/account-confirmation";
 
 const tabs = [
@@ -120,6 +121,17 @@ export function AgencyWorkspacePage() {
           <Link className="button primary" href="/panou">
             Proprietățile mele
           </Link>
+          {isAgencyPublicSlug(access.agency.public_slug) && (
+            <Link
+              className="button secondary"
+              href={agencyPublicPath(access.agency.public_slug)}
+              target="_blank"
+              rel="noopener"
+              prefetch={false}
+            >
+              Vezi proprietățile <ArrowUpRight size={16} />
+            </Link>
+          )}
           <Link className="button secondary" href="/panou/mesaje">
             Mesaje, Calendar și CRM
           </Link>
@@ -337,6 +349,16 @@ function AgencyManagement({ agency }: { agency: Agency }) {
             <Icon size={18} aria-hidden="true" /> {title}
           </button>
         ))}
+        {isAgencyPublicSlug(agency.public_slug) && (
+          <Link
+            href={agencyPublicPath(agency.public_slug)}
+            target="_blank"
+            rel="noopener"
+            prefetch={false}
+          >
+            <ArrowUpRight size={18} aria-hidden="true" /> Pagina agenției
+          </Link>
+        )}
       </nav>
       {error && (
         <p role="alert" className="inline-edit-error">

@@ -7,7 +7,10 @@ import {
   type DiscoveryFilters,
   type ListingKind,
 } from "./property-discovery";
-import type { Property } from "./model";
+import { formatPrice, publicPath, type Property } from "./model";
+import { PLACE_ID } from "./property-location";
+import type { AgencyListingFilters } from "./agency-public-page";
+import type { AgencyBrand } from "./white-label";
 
 export type DiscoveryListing = Pick<
   Property,
@@ -90,3 +93,64 @@ export async function listingCategoryPaths() {
     return category ? [discoveryPath(category)] : [];
   });
 }
+
+export function discoveryMapListings(items: DiscoveryListing[]) {
+  return items.flatMap((item) =>
+    item.google_place_id && PLACE_ID.test(item.google_place_id)
+      ? [
+          {
+            placeId: item.google_place_id,
+            slug: item.slug,
+            href: publicPath(item),
+            title: item.title,
+            price: formatPrice(item),
+            location: item.location || item.city || "",
+            image: item.image,
+            bedrooms: item.kind === "terenuri" ? undefined : item.bedrooms,
+            bathrooms: item.bathrooms,
+            area:
+              item.area_unit === "sqft" ? item.area * 0.09290304 : item.area,
+          },
+        ]
+      : [],
+  );
+}
+
+export type AgencyListingResult = {
+  agency: AgencyBrand & { slug: string };
+  total: number;
+  items: DiscoveryListing[];
+};
+export const findPublicAgencyListings = cache(
+  async (
+    slug: string,
+    offer: AgencyListingFilters["offer"],
+    kind: AgencyListingFilters["kind"],
+    page: number,
+  ): Promise<AgencyListingResult | null> => {
+    const db = discoveryDatabase();
+    if (!db) return null;
+    const { data, error } = await db.rpc("find_public_agency_listings", {
+      agency_slug: slug,
+      offer: offer ?? null,
+      kind_filter: kind ?? null,
+      result_page: page,
+    });
+    if (error?.code === "PGRST202") return null;
+    if (error)
+      throw new Error("Proprietățile agenției sunt temporar indisponibile.");
+    if (data === null) return null;
+    if (
+      !data ||
+      !data.agency ||
+      data.agency.slug !== slug ||
+      typeof data.agency.name !== "string" ||
+      !Number.isSafeInteger(data.total) ||
+      data.total < 0 ||
+      !Array.isArray(data.items) ||
+      data.items.length > 24
+    )
+      throw new Error("Invalid public agency listings");
+    return data;
+  },
+);

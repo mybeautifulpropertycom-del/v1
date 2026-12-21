@@ -1,6 +1,7 @@
 // Test-server preload only. Production does not import this file.
 // Fake Supabase responses let browser tests exercise server-rendered public routes.
 import { demoWorkspace } from "../../src/lib/demo";
+import type { DiscoveryListing } from "../../src/lib/discover-listings";
 import { DISCOVERY_PAGE_SIZE } from "../../src/lib/property-discovery";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -123,6 +124,74 @@ globalThis.fetch = async (input, init) => {
         city_slug: "bucuresti",
       },
     ]);
+  }
+  if (url.pathname === "/rest/v1/rpc/find_public_agency_listings") {
+    const names: Record<string, string> = {
+      "agentia-verde": "Agenția Verde",
+      "alta-agentie": "Altă Agenție",
+      "agentie-goala": "Agenție fără anunțuri",
+      "agentie-multe": "Agenția cu Multe Proprietăți",
+    };
+    if (!names[body.agency_slug]) return Response.json(null);
+    const template: DiscoveryListing = {
+      ...demoWorkspace().properties[0],
+      city: "București",
+      currency: "EUR",
+      kind: "case",
+      image: "/images/discovery/apartament.webp",
+      google_place_id: "ChIJ-search-bucharest-1",
+    };
+    let items: DiscoveryListing[] =
+      body.agency_slug === "agentie-goala"
+        ? []
+        : body.agency_slug === "alta-agentie"
+          ? [
+              {
+                ...template,
+                slug: "other-agency-home",
+                title: "Proprietatea altei agenții",
+              },
+            ]
+          : [
+              {
+                ...template,
+                slug: "print-test-home",
+                address_slug: "print-test-address",
+                title: "Casa managerului",
+                transaction: "sale",
+              },
+              {
+                ...template,
+                slug: "share-test-home",
+                address_slug: null,
+                title: "Apartamentul agentului",
+                transaction: "rent",
+                kind: "apartamente",
+                google_place_id: "ChIJ-search-bucharest-2",
+              },
+            ];
+    if (body.agency_slug === "agentie-multe")
+      items = Array.from({ length: 26 }, (_, i) => ({
+        ...template,
+        slug: `agency-page-${i + 1}`,
+        address_slug: null,
+        title: `Proprietatea agenției ${i + 1}`,
+        transaction: "sale",
+      }));
+    if (body.offer)
+      items = items.filter((item) => item.transaction === body.offer);
+    if (body.kind_filter)
+      items = items.filter((item) => item.kind === body.kind_filter);
+    const offset = (body.result_page - 1) * 24;
+    return Response.json({
+      agency: {
+        slug: body.agency_slug,
+        name: names[body.agency_slug],
+        logo_path: null,
+      },
+      total: items.length,
+      items: items.slice(offset, offset + 24),
+    });
   }
   if (url.pathname === "/rest/v1/rpc/find_public_listings") {
     if (body.city_filter === "test-serviciu-indisponibil") {

@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bath,
-  BedDouble,
-  House,
-  MapPin,
-  Ruler,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DiscoveryHeader } from "@/components/discovery-header";
 import { DiscoveryResultsMap } from "@/components/discovery-results-map";
-import { PropertyImage } from "@/components/property-image";
+import { ListingCard } from "@/components/discovery-listing-card";
+import {
+  AgencyListingsPage,
+  agencyListingsMetadata,
+} from "@/components/agency-listings-page";
 import {
   findPublicListings,
-  type DiscoveryListing,
+  discoveryMapListings,
 } from "@/lib/discover-listings";
-import { formatPrice, publicPath } from "@/lib/model";
+import { publicPath } from "@/lib/model";
 import {
   DISCOVERY_PAGE_SIZE,
   discoveryCopy,
@@ -27,7 +23,6 @@ import {
   parseDiscoveryFilters,
 } from "@/lib/property-discovery";
 import { publicRobots, serializeJsonLd, siteUrl } from "@/lib/seo";
-import { PLACE_ID } from "@/lib/property-location";
 import "@/styles/discovery.css";
 import "@/styles/discovery-results.css";
 
@@ -68,6 +63,9 @@ async function search(props: PageProps) {
 }
 
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const { category: path } = await props.params;
+  if (path.length === 1)
+    return agencyListingsMetadata(path[0], await props.searchParams);
   const { category, filters, result, copy } = await search(props);
   const pageLabel = filters.page > 1 ? ` · Pagina ${filters.page}` : "";
   const canonical = discoveryPath(category, {
@@ -90,76 +88,12 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   };
 }
 
-function ListingCard({ listing }: { listing: DiscoveryListing }) {
-  const area =
-    listing.area_unit === "sqft" ? listing.area * 0.09290304 : listing.area;
-  const amenities = [...new Set(listing.amenities ?? [])];
-  const href = publicPath(listing);
-  return (
-    <article className="discovery-listing" data-listing-href={href}>
-      <Link href={href} target="_blank" rel="noopener" prefetch={false}>
-        <div className="discovery-listing-image">
-          {listing.image ? (
-            <PropertyImage
-              src={listing.image}
-              alt=""
-              sizes="(max-width: 780px) 42vw, (max-width: 981px) 28vw, 23vw"
-            />
-          ) : (
-            <House size={32} aria-hidden="true" />
-          )}
-        </div>
-        <div className="discovery-listing-body">
-          <div className="discovery-listing-heading">
-            <h2>{listing.title}</h2>
-            <p className="discovery-listing-location">
-              <MapPin size={15} aria-hidden="true" />
-              {listing.location || listing.city}
-            </p>
-            <p className="discovery-price">{formatPrice(listing)}</p>
-          </div>
-          <ul className="discovery-listing-facts" aria-label="Caracteristici">
-            {listing.bedrooms != null && listing.kind !== "terenuri" && (
-              <li>
-                <BedDouble size={14} aria-hidden="true" />
-                {listing.bedrooms}{" "}
-                {listing.bedrooms === 1 ? "dormitor" : "dormitoare"}
-              </li>
-            )}
-            {listing.bathrooms != null && listing.bathrooms > 0 && (
-              <li>
-                <Bath size={14} aria-hidden="true" />
-                {listing.bathrooms.toLocaleString("ro-RO")}{" "}
-                {listing.bathrooms === 1 ? "baie" : "băi"}
-              </li>
-            )}
-            {area > 0 && (
-              <li>
-                <Ruler size={14} aria-hidden="true" />
-                {area.toLocaleString("ro-RO", { maximumFractionDigits: 2 })} m²
-              </li>
-            )}
-          </ul>
-          {amenities.length > 0 && (
-            <ul
-              className="discovery-listing-amenities"
-              aria-label="Dotări și facilități"
-            >
-              {amenities.map((amenity) => (
-                <li key={amenity}>{amenity}</li>
-              ))}
-            </ul>
-          )}
-          <span className="discovery-listing-link" aria-hidden="true">
-            <ArrowRight size={19} />
-          </span>
-        </div>
-      </Link>
-    </article>
-  );
-}
-
 export default async function ResultsPage(props: PageProps) {
+  const { category: path } = await props.params;
+  if (path.length === 1)
+    return (
+      <AgencyListingsPage slug={path[0]} query={await props.searchParams} />
+    );
   const { category, filters, result, resultPages, copy } = await search(props);
   const { title } = copy;
   const { items, total } = result;
@@ -169,25 +103,7 @@ export default async function ResultsPage(props: PageProps) {
       : `${total.toLocaleString("ro-RO")}${total >= 20 ? " de" : ""} proprietăți`;
   const personalized = total > 0 && Boolean(filters.currency);
   const resultsPath = discoveryPath(category, filters);
-  const mapListings = items.flatMap((item) =>
-    item.google_place_id && PLACE_ID.test(item.google_place_id)
-      ? [
-          {
-            placeId: item.google_place_id,
-            slug: item.slug,
-            href: publicPath(item),
-            title: item.title,
-            price: formatPrice(item),
-            location: item.location || item.city || "",
-            image: item.image,
-            bedrooms: item.kind === "terenuri" ? undefined : item.bedrooms,
-            bathrooms: item.bathrooms,
-            area:
-              item.area_unit === "sqft" ? item.area * 0.09290304 : item.area,
-          },
-        ]
-      : [],
-  );
+  const mapListings = discoveryMapListings(items);
   const budget = [
     filters.min !== undefined
       ? `de la ${filters.min.toLocaleString("ro-RO")}`

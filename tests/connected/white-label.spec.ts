@@ -67,6 +67,7 @@ test("an agency manager can invite agents, view their listings and save a logo",
     name: agencyName,
     role: "manager",
     logo_path: null,
+    public_slug: "agentia-verde",
   };
   const team: AgencyTeam = {
     members: [{ id: agencyOwner, name: "Ana Agent", email: "ana@example.com" }],
@@ -168,6 +169,20 @@ test("an agency manager can invite agents, view their listings and save a logo",
   await expect(
     memberRow.getByRole("button", { name: "Retrage invitația" }),
   ).toHaveCount(0);
+  const publicPage = page.getByRole("link", { name: "Pagina agenției" });
+  await expect(publicPage).toHaveAttribute("href", "/cauta/agentia-verde");
+  await expect(publicPage).toHaveAttribute("target", "_blank");
+  await expect(publicPage).toHaveAttribute("rel", "noopener");
+  const [publicWindow] = await Promise.all([
+    page.waitForEvent("popup"),
+    publicPage.click(),
+  ]);
+  await expect(publicWindow).toHaveURL(/\/cauta\/agentia-verde$/);
+  await expect(publicWindow.locator(".agency-public-header")).toContainText(
+    agencyName,
+  );
+  await publicWindow.close();
+
   await page.getByRole("button", { name: "Proprietățile echipei" }).click();
   await expect(
     page.getByRole("link", { name: "Vezi prezentarea" }),

@@ -5,6 +5,7 @@ export type AgencyBrand = { name: string; logo_path: string | null };
 export type Agency = AgencyBrand & {
   id: string;
   role: "manager" | "agent";
+  public_slug?: string;
 };
 export type AgencyInvitation = {
   id: string;
