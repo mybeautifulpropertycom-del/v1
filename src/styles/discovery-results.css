@@ -160,7 +160,7 @@
 
 .discovery-listing-heading h2 {
   grid-area: title;
-  font: 700 clamp(16px, 1.3vw, 20px)/1.25 var(--workspace-font);
+  font: 750 clamp(16px, 1.3vw, 20px)/1.25 var(--workspace-font);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
