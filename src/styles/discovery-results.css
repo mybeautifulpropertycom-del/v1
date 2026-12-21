@@ -586,6 +586,18 @@
 }
 
 @media (min-width: 831px) {
+  .discovery-results h1 {
+    font-size: clamp(26px, 2.7vw, 38px);
+  }
+
+  .discovery-price {
+    font-size: calc(clamp(15px, 1.6vw, 24px) - 3px);
+  }
+
+  .discovery-map-property-price {
+    font-size: calc(clamp(22px, 2vw, 28px) - 3px);
+  }
+
   .discovery-results[data-has-listings] {
     height: calc(100svh - var(--platform-header-height));
     min-height: 0;
