@@ -54,7 +54,9 @@ for (const width of [1440, 390, 320]) {
       "href",
       "https://urmatoarea-proprietate.ro/cauta/agentia-verde",
     );
-    await expect(page).toHaveTitle("Caută proprietățile agenției Agenția Verde");
+    await expect(page).toHaveTitle(
+      "Caută proprietățile agenției Agenția Verde",
+    );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
       "Descoperă proprietățile de vânzare și de închiriat oferite de Agenția Verde. Compară ofertele pe hartă și contactează agentul pentru detalii sau o vizionare.",
@@ -74,30 +76,24 @@ test("agency filters keep every link within the agency and reset to its own port
   await expect(page.locator(".discovery-listings h2")).toHaveText([
     "Casa managerului",
   ]);
-  await page.getByLabel("Tipul proprietății").selectOption("case");
-  await page.getByRole("button", { name: "Aplică", exact: true }).click();
-  await expect(page).toHaveURL(
-    /\/cauta\/agentia-verde\?oferta=vanzare&tip=case$/,
-  );
-  await expect(page.locator(".discovery-listings h2")).toHaveText([
-    "Casa managerului",
-  ]);
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Aplică", exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Tipul ofertei" })
     .getByRole("link", { name: "De închiriat", exact: true })
     .click();
-  await expect(page.locator(".discovery-empty")).toContainText(
-    "Nicio proprietate nu corespunde",
-  );
+  await expect(page.locator(".discovery-listings h2")).toHaveText([
+    "Apartamentul agentului",
+  ]);
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
     "content",
     /noindex/,
   );
   await page
-    .getByRole("link", {
-      name: "Vezi toate proprietățile agenției",
-      exact: true,
-    })
+    .getByRole("navigation", { name: "Tipul ofertei" })
+    .getByRole("link", { name: "Toate", exact: true })
     .click();
   await expect(page).toHaveURL(/\/cauta\/agentia-verde$/);
   await expect(page.locator(".discovery-listing")).toHaveCount(2);

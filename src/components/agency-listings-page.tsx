@@ -14,7 +14,7 @@ import {
   isAgencyPublicSlug,
   parseAgencyListingFilters,
 } from "@/lib/agency-public-page";
-import { DISCOVERY_PAGE_SIZE, listingKinds } from "@/lib/property-discovery";
+import { DISCOVERY_PAGE_SIZE } from "@/lib/property-discovery";
 import { publicPath } from "@/lib/model";
 import { publicRobots, serializeJsonLd, siteUrl } from "@/lib/seo";
 import "@/styles/discovery-header.css";
@@ -142,32 +142,6 @@ export async function AgencyListingsPage({
                 ),
               )}
             </nav>
-            <form
-              className="agency-public-kind"
-              action={agencyPublicPath(slug)}
-            >
-              {filters.offer && (
-                <input
-                  type="hidden"
-                  name="oferta"
-                  value={filters.offer === "sale" ? "vanzare" : "inchiriere"}
-                />
-              )}
-              <label>
-                <select
-                  aria-label="Tipul proprietății"
-                  name="tip"
-                  defaultValue={filters.kind ?? "toate"}
-                >
-                  {Object.entries(listingKinds).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {value === "toate" ? "Toate tipurile" : label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit">Aplică</button>
-            </form>
           </div>
           <section
             className="discovery-results-list"

@@ -2,7 +2,7 @@
 
 Fiecare agenție activă are o pagină `/cauta/<public_slug>` cu identitatea proprie,
 anunțurile publicate ale managerului și ale membrilor actuali, carduri și hartă.
-Filtrele pentru ofertă și tipul proprietății și paginarea sunt aplicate de RPC în
+Filtrele „Toate”, „De vânzare” și „De închiriat” și paginarea sunt aplicate de RPC în
 interiorul agenției. Ciornele, celelalte conturi și conturile/proprietățile în
 curs de ștergere sunt excluse. Nu sunt expuse ID-urile conturilor sau datele echipei.
 

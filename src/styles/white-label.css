@@ -298,29 +298,6 @@
   align-items: center;
   gap: 12px;
 }
-.agency-public-kind {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.agency-public-kind select {
-  min-height: 34px;
-  max-width: 100%;
-  padding: 5px 25px 5px 11px;
-  border: 1px solid #e8ddcf;
-  border-radius: 20px;
-  background: #fbf6ef;
-  color: #363e32;
-  font: 600 12px var(--workspace-font);
-}
-.agency-public-kind button {
-  min-height: 34px;
-  padding: 5px 12px;
-  border-radius: 20px;
-  background: #204137;
-  color: #fff9ef;
-  font: 650 12px var(--workspace-font);
-}
 .agency-public-site .discovery-empty .text-button {
   display: inline-block;
   margin-top: 12px;
