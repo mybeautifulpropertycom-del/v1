@@ -54,7 +54,11 @@ for (const width of [1440, 390, 320]) {
       "href",
       "https://urmatoarea-proprietate.ro/cauta/agentia-verde",
     );
-    await expect(page).toHaveTitle(/Agenția Verde/);
+    await expect(page).toHaveTitle("Caută proprietățile agenției Agenția Verde");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      "Descoperă proprietățile de vânzare și de închiriat oferite de Agenția Verde. Compară ofertele pe hartă și contactează agentul pentru detalii sau o vizionare.",
+    );
   });
 }
 

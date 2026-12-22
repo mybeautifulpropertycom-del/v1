@@ -44,8 +44,8 @@ export async function agencyListingsMetadata(
   query: Query,
 ): Promise<Metadata> {
   const { result, filters } = await searchAgency(slug, query);
-  const title = `${result.agency.name} — Proprietăți de vânzare și de închiriat${filters.page > 1 ? ` · Pagina ${filters.page}` : ""}`;
-  const description = `Descoperă proprietățile publicate de ${result.agency.name}. Compară ofertele și localizarea lor pe hartă.`;
+  const title = `Caută proprietățile agenției ${result.agency.name}${filters.page > 1 ? ` · Pagina ${filters.page}` : ""}`;
+  const description = `Descoperă proprietățile de vânzare și de închiriat oferite de ${result.agency.name}. Compară ofertele pe hartă și contactează agentul pentru detalii sau o vizionare.`;
   const url = siteUrl(agencyPublicPath(slug, { page: filters.page }));
   return {
     title: { absolute: title },
