@@ -3,7 +3,7 @@ import {
   confirmationRedirect,
   legacySignupRedirect,
 } from "./account-confirmation";
-import { trackAccountSignup } from "./google-ads";
+import { trackAccountSignup } from "./ad-conversions";
 import {
   hasLandArea,
   hasUnitFloor,

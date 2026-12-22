@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
 import { photos } from "@/lib/demo";
-import { trackAccountSignup } from "@/lib/google-ads";
+import { trackAccountSignup } from "@/lib/ad-conversions";
 import {
   agencyInvitationMetadataKey,
   agencyPath,
@@ -113,7 +113,7 @@ export function Auth({
       password,
     });
     if (error || !data.session || !data.user) throw error ?? new Error();
-    if (response.ok) trackAccountSignup(data.user.id);
+    if (response.ok) trackAccountSignup(data.user.id, "agency_agent");
     await joinAgency(invitation.id);
   }
   useEffect(() => {
@@ -197,7 +197,7 @@ export function Auth({
             supabase,
             { name, agency: agencyName, email, password, logo: agencyLogo },
             window.location.origin,
-            trackAccountSignup,
+            (accountId) => trackAccountSignup(accountId, "agency"),
           );
           if (result === "registered") router.replace(agencyPath);
           else {

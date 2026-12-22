@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
-import { trackFirstPublication } from "@/lib/google-ads";
+import { trackFirstPublication } from "@/lib/ad-conversions";
 import { publicPath, type Property } from "@/lib/model";
 import { canOfferPropertyVideo } from "@/lib/property-video-upgrade";
 import { adminRequest } from "@/lib/admin-client";

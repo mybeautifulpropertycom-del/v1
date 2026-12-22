@@ -124,7 +124,7 @@ test("phone and WhatsApp clicks report the contact conversion on desktop and mob
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page
-    .locator("#details-gallery")
+    .locator("#details")
     .evaluate((element) =>
       element.scrollIntoView({ block: "start", behavior: "instant" }),
     );

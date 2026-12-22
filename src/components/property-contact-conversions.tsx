@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import {
   trackPropertyContact,
   type PropertyContactAction,
-} from "@/lib/google-ads";
+} from "@/lib/ad-conversions";
+
+import { registerMetaProperty } from "@/lib/meta-pixel";
 
 const PropertyContactConversions = createContext<
   (action: PropertyContactAction) => void
@@ -12,9 +14,15 @@ const PropertyContactConversions = createContext<
 
 export function PublicPropertyContactConversions({
   children,
+  property,
 }: {
   children: ReactNode;
+  property: { slug: string; type: string; transaction: string };
 }) {
+  useEffect(
+    () => registerMetaProperty(property),
+    [property.slug, property.type, property.transaction],
+  );
   return (
     <PropertyContactConversions.Provider value={trackPropertyContact}>
       {children}

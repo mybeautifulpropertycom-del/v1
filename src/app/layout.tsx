@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AdvertisingConsentControls } from "@/components/advertising-consent";
 import type { Metadata } from "next";
 import Script from "next/script";
 import "@fontsource-variable/dm-sans";
@@ -41,6 +43,9 @@ export default function RootLayout({
     <html lang={htmlLanguage}>
       <body>
         {children}
+        <Suspense fallback={null}>
+          <AdvertisingConsentControls />
+        </Suspense>
         <Script id="platform-google-tag" strategy="beforeInteractive">
           {`
             (() => {

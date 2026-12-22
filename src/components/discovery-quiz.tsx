@@ -11,6 +11,8 @@ import {
   type ListingKind,
 } from "@/lib/property-discovery";
 
+import { trackMetaSearch } from "@/lib/meta-pixel";
+
 const questions = [
   "Ce vrei să faci?",
   "Ce tip de proprietate cauți?",
@@ -114,6 +116,7 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
       { min, max, currency: "EUR", page: 1 },
     );
     setBudget(option);
+    trackMetaSearch(kind, transaction);
     startTransition(() => router.push(target));
   }
 

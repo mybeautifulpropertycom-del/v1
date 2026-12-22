@@ -14,7 +14,13 @@ export function PublicPropertyPage(
           __html: serializeJsonLd(propertyJsonLd(props.property)),
         }}
       />
-      <PublicPropertyContactConversions>
+      <PublicPropertyContactConversions
+        property={{
+          slug: props.property.slug,
+          type: props.property.type,
+          transaction: props.property.transaction,
+        }}
+      >
         <PropertyWebsite {...props} />
       </PublicPropertyContactConversions>
     </>

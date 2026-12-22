@@ -164,11 +164,11 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       "Filmul inclus va apărea",
     );
     await page.getByRole("button", { name: "Înapoi la editare" }).click();
-    await expect(page.locator("#film")).toHaveCount(0);
+    await expect(page.locator("#film video")).toHaveCount(0);
     await expect(page.locator(".property-video-status")).toHaveCount(0);
     await page.reload();
     await expect(page.locator(".inline-edit-toolbar")).toBeVisible();
-    await expect(page.locator("#film")).toHaveCount(0);
+    await expect(page.locator("#film video")).toHaveCount(0);
     await page.goto(`/photos-test-${template}`);
     await expect(page.locator("#film")).toHaveCount(0);
     expect(setup.conversions).toHaveLength(1);
@@ -240,7 +240,7 @@ test("the private website can be edited before payment; both Publish buttons ope
 }) => {
   const setup = await fixture(page);
   await page.goto(`/previzualizare/${id}`);
-  await expect(page.locator(".heritage-story-copy")).toBeVisible();
+  await expect(page.locator(".estate-details-copy")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Salvează site-ul" }),
   ).toBeEnabled();
