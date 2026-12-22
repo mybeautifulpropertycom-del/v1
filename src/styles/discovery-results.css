@@ -617,8 +617,12 @@
     padding: 0 8px 16px;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #ccbca4 transparent;
+    scrollbar-width: none;
+  }
+
+  .discovery-results[data-has-listings]
+    .discovery-results-column::-webkit-scrollbar {
+    display: none;
   }
 
   .discovery-results-map {

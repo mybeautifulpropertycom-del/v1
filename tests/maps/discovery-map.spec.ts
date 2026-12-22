@@ -93,6 +93,7 @@ test("desktop results scroll beside a stationary map that follows the list", asy
   const search = "/cauta/de-vanzare/apartamente/bucuresti";
   await page.goto(search);
   const list = page.locator(".discovery-results-column");
+  await expect(list).toHaveCSS("scrollbar-width", "none");
   const map = page.getByRole("complementary", { name: "Harta proprietăților" });
   const first = map.getByRole("button", { name: /Apartament în buget/ });
   const last = map.getByRole("button", { name: /Apartament cu trei camere/ });
