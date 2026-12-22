@@ -413,6 +413,10 @@ export async function mockGoogleMaps(page: Page) {
         if (options?.styles) node.dataset.styledMap = "true";
       }
       panTo() {}
+      addListener(event: string, callback: () => void) {
+        this.node.addEventListener(event, callback);
+        return { remove: () => this.node.removeEventListener(event, callback) };
+      }
       setZoom() {}
       fitBounds() {}
       setCenter() {}
@@ -473,7 +477,9 @@ export async function mockGoogleMaps(page: Page) {
       onAdd = () => {};
       draw = () => {};
       onRemove = () => {};
-      static preventMapHitsAndGesturesFrom() {}
+      static preventMapHitsAndGesturesFrom(element: HTMLElement) {
+        element.addEventListener("click", (event) => event.stopPropagation());
+      }
       setMap(map: MockMap | null) {
         if (this.map) this.onRemove();
         this.map = map;

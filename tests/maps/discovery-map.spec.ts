@@ -305,3 +305,76 @@ test("properties at the same address have individual price markers and galleries
     await expect(second).toBeFocused();
   }
 });
+
+test.describe("phone map previews", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  for (const [path, title] of [
+    ["/cauta/de-vanzare/apartamente/bucuresti", "Apartament în buget"],
+    ["/cauta/agentia-verde", "Casa managerului"],
+  ]) {
+    test(`gallery controls stay separate and outside taps dismiss ${path}`, async ({
+      page,
+    }) => {
+      await mockGoogleMaps(page);
+      await page.goto(path);
+      const map = page.getByRole("complementary", {
+        name: "Harta proprietăților",
+      });
+      const marker = map.getByRole("button", { name: new RegExp(title + ",") });
+      const details = map.getByRole("region", {
+        name: "Proprietăți la această adresă",
+      });
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await marker.tap();
+        const close = details.getByRole("button", {
+          name: "Închide detaliile de pe hartă",
+        });
+        const next = details.getByRole("button", {
+          name: "Fotografia următoare",
+        });
+        await expect(next).toBeVisible();
+        const [closeBox, nextBox, countBox] = await Promise.all([
+          close.boundingBox(),
+          next.boundingBox(),
+          details.locator(".discovery-gallery-count").boundingBox(),
+        ]);
+        expect(closeBox!.width).toBeLessThan(nextBox!.width);
+        expect(closeBox!.y + closeBox!.height + 4).toBeLessThan(nextBox!.y);
+        expect(nextBox!.y + nextBox!.height).toBeLessThan(countBox!.y);
+        expect(
+          await details.evaluate((el) => el.scrollHeight - el.clientHeight),
+        ).toBeLessThanOrEqual(1);
+        const firstPhoto = await details.getByRole("img").getAttribute("src");
+        await next.tap();
+        await expect(details.getByRole("img")).not.toHaveAttribute(
+          "src",
+          firstPhoto!,
+        );
+        await expect(details).toBeVisible();
+        // A non-control tap inside the card must keep it open.
+        await details.getByRole("heading").tap();
+        await expect(details).toBeVisible();
+        await page.screenshot({
+          path: `/workspace/previews/map-preview-controls-${title.startsWith("Casa") ? "agency" : "search"}-${width}.png`,
+        });
+        const mapBox = (await map.boundingBox())!;
+        await page.touchscreen.tap(mapBox.x + 4, mapBox.y + 55);
+        await expect(details).toHaveCount(0);
+        await expect(marker).toHaveAttribute("aria-pressed", "false");
+        await marker.tap();
+        await expect(details).toBeVisible();
+        await page.getByRole("heading", { level: 1 }).tap();
+        await expect(details).toHaveCount(0);
+        await marker.tap();
+        await close.tap();
+        await expect(details).toHaveCount(0);
+        await expect(marker).toBeFocused();
+      }
+    });
+  }
+});

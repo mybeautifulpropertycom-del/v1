@@ -712,7 +712,7 @@
   }
 
   .discovery-map-gallery {
-    aspect-ratio: 5 / 2;
+    aspect-ratio: 16 / 7;
   }
 
   .discovery-map-property-body {
@@ -746,10 +746,23 @@
     display: none;
   }
 
-  .discovery-map-close,
+  .discovery-map-close {
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .discovery-map-close svg {
+    width: 14px;
+    height: 14px;
+  }
+
   .discovery-map-gallery > button {
-    width: 42px;
-    height: 42px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
   }
 }
 

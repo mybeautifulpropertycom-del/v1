@@ -385,14 +385,34 @@ function MapSelection({
 }: {
   listing: MapListing;
   galleries: Map<string, string[]>;
-  onClose: () => void;
+  onClose: (restoreFocus?: boolean) => void;
 }) {
+  const selection = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeButton.current?.focus({ preventScroll: true });
   }, []);
+  useEffect(() => {
+    function dismissOutside(event: MouseEvent) {
+      const card = selection.current;
+      const target = event.target;
+      if (!card || !(target instanceof Node) || card.contains(target)) return;
+      // Another price selects that listing directly, without dismissing it first.
+      if (
+        target instanceof Element &&
+        target.closest(".discovery-map-marker") &&
+        card.closest(".discovery-results-map")?.contains(target)
+      )
+        return;
+      onClose(false);
+    }
+    // Capture also receives taps consumed by Google's map event handlers.
+    document.addEventListener("click", dismissOutside, true);
+    return () => document.removeEventListener("click", dismissOutside, true);
+  }, [onClose]);
   return (
     <section
+      ref={selection}
       className="discovery-map-selection"
       aria-label="Proprietăți la această adresă"
       onKeyDown={(event) => {
@@ -406,7 +426,7 @@ function MapSelection({
         ref={closeButton}
         type="button"
         className="discovery-map-close"
-        onClick={onClose}
+        onClick={() => onClose()}
         aria-label="Închide detaliile de pe hartă"
       >
         <X size={18} aria-hidden="true" />
@@ -472,6 +492,7 @@ export function DiscoveryResultsMap({
     let current = true;
     let failed = false;
     const markers: MapMarker[] = [];
+    let mapClickListener: google.maps.MapsEventListener | undefined;
     let listingObserver: IntersectionObserver | undefined;
     const active = () => current && !failed;
     const unavailable = () => {
@@ -511,6 +532,9 @@ export function DiscoveryResultsMap({
           streetViewControl: false,
           fullscreenControl: false,
           zoomControl: true,
+        });
+        mapClickListener = map.addListener("click", () => {
+          if (active()) setSelected(null);
         });
         const bounds = new core.LatLngBounds();
         for (const point of points) {
@@ -553,6 +577,7 @@ export function DiscoveryResultsMap({
       current = false;
       window.clearTimeout(timer);
       window.removeEventListener("mbp-maps-error", unavailable);
+      mapClickListener?.remove();
       listingObserver?.disconnect();
       for (const overlay of new Set(markers.map(({ overlay }) => overlay)))
         overlay.setMap(null);
@@ -611,9 +636,10 @@ export function DiscoveryResultsMap({
               key={selected.href}
               listing={selected}
               galleries={galleries.current}
-              onClose={() => {
+              onClose={(restoreFocus = true) => {
                 setSelected(null);
-                selectedTrigger.current?.focus({ preventScroll: true });
+                if (restoreFocus)
+                  selectedTrigger.current?.focus({ preventScroll: true });
               }}
             />
           )}
