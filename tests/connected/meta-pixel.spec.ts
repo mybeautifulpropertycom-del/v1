@@ -1,40 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADVERTISING_CONSENT_KEY } from "../../src/lib/advertising-consent";
 
 const origin = "https://urmatoarea-proprietate.ro";
 const sdk = `(()=>{const q=window.fbq; q.callMethod=function(){window.__metaCalls.push(Array.from(arguments));};const pending=q.queue.splice(0);for(const args of pending)q.callMethod.apply(q,args);})();`;
-async function fixture(
-  page: Page,
-  options: { accepted?: boolean; delayed?: boolean } = {},
-) {
+async function fixture(page: Page, options: { delayed?: boolean } = {}) {
   let requests = 0;
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.addInitScript(
-    ({ key, accepted }) => {
-      const browser = window as any;
-      browser.__metaCalls = [];
-      browser.__googleCalls = [];
-      browser.gtag = (...args: unknown[]) => browser.__googleCalls.push(args);
-      if (accepted !== undefined)
-        localStorage.setItem(
-          key,
-          JSON.stringify({
-            version: 1,
-            marketing: accepted,
-            expiresAt: Date.now() + 60_000,
-          }),
-        );
-      document.addEventListener("click", (event) => {
-        const target = event.target as Element;
-        if (target.closest('a[href^="tel:"],a[href^="https://wa.me/"]'))
-          event.preventDefault();
-      });
-    },
-    { key: ADVERTISING_CONSENT_KEY, accepted: options.accepted },
-  );
+  await page.addInitScript(() => {
+    const browser = window as any;
+    browser.__metaCalls = [];
+    browser.__googleCalls = [];
+    browser.gtag = (...args: unknown[]) => browser.__googleCalls.push(args);
+    document.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      if (target.closest('a[href^="tel:"],a[href^="https://wa.me/"]'))
+        event.preventDefault();
+    });
+  });
   // Render the actual application at its production hostname; all traffic is
   // fulfilled locally and both ad vendors are intercepted, with no live events.
   await page.route(origin + "/**", async (route) => {
@@ -65,39 +49,36 @@ async function events(page: Page) {
   );
 }
 
-test("Pixel remains absent after refusal and the choice survives reload", async ({
+test("Pixel starts automatically on the homepage without cookie controls", async ({
   page,
 }) => {
   const meta = await fixture(page);
   await page.goto(origin);
+  await expect
+    .poll(async () => (await events(page)).map((args) => args[2]))
+    .toEqual(["PageView"]);
+  expect(meta.requests()).toBe(1);
   await expect(
-    page.getByRole("region", { name: "Alegi cum folosim cookie-urile" }),
-  ).toBeVisible();
-  expect(meta.requests()).toBe(0);
-  await page
-    .getByRole("button", { name: "Refuză publicitatea", exact: true })
-    .click();
+    page.locator(".advertising-consent, .advertising-preferences"),
+  ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Preferințe cookie" }),
-  ).toBeVisible();
+    page.getByRole("button", {
+      name: /Acceptă publicitatea|Refuză publicitatea|Preferințe cookie/,
+    }),
+  ).toHaveCount(0);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Preferințe cookie" }),
-  ).toBeVisible();
-  expect(meta.requests()).toBe(0);
-  expect(await events(page)).toEqual([]);
+  await expect
+    .poll(async () => (await events(page)).map((args) => args[2]))
+    .toEqual(["PageView"]);
+  expect(meta.requests()).toBe(2);
 });
 
-test("consent loads one Pixel and tracks public content; withdrawal stops further contacts", async ({
+test("mobile properties load one Pixel automatically and track content and contact without a banner", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const meta = await fixture(page);
   await page.goto(origin + "/owner-contact-test-editorial");
-  expect(meta.requests()).toBe(0);
-  await page
-    .getByRole("button", { name: "Acceptă publicitatea", exact: true })
-    .click();
   await expect
     .poll(async () => (await events(page)).map((args) => args[2]))
     .toEqual(["PageView", "ViewContent"]);
@@ -114,23 +95,16 @@ test("consent loads one Pixel and tracks public content; withdrawal stops furthe
         (await events(page)).filter((args) => args[2] === "Contact").length,
     )
     .toBe(1);
-  await page.getByRole("button", { name: "Preferințe cookie" }).click();
-  await page
-    .getByRole("button", { name: "Refuză publicitatea", exact: true })
-    .click();
+  await page.locator('#contact a[href^="https://wa.me/"]').click();
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as any).__metaCalls.some(
-          (args: any[]) => args[0] === "consent" && args[1] === "revoke",
-        ),
-      ),
+    .poll(
+      async () =>
+        (await events(page)).filter((args) => args[2] === "Contact").length,
     )
-    .toBe(true);
-  await page.locator('#contact a[href^="tel:"]').click();
-  expect(
-    (await events(page)).filter((args) => args[2] === "Contact"),
-  ).toHaveLength(1);
+    .toBe(2);
+  await expect(
+    page.locator(".advertising-consent, .advertising-preferences"),
+  ).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );
@@ -139,7 +113,7 @@ test("consent loads one Pixel and tracks public content; withdrawal stops furthe
 test("a rejected request is not a Lead, while a confirmed viewing is counted without form data", async ({
   page,
 }) => {
-  await fixture(page, { accepted: true });
+  await fixture(page);
   let attempts = 0;
   await page.route(origin + "/api/inquiries", (route) =>
     route.fulfill(
@@ -177,19 +151,19 @@ test("a rejected request is not a Lead, while a confirmed viewing is counted wit
   expect(JSON.stringify(await events(page))).not.toContain("0712345678");
 });
 
-test("a delayed SDK never sends events that were revoked while loading", async ({
+test("a delayed SDK drops pending events when navigation enters a protected URL", async ({
   page,
 }) => {
   const meta = await fixture(page, { delayed: true });
-  await page.goto(origin);
-  await page
-    .getByRole("button", { name: "Acceptă publicitatea", exact: true })
-    .click();
+  await page.goto(origin, { waitUntil: "domcontentloaded" });
   await expect.poll(meta.requests).toBe(1);
-  await page.getByRole("button", { name: "Preferințe cookie" }).click();
-  await page
-    .getByRole("button", { name: "Refuză publicitatea", exact: true })
-    .click();
+  await page.evaluate(() => {
+    window.history.pushState(
+      null,
+      "",
+      "/modele/minimal?email=private@example.com",
+    );
+  });
   await expect
     .poll(() => page.evaluate(() => (window as any).fbq?.queue?.at(-1)?.[1]))
     .toBe("revoke");
@@ -203,7 +177,7 @@ test("a delayed SDK never sends events that were revoked while loading", async (
 test("previews, credential URLs, and non-production hosts never load this Pixel", async ({
   page,
 }) => {
-  const meta = await fixture(page, { accepted: true });
+  const meta = await fixture(page);
   for (const url of [
     "http://127.0.0.1:3002/",
     origin + "/modele/minimal?email=private@example.com",

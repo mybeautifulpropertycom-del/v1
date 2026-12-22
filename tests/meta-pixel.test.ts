@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  ADVERTISING_CONSENT_KEY,
-  isAdvertisingLocation,
-  parseAdvertisingConsent,
-  reloadAdvertisingConsent,
-  saveAdvertisingConsent,
-} from "../src/lib/advertising-consent";
+import { isAdvertisingLocation } from "../src/lib/advertising-location";
 import {
   META_PIXEL_ID,
   registerMetaProperty,
-  syncAdvertisingPermission,
+  syncMetaPixelLocation,
   trackMetaPageView,
   trackMetaSearch,
   trackMetaPropertyContact,
@@ -49,47 +43,19 @@ test("advertising is restricted to the platform and refuses secret-bearing and p
     assert.equal(isAdvertisingLocation(new URL(url)), false, url);
 });
 
-test("consent parsing denies missing, malformed, expired or unknown versions", () => {
-  const now = 1000;
-  for (const value of [
-    null,
-    "{",
-    "{}",
-    "true",
-    '{"version":2,"marketing":true,"expiresAt":5000}',
-    '{"version":1,"marketing":"true","expiresAt":5000}',
-    '{"version":1,"marketing":true,"expiresAt":500}',
-  ])
-    assert.equal(parseAdvertisingConsent(value, now), null);
-  assert.deepEqual(
-    parseAdvertisingConsent(
-      '{"version":1,"marketing":false,"expiresAt":5000}',
-      now,
-    ),
-    { version: 1, marketing: false, expiresAt: 5000 },
-  );
-});
-
-function environment(consent: boolean | null, loaded = true) {
+function environment(permitted = true, loaded = true) {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const previousDocument = Object.getOwnPropertyDescriptor(
     globalThis,
     "document",
   );
   const storage = new Map<string, string>();
-  if (consent !== null)
-    storage.set(
-      ADVERTISING_CONSENT_KEY,
-      JSON.stringify({
-        version: 1,
-        marketing: consent,
-        expiresAt: Date.now() + 60_000,
-      }),
-    );
   const calls: unknown[][] = [];
   const scripts: unknown[] = [];
   const browser: any = new EventTarget();
-  browser.location = new URL("https://urmatoarea-proprietate.ro/");
+  browser.location = new URL(
+    permitted ? "https://urmatoarea-proprietate.ro/" : "http://localhost:3002/",
+  );
   browser.crypto = globalThis.crypto;
   browser.localStorage = {
     getItem: (key: string) => storage.get(key) ?? null,
@@ -117,14 +83,12 @@ function environment(consent: boolean | null, loaded = true) {
     value: doc,
     configurable: true,
   });
-  reloadAdvertisingConsent();
   return {
     browser,
     calls,
     scripts,
     storage,
     restore() {
-      reloadAdvertisingConsent();
       if (previousWindow)
         Object.defineProperty(globalThis, "window", previousWindow);
       else delete (globalThis as any).window;
@@ -135,8 +99,8 @@ function environment(consent: boolean | null, loaded = true) {
   };
 }
 
-test("no Meta SDK or events before consent; navigation and content are deduplicated after consent", () => {
-  const env = environment(null);
+test("Meta starts automatically only on the main domain and deduplicates navigation and content", () => {
+  const env = environment(false);
   let unregister: undefined | (() => void);
   try {
     trackMetaPageView();
@@ -144,7 +108,7 @@ test("no Meta SDK or events before consent; navigation and content are deduplica
     trackMetaSignup("private-account");
     assert.deepEqual(env.calls, []);
     assert.deepEqual(env.scripts, []);
-    saveAdvertisingConsent(true);
+    env.browser.location = new URL("https://urmatoarea-proprietate.ro/");
     unregister = registerMetaProperty({
       slug: "public-listing",
       type: "House",
@@ -227,8 +191,8 @@ test("contact and publisher conversions have distinct events, no personal fields
       JSON.stringify(env.calls).includes("private-account-id"),
       false,
     );
-    saveAdvertisingConsent(false);
-    syncAdvertisingPermission(false);
+    env.browser.location.pathname = "/previzualizare/private";
+    syncMetaPixelLocation(false);
     const count = events.length;
     trackMetaPropertyContact("phone");
     trackMetaSignup("new-account");
@@ -243,7 +207,7 @@ test("contact and publisher conversions have distinct events, no personal fields
   }
 });
 
-test("withdrawal removes buffered events before a delayed SDK can send them", () => {
+test("protected navigation removes buffered events before a delayed SDK can send them", () => {
   const env = environment(true, false);
   try {
     trackMetaPageView();
@@ -254,8 +218,8 @@ test("withdrawal removes buffered events before a delayed SDK can send them", ()
         String(args[0]).startsWith("track"),
       ),
     );
-    saveAdvertisingConsent(false);
-    syncAdvertisingPermission(false);
+    env.browser.location.pathname = "/previzualizare/private";
+    syncMetaPixelLocation(false);
     assert.equal(
       env.browser.fbq.queue.some((args: any[]) =>
         String(args[0]).startsWith("track"),

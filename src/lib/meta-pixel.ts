@@ -1,7 +1,4 @@
-import {
-  canUseAdvertising,
-  readAdvertisingConsent,
-} from "./advertising-consent";
+import { canUseAdvertising } from "./advertising-location";
 import { PLATFORM_DOMAIN } from "./platform-brand";
 import type { PropertyContactAction } from "./google-ads";
 
@@ -28,7 +25,6 @@ type MetaWindow = Window & {
   fbq?: MetaPixel;
   _fbq?: MetaPixel;
   mbpMeta?: MetaState;
-  gtag?: (...args: unknown[]) => void;
 };
 let content: (PropertyContent & { path: string }) | null = null;
 
@@ -43,62 +39,27 @@ function state() {
   });
 }
 
-function clearAdvertisingCookies() {
-  for (const pair of document.cookie.split(";")) {
-    const name = pair.split("=")[0].trim();
-    if (!/^_fb[pc]$|^_gcl_/.test(name)) continue;
-    for (const domain of [
-      "",
-      `; Domain=${PLATFORM_DOMAIN}`,
-      `; Domain=.${PLATFORM_DOMAIN}`,
-    ])
-      document.cookie = `${name}=; Path=/; Max-Age=0; Secure; SameSite=Lax${domain}`;
-  }
-  try {
-    for (const key of Object.keys(window.localStorage))
-      if (key.startsWith(oncePrefix)) window.localStorage.removeItem(key);
-  } catch {
-    /* Revocation must also work without storage access. */
-  }
-}
-
-export function syncAdvertisingPermission(granted: boolean) {
+// Suspend queued advertising when navigation enters a protected URL.
+export function syncMetaPixelLocation(permitted: boolean) {
   if (
     typeof window === "undefined" ||
     window.location.hostname !== PLATFORM_DOMAIN
   )
     return;
+  if (permitted) return;
   const browser = window as MetaWindow;
   const runtime = state();
-  if (!granted) {
-    if (browser.fbq && runtime.initialized) {
-      // Do not flush buffered events if consent was withdrawn before the SDK loaded.
-      if (!browser.fbq.callMethod && browser.fbq.queue) {
-        browser.fbq.queue = browser.fbq.queue.filter(
-          (args) => !String(args[0]).startsWith("track"),
-        );
-      }
-      browser.fbq("consent", "revoke");
+  if (browser.fbq && runtime.initialized) {
+    if (!browser.fbq.callMethod && browser.fbq.queue) {
+      browser.fbq.queue = browser.fbq.queue.filter(
+        (args) => !String(args[0]).startsWith("track"),
+      );
     }
-    if (readAdvertisingConsent()?.marketing !== true) {
-      clearAdvertisingCookies();
-      runtime.completed.clear();
-    }
-    runtime.granted = false;
-    runtime.lastPage = null;
-    runtime.lastContent = null;
+    browser.fbq("consent", "revoke");
   }
-  // Reuse the site's existing Google Consent Mode configuration.
-  const permission = granted ? "granted" : "denied";
-  try {
-    browser.gtag?.("consent", "update", {
-      ad_storage: permission,
-      ad_user_data: permission,
-      ad_personalization: permission,
-    });
-  } catch {
-    /* Advertising must never interrupt the website. */
-  }
+  runtime.granted = false;
+  runtime.lastPage = null;
+  runtime.lastContent = null;
 }
 
 function ensureMetaPixel() {

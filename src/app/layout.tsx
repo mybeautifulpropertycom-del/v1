@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AdvertisingConsentControls } from "@/components/advertising-consent";
+import { MetaPixelTracking } from "@/components/meta-pixel-tracking";
 import type { Metadata } from "next";
 import Script from "next/script";
 import "@fontsource-variable/dm-sans";
@@ -44,7 +44,7 @@ export default function RootLayout({
       <body>
         {children}
         <Suspense fallback={null}>
-          <AdvertisingConsentControls />
+          <MetaPixelTracking />
         </Suspense>
         <Script id="platform-google-tag" strategy="beforeInteractive">
           {`
