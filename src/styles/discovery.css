@@ -242,9 +242,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(7px, 0.85vw, 13px);
 }
-.discovery-room-choices {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .discovery-city-choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

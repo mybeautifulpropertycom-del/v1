@@ -12,12 +12,7 @@ test.describe("homepage on a phone", () => {
     context,
   }) => {
     await page.goto("/");
-    for (const name of [
-      "Vreau să cumpăr",
-      "Apartament",
-      "2",
-      "București / Ilfov",
-    ]) {
+    for (const name of ["Vreau să cumpăr", "Apartament", "București / Ilfov"]) {
       await page.getByRole("button", { name, exact: true }).tap();
     }
     // Simulate the browser bars retracting while the longer budget step is open.
@@ -73,7 +68,7 @@ test.describe("homepage on a phone", () => {
   });
 });
 
-test("the mobile quiz filters by rooms, city and inclusive budget, then opens the listing", async ({
+test("the mobile quiz filters by property type, city and inclusive budget without rooms", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -111,18 +106,14 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
   await expect(propertyCards.locator("img")).toHaveCount(4);
   await expect(propertyCards.locator("svg")).toHaveCount(0);
   await page.getByRole("button", { name: "Apartament", exact: true }).click();
-  await expect(page.getByRole("form").getByRole("button")).toHaveText([
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8+",
-    "Înapoi",
-  ]);
-  await page.getByRole("button", { name: "2", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "În ce oraș cauți?" }),
+  ).toBeFocused();
+  await expect(mobileProgress).toHaveAttribute("aria-valuemax", "4");
+  await expect(mobileProgress).toHaveAttribute("aria-valuenow", "3");
+  await expect(page.getByText("Număr de camere", { exact: true })).toHaveCount(
+    0,
+  );
   const cities = page.locator(".discovery-city-choices").getByRole("button");
   await expect(cities).toHaveCount(8);
   await expect(cities.first()).toHaveText("București / Ilfov");
@@ -134,7 +125,7 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
   await page
     .getByRole("button", { name: "București / Ilfov", exact: true })
     .click();
-  await expect(mobileProgress).toHaveAttribute("aria-valuenow", "5");
+  await expect(mobileProgress).toHaveAttribute("aria-valuenow", "4");
   await expect(
     page.getByRole("form").locator(".discovery-choices button"),
   ).toHaveText([
@@ -146,7 +137,7 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
     "€1.000.000+",
   ]);
   await page.getByRole("button", { name: "Înapoi" }).click();
-  await expect(mobileProgress).toHaveAttribute("aria-valuenow", "4");
+  await expect(mobileProgress).toHaveAttribute("aria-valuenow", "3");
   await expect(
     page.getByRole("button", { name: "București / Ilfov" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -159,7 +150,7 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
     .getByRole("button", { name: "€50.000 – €100.000", exact: true })
     .click();
   await expect(page).toHaveURL(
-    /\/cauta\/de-vanzare\/apartamente\/2-camere\/bucuresti-ilfov\?min=50000&max=100000&moneda=eur$/,
+    /\/cauta\/de-vanzare\/apartamente\/bucuresti-ilfov\?min=50000&max=100000&moneda=eur$/,
   );
   const header = page.getByRole("banner");
   await expect(
@@ -172,11 +163,11 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("heading", {
-      name: "2 proprietăți potrivite pentru tine",
+      name: "3 proprietăți potrivite pentru tine",
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("Apartamente cu 3 camere de vânzare în București / Ilfov", {
+    page.getByText("Apartamente de vânzare în București / Ilfov", {
       exact: true,
     }),
   ).toBeVisible();
@@ -185,6 +176,7 @@ test("the mobile quiz filters by rooms, city and inclusive budget, then opens th
   ).toHaveCount(0);
   await expect(page.locator(".discovery-listing h2")).toHaveText([
     "Apartament în buget",
+    "Apartament cu trei camere",
     "Apartament în Voluntari",
   ]);
   await expect(
@@ -266,21 +258,20 @@ test("canonical landing pages and the rent quiz show matching published listings
   await page.goto("/");
   await page.getByRole("button", { name: "Vreau să închiriez" }).click();
   await page.getByRole("button", { name: "Casă / Vilă", exact: true }).click();
-  await page.getByRole("button", { name: "3", exact: true }).click();
   await page.getByRole("button", { name: "București / Ilfov" }).click();
   await expect(
     page.getByRole("heading", { name: "Care este bugetul tău lunar?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "€500 – €800", exact: true }).click();
   await expect(page).toHaveURL(
-    /\/cauta\/de-inchiriat\/case\/3-camere\/bucuresti-ilfov\?min=500&max=800&moneda=eur$/,
+    /\/cauta\/de-inchiriat\/case\/bucuresti-ilfov\?min=500&max=800&moneda=eur$/,
   );
   await expect(
     page.getByRole("heading", { name: "Casă de închiriat" }),
   ).toBeVisible();
   await expect(page.locator(".discovery-listing")).toHaveCount(1);
   await expect(page).toHaveTitle(
-    "Casă sau vilă cu 3 dormitoare de închiriat în București / Ilfov",
+    "Casă sau vilă de închiriat în București / Ilfov",
   );
   await page.goto("/cauta/de-vanzare/case/2-camere/cluj-napoca");
   await expect(
@@ -296,26 +287,26 @@ test("canonical landing pages and the rent quiz show matching published listings
   );
 });
 
-test("the 8+ choice includes houses with at least eight bedrooms", async ({
+test("the house quiz includes matching houses with different bedroom counts", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Vreau să cumpăr" }).click();
   await page.getByRole("button", { name: "Casă / Vilă", exact: true }).click();
-  await page.getByRole("button", { name: "8+", exact: true }).click();
   await page.getByRole("button", { name: "București / Ilfov" }).click();
   await page
     .getByRole("button", { name: "€200.000 – €500.000", exact: true })
     .click();
 
-  await expect(page).toHaveURL(/\/case\/8-plus-camere\/bucuresti-ilfov\?/);
+  await expect(page).toHaveURL(/\/case\/bucuresti-ilfov\?/);
   await expect(page.locator(".discovery-listing h2")).toHaveText([
+    "Casă cu 7 camere",
     "Casă cu 8 camere",
     "Casă cu 9 camere",
   ]);
 });
 
-test("studio searches skip the bedroom step and show studios without a separate bedroom", async ({
+test("studio searches use the same four steps and include studios without a separate bedroom", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -351,6 +342,7 @@ test("the editorial homepage lets visitors revisit completed steps and find matc
     page.getByRole("navigation", { name: "Etapele căutării" }),
   ).toHaveCount(0);
   const stages = page.getByRole("list", { name: "Progresul căutării" });
+  await expect(stages.locator(":scope > li")).toHaveCount(4);
   await expect(stages.getByRole("button", { name: "Buget" })).toHaveCount(0);
   const buy = page.getByRole("button", { name: "Vreau să cumpăr" });
   await buy.click();
@@ -361,7 +353,6 @@ test("the editorial homepage lets visitors revisit completed steps and find matc
   await expect(buy).toHaveAttribute("aria-pressed", "true");
   await buy.click();
   await page.getByRole("button", { name: "Apartament", exact: true }).click();
-  await page.getByRole("button", { name: "2", exact: true }).click();
   const cities = page.locator(".discovery-city-choices").getByRole("button");
   await expect(cities).toHaveCount(9);
   await expect(cities.first()).toHaveText("București / Ilfov");
@@ -373,7 +364,7 @@ test("the editorial homepage lets visitors revisit completed steps and find matc
   await expect(page.getByRole("button", { name: "Ploiești" })).toBeVisible();
   await page.getByRole("button", { name: "Cluj-Napoca", exact: true }).click();
   await page.getByRole("button", { name: "€50.000 – €100.000" }).press("Enter");
-  await expect(page).toHaveURL(/\/2-camere\/cluj-napoca\?/);
+  await expect(page).toHaveURL(/\/apartamente\/cluj-napoca\?/);
   await expect(
     page.getByRole("link", { name: "Toate localitățile" }),
   ).toHaveCount(0);

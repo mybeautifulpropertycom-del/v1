@@ -8,26 +8,18 @@ import {
   discoveryCities,
   discoveryPath,
   type DiscoveryCategory,
-  type DiscoveryRooms,
   type ListingKind,
 } from "@/lib/property-discovery";
 
 const questions = [
   "Ce vrei să faci?",
   "Ce tip de proprietate cauți?",
-  "De câte camere ai nevoie?",
   "În ce oraș cauți?",
   "Care este bugetul tău?",
 ];
 
-const steps = ["Ofertă", "Proprietate", "Camere", "Localitate", "Buget"];
-const timelineSteps = [
-  "Ofertă",
-  "Tipul proprietății",
-  "Număr de camere",
-  "Localitate",
-  "Buget",
-];
+const steps = ["Ofertă", "Proprietate", "Localitate", "Buget"];
+const timelineSteps = ["Ofertă", "Tipul proprietății", "Localitate", "Buget"];
 const transactions = [
   ["sale", "Vreau să cumpăr", House],
   ["rent", "Vreau să închiriez", KeyRound],
@@ -54,7 +46,6 @@ const propertyTypes = [
   label: string;
   image: string;
 }[];
-const roomOptions = [1, 2, 3, 4, 5, 6, 7, "8+"] as const;
 
 type Budget = readonly [min: number, max?: number];
 const budgets = {
@@ -97,16 +88,12 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
   const [transaction, setTransaction] =
     useState<DiscoveryCategory["transaction"]>();
   const [kind, setKind] = useState<(typeof propertyTypes)[number]["kind"]>();
-  const [rooms, setRooms] = useState<DiscoveryRooms>();
   const [city, setCity] = useState<string>();
   const [showMoreCities, setShowMoreCities] = useState(false);
   const [budget, setBudget] = useState<Budget>();
   const [isPending, startTransition] = useTransition();
-  const isStudioSearch = kind === "garsoniere";
-  const visibleSteps = steps
-    .map((label, index) => ({ label, index }))
-    .filter(({ index }) => !isStudioSearch || index !== 2);
-  const stepNumber = visibleSteps.findIndex(({ index }) => index === step) + 1;
+  const visibleSteps = steps.map((label, index) => ({ label, index }));
+  const stepNumber = step + 1;
   const last = step === steps.length - 1;
 
   useEffect(() => {
@@ -119,18 +106,11 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
   }
 
   function selectBudget(option: Budget) {
-    if (
-      !transaction ||
-      !kind ||
-      (!rooms && !isStudioSearch) ||
-      !city ||
-      isPending
-    )
-      return;
+    if (!transaction || !kind || !city || isPending) return;
 
     const [min, max] = option;
     const target = discoveryPath(
-      { transaction, kind, rooms: isStudioSearch ? undefined : rooms, city },
+      { transaction, kind, city },
       { min, max, currency: "EUR", page: 1 },
     );
     setBudget(option);
@@ -151,7 +131,7 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
       aria-pressed={city === slug}
       onClick={() => {
         setCity(slug);
-        goTo(4);
+        goTo(3);
       }}
     >
       {name}
@@ -221,7 +201,7 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
               aria-pressed={kind === value}
               onClick={() => {
                 setKind(value);
-                goTo(value === "garsoniere" ? 3 : 2);
+                goTo(2);
               }}
             >
               <span className="discovery-type-photo">
@@ -238,23 +218,6 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
         </div>
       )}
       {step === 2 && (
-        <div className="discovery-choices discovery-room-choices">
-          {roomOptions.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={rooms === value}
-              onClick={() => {
-                setRooms(value);
-                goTo(3);
-              }}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
-      )}
-      {step === 3 && (
         <div className="discovery-choices discovery-city-choices">
           {cityButtons.slice(0, 8)}
           {cityToggle("discovery-city-toggle")}
@@ -294,7 +257,7 @@ export function DiscoveryQuiz({ editorial = false }: { editorial?: boolean }) {
       >
         <ArrowLeft size={16} aria-hidden="true" /> Înapoi
       </button>
-      {step === 3 && cityToggle("discovery-back discovery-more-cities")}
+      {step === 2 && cityToggle("discovery-back discovery-more-cities")}
     </div>
   );
 
