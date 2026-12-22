@@ -1,6 +1,7 @@
 # Meta Pixel și conversii
 
-Pixelul platformei: `1097658359994158`.
+Pixelul platformei: `1098809303272347`, în portofoliul de afaceri
+„Urmatoarea Proprietate”, asociat contului publicitar `1503938091921582`.
 Implementarea este în aplicație; nu adăugați încă un tag Meta în GTM sau încă un
 fragment în Vercel. Nu sunt necesare tokenuri, chei private sau o migrare SQL.
 Proiectul de producție pentru `urmatoarea-proprietate.ro` este `pucioasa-premium`.

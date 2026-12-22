@@ -2,7 +2,7 @@ import { canUseAdvertising } from "./advertising-location";
 import { PLATFORM_DOMAIN } from "./platform-brand";
 import type { PropertyContactAction } from "./google-ads";
 
-export const META_PIXEL_ID = "1097658359994158";
+export const META_PIXEL_ID = "1098809303272347";
 const scriptId = "platform-meta-pixel";
 const oncePrefix = "mbp:meta:completed:";
 type MetaCommand = unknown[];

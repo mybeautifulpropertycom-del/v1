@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const origin = "https://urmatoarea-proprietate.ro";
 const sdk = `(()=>{const q=window.fbq; q.callMethod=function(){window.__metaCalls.push(Array.from(arguments));};const pending=q.queue.splice(0);for(const args of pending)q.callMethod.apply(q,args);})();`;
+
+test.afterEach(async ({ page }) => {
+  // Finish local proxy responses before Playwright disposes the request context.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 async function fixture(page: Page, options: { delayed?: boolean } = {}) {
   let requests = 0;
   let release!: () => void;
@@ -87,7 +93,7 @@ test("mobile properties load one Pixel automatically and track content and conta
     await page.evaluate(() =>
       (window as any).__metaCalls.filter((args: any[]) => args[0] === "init"),
     ),
-  ).toEqual([["init", "1097658359994158"]]);
+  ).toEqual([["init", "1098809303272347"]]);
   await page.locator('#contact a[href^="tel:"]').click();
   await expect
     .poll(
