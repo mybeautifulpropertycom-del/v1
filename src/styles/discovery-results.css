@@ -753,7 +753,8 @@
     height: 28px;
   }
 
-  .discovery-map-close svg {
+  .discovery-map-close svg,
+  .discovery-map-gallery > button svg {
     width: 14px;
     height: 14px;
   }
@@ -761,8 +762,8 @@
   .discovery-map-gallery > button {
     top: 50%;
     transform: translateY(-50%);
-    width: 38px;
-    height: 38px;
+    width: 28px;
+    height: 28px;
   }
 }
 

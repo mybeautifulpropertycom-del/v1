@@ -343,7 +343,10 @@ test.describe("phone map previews", () => {
           next.boundingBox(),
           details.locator(".discovery-gallery-count").boundingBox(),
         ]);
-        expect(closeBox!.width).toBeLessThan(nextBox!.width);
+        expect(closeBox!.width).toBe(nextBox!.width);
+        expect(closeBox!.height).toBe(nextBox!.height);
+        await expect(close.locator("svg")).toHaveCSS("width", "14px");
+        await expect(next.locator("svg")).toHaveCSS("width", "14px");
         expect(closeBox!.y + closeBox!.height + 4).toBeLessThan(nextBox!.y);
         expect(nextBox!.y + nextBox!.height).toBeLessThan(countBox!.y);
         expect(
