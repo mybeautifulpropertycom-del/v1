@@ -14,9 +14,14 @@ Proiectul de producție pentru `urmatoarea-proprietate.ro` este `pucioasa-premiu
   vizitatorilor; cerințele privind consimțământul trebuie evaluate separat.
 - Pixelul poate folosi cookie-uri și identificatori publicitari. Eliminarea
   bannerului nu înseamnă eliminarea cookie-urilor Pixelului.
-- Paginile de confirmare/resetare, previzualizările private, administrarea,
+- Paginile de confirmare/resetare, administrarea,
   conturile gestionate și adresele cu parametri necunoscuți sau fragmente de
   autentificare nu sunt trimise către Meta de această implementare.
+- Previzualizările nu emit PageView, ViewContent, Contact sau Lead. Excepția
+  este FirstListingPublished, după confirmarea publicării de către server,
+  din previzualizarea proprie `/previzualizare/<UUID>`, inclusiv `?from=intake`.
+  Atunci SDK-ul poate vedea adresa acelei previzualizări. Previzualizările
+  conturilor gestionate rămân excluse.
 - Navigarea către o adresă protejată suspendă evenimentele și golește comenzile
   de tracking încă în așteptarea SDK-ului. Nu există beacon `noscript`.
 - Configurația Google Ads din layout rămâne neschimbată, cu Consent Mode
@@ -66,6 +71,10 @@ Aplicația nu creează, nu lansează și nu finanțează campanii Meta.
 - Publicatori: CompleteRegistration. `registration_type=agency` separă conturile
   noi de agenție; `individual` nu presupune un anumit rol profesional.
 - Activarea publicatorilor: conversie personalizată pe FirstListingPublished.
+- Pentru prima campanie de atragere a publicatorilor, semnalul recomandat este
+  CompleteRegistration. Lead măsoară cererile pentru proprietăți și are alt scop.
+  Evenimentul de optimizare se selectează în setul de reclame. Confirmarea locală
+  a integrării nu înlocuiește primirea evenimentului în contul Meta real.
 - Pentru remarketing se pot folosi comportamentele de mai sus și paginile de
   înscriere/publicare. Campaniile care promovează imobile trebuie configurate
   conform categoriei și restricțiilor de audiență aplicabile în Meta.

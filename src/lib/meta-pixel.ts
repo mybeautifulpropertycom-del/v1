@@ -62,8 +62,8 @@ export function syncMetaPixelLocation(permitted: boolean) {
   runtime.lastContent = null;
 }
 
-function ensureMetaPixel() {
-  if (!canUseAdvertising()) return false;
+function ensureMetaPixel(publication = false) {
+  if (!canUseAdvertising(publication)) return false;
   const browser = window as MetaWindow;
   const runtime = state();
   try {
@@ -113,7 +113,8 @@ function sendMetaEvent(
   parameters: Record<string, string | boolean> = {},
   custom = false,
 ) {
-  if (!ensureMetaPixel()) return false;
+  if (!ensureMetaPixel(custom && name === "FirstListingPublished"))
+    return false;
   try {
     const id =
       window.crypto?.randomUUID?.() ??
@@ -203,7 +204,7 @@ function trackOnce(
   parameters: Record<string, string>,
   custom = false,
 ) {
-  if (!canUseAdvertising()) return;
+  if (!canUseAdvertising(custom && name === "FirstListingPublished")) return;
   const key = oncePrefix + name + ":" + accountId;
   const runtime = state();
   if (runtime.completed.has(key)) return;

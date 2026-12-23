@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { workspace, id } from "./workspace-fixture";
+import { propertyStorySource } from "../../src/lib/property-story";
+import { storyFixture } from "../story-fixture";
 
 const origin = "https://urmatoarea-proprietate.ro";
 const sdk = `(()=>{const q=window.fbq; q.callMethod=function(){window.__metaCalls.push(Array.from(arguments));};const pending=q.queue.splice(0);for(const args of pending)q.callMethod.apply(q,args);})();`;
@@ -115,6 +118,140 @@ test("mobile properties load one Pixel automatically and track content and conta
     390,
   );
 });
+
+test("successful registration reports CompleteRegistration without email or name", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route(
+    /https:\/\/[^/]+\.supabase\.co\/auth\/v1\/signup(?:\?|$)/,
+    (route) => {
+      const body = route.request().postDataJSON();
+      if (!body.email)
+        return route.fulfill({
+          status: 422,
+          json: {
+            code: 422,
+            error_code: "anonymous_provider_disabled",
+            msg: "Anonymous sign-ins are disabled",
+          },
+        });
+      return route.fulfill({
+        json: {
+          id: "82828282-8282-4282-8282-828282828282",
+          email: body.email,
+          aud: "authenticated",
+          role: "authenticated",
+          identities: [{ provider: "email" }],
+        },
+      });
+    },
+  );
+  await page.goto(origin + "/inregistrare");
+  await page.getByLabel("Nume complet").fill("Meta Registration Test");
+  await page
+    .getByLabel("Adresă de e-mail")
+    .fill("meta-registration@example.com");
+  await page.getByLabel("Parolă", { exact: true }).fill("Test-session-only-12");
+  await page
+    .getByRole("button", { name: "Creează contul", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Ți-am trimis un e-mail",
+  );
+  await expect
+    .poll(
+      async () =>
+        (await events(page)).filter(
+          (args) => args[2] === "CompleteRegistration",
+        ).length,
+    )
+    .toBe(1);
+  const registration = (await events(page)).find(
+    (args) => args[2] === "CompleteRegistration",
+  )!;
+  expect(registration[3]).toEqual({
+    audience: "publisher",
+    registration_type: "individual",
+  });
+  expect(JSON.stringify(registration)).not.toContain(
+    "meta-registration@example.com",
+  );
+  expect(JSON.stringify(registration)).not.toContain("Meta Registration Test");
+  expect(JSON.stringify(registration)).not.toContain(
+    "82828282-8282-4282-8282-828282828282",
+  );
+});
+
+for (const firstPublication of [true, false]) {
+  test(`private publication tracks FirstListingPublished only with server approval: ${firstPublication}`, async ({
+    page,
+  }) => {
+    const meta = await fixture(page);
+    const state = await workspace(page);
+    let published = false;
+    let confirmations = 0;
+    await page.route("**/api/property-story", (route) =>
+      route.fulfill({
+        json: {
+          draft: storyFixture(state.property),
+          source: propertyStorySource(state.property),
+        },
+      }),
+    );
+    await page.route("**/api/billing/checkout**", (route) => {
+      if (route.request().method() === "POST") {
+        expect(route.request().postDataJSON()).toMatchObject({
+          package: "photos",
+          publishFree: true,
+        });
+        published = true;
+        state.property.status = "published";
+      }
+      return route.fulfill({
+        json: {
+          enabled: true,
+          canPurchase: true,
+          paid: false,
+          allowed: published,
+          published,
+          package: published ? "photos" : null,
+          videoIncluded: false,
+          publicPath: "/123-palm-drive",
+        },
+      });
+    });
+    await page.route("**/api/properties/first-publication?*", (route) => {
+      expect(published).toBe(true);
+      expect(route.request().headers().authorization).toMatch(/^Bearer /);
+      confirmations++;
+      return route.fulfill({ json: { firstPublication } });
+    });
+    await page.goto(origin + `/previzualizare/${id}`);
+    await page
+      .locator(".inline-edit-toolbar")
+      .getByRole("button", { name: "Publică proprietatea" })
+      .click();
+    expect(meta.requests()).toBe(0);
+    expect(await events(page)).toEqual([]);
+    await page
+      .getByRole("button", { name: "Publică proprietatea · Gratuit" })
+      .click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "Site-ul proprietății a fost publicat",
+    );
+    await expect.poll(() => confirmations).toBe(1);
+    if (firstPublication) {
+      await expect
+        .poll(async () => (await events(page)).map((args) => args[2]))
+        .toEqual(["FirstListingPublished"]);
+      expect(meta.requests()).toBe(1);
+    } else {
+      expect(await events(page)).toEqual([]);
+      expect(meta.requests()).toBe(0);
+    }
+  });
+}
 
 test("a rejected request is not a Lead, while a confirmed viewing is counted without form data", async ({
   page,

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAdvertisingLocation } from "../src/lib/advertising-location";
+import {
+  isAdvertisingLocation,
+  isPublicationAdvertisingLocation,
+} from "../src/lib/advertising-location";
 import {
   META_PIXEL_ID,
   registerMetaProperty,
@@ -227,6 +230,54 @@ test("protected navigation removes buffered events before a delayed SDK can send
       false,
     );
     assert.deepEqual(env.browser.fbq.queue.at(-1), ["consent", "revoke"]);
+  } finally {
+    env.restore();
+  }
+});
+
+test("only confirmed first-publication tracking can run in an owner's preview", () => {
+  const env = environment(true);
+  const preview =
+    "https://urmatoarea-proprietate.ro/previzualizare/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  try {
+    env.browser.location = new URL(preview + "?from=intake");
+    assert.equal(isAdvertisingLocation(env.browser.location), false);
+    assert.equal(isPublicationAdvertisingLocation(env.browser.location), true);
+    trackMetaPageView();
+    trackMetaPropertyContact("inquiry");
+    trackMetaSignup("preview-account");
+    assert.deepEqual(env.calls, []);
+
+    trackMetaFirstPublication("preview-account");
+    trackMetaFirstPublication("preview-account");
+    const sent = env.calls.filter((args) =>
+      String(args[0]).startsWith("track"),
+    );
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][0], "trackSingleCustom");
+    assert.equal(sent[0][2], "FirstListingPublished");
+    assert.deepEqual(sent[0][3], { audience: "publisher" });
+    assert.equal(JSON.stringify(sent).includes("preview-account"), false);
+
+    for (const url of [
+      preview.replace("https:", "http:"),
+      preview.replace("urmatoarea-proprietate.ro", "other.example"),
+      preview + "?from=unknown",
+      preview + "?email=private@example.com",
+      preview + "#access_token=secret",
+      preview.replace("/previzualizare/", "/previzualizare/cont/other-owner/"),
+    ]) {
+      env.browser.location = new URL(url);
+      assert.equal(
+        isPublicationAdvertisingLocation(env.browser.location),
+        false,
+      );
+      trackMetaFirstPublication("another-account");
+    }
+    assert.equal(
+      env.calls.filter((args) => String(args[0]).startsWith("track")).length,
+      1,
+    );
   } finally {
     env.restore();
   }
