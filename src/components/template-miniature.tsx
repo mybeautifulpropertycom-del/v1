@@ -1,13 +1,58 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState, type SVGProps } from "react";
 import { templatePhotos } from "@/lib/template-photos";
 import {
   formatPrice,
   propertyTypeLabel,
+  propertyVatLabel,
   templates,
+  type Property,
   type TemplateId,
 } from "@/lib/model";
+
+// Measure SVG text in the actual preview font, including after fonts finish loading.
+// Recalculate from the original size so clearing a long title restores its size.
+function PreviewText({
+  children,
+  fontSize,
+  maxWidth,
+  ...props
+}: Omit<SVGProps<SVGTextElement>, "children" | "fontSize"> & {
+  children: string;
+  fontSize: number;
+  maxWidth: number;
+}) {
+  const ref = useRef<SVGTextElement>(null);
+  const [size, setSize] = useState(fontSize);
+  useLayoutEffect(() => {
+    let active = true;
+    const fit = () => {
+      const node = ref.current;
+      if (!active || !node) return;
+      const currentSize = Number.parseFloat(getComputedStyle(node).fontSize);
+      const length = node.getComputedTextLength();
+      const naturalWidth =
+        currentSize > 0 ? (length * fontSize) / currentSize : 0;
+      setSize(
+        naturalWidth > maxWidth
+          ? // Leave a little room for optical sizing and rounding at small scales.
+            (fontSize * maxWidth * 0.95) / naturalWidth
+          : fontSize,
+      );
+    };
+    fit();
+    void document.fonts.ready.then(fit);
+    return () => {
+      active = false;
+    };
+  }, [children, fontSize, maxWidth]);
+  return (
+    <text {...props} ref={ref} fontSize={size}>
+      {children}
+    </text>
+  );
+}
 
 function Photo({
   src,
@@ -100,13 +145,15 @@ function Navigation({ name, dark = false }: { name: string; dark?: boolean }) {
   );
 }
 
-// Generic design cards use examples; property previews use the uploaded gallery.
+// Generic design cards use examples; property previews use the current form data.
 // A fixed viewBox scales every detail together in dashboard cards and design choices.
 export function TemplateMiniature({
   template,
-  images = [],
+  property,
+  images = property?.images ?? [],
 }: {
   template: TemplateId;
+  property?: Property;
   images?: readonly string[];
 }) {
   const gradient = useId();
@@ -121,17 +168,31 @@ export function TemplateMiniature({
   const sidePhotos = uploadedPhotos.length
     ? uploadedPhotos.slice(1, 7)
     : [2, 1, 3, 4, 5, 6].map((index) => templatePhotos[index]);
-  const shortTitle = "Vila cu grădină";
-  const shortLocation = "Strada Sipca Numar 9, București";
-  const price = formatPrice({
-    price: 850000,
-    currency: "EUR",
-    transaction: "sale",
-  });
-  const priceLabel = "Preț exemplificativ";
-  const bedrooms = "4 dormitoare";
-  const bathrooms = "3 băi";
-  const area = "302 m²";
+  const shortTitle = property
+    ? property.title.trim() || "Titlul proprietății"
+    : "Vila cu grădină";
+  const shortLocation = property
+    ? property.location.trim() || "Adresa proprietății"
+    : "Strada Sipca Numar 9, București";
+  const price = property
+    ? Number.isFinite(property.price) && property.price > 0
+      ? formatPrice(property)
+      : "Adaugă prețul"
+    : formatPrice({ price: 850000, currency: "EUR", transaction: "sale" });
+  const vat = property ? propertyVatLabel(property) : null;
+  const priceLabel = property
+    ? `${property.transaction === "rent" ? "Chirie lunară" : "Preț de vânzare"}${vat ? ` · ${vat}` : ""}`
+    : "Preț exemplificativ";
+  const bedroomCount = property?.bedrooms ?? 4;
+  const bathroomCount = property?.bathrooms ?? 3;
+  const bedrooms = `${bedroomCount} ${bedroomCount === 1 ? "dormitor" : "dormitoare"}`;
+  const bathrooms = `${bathroomCount} ${bathroomCount === 1 ? "baie" : "băi"}`;
+  const area = property
+    ? Number.isFinite(property.area) && property.area > 0
+      ? `${property.area.toLocaleString("ro-RO")} ${property.area_unit === "sqft" ? "sq ft" : "m²"}`
+      : "Suprafață utilă"
+    : "302 m²";
+  const typeLabel = `${propertyTypeLabel(property?.type ?? "House")}　│　${property?.transaction === "rent" ? "DE ÎNCHIRIAT" : "DE VÂNZARE"}`;
   const sideColumns = Math.ceil(sidePhotos.length / 2);
   const tileWidth = sideColumns
     ? (574 - (sideColumns - 1) * 8) / sideColumns
@@ -190,9 +251,15 @@ export function TemplateMiniature({
               fill="#faf9f5"
               fillOpacity={0.94}
             />
-            <text x={77} y={144} fontSize={13} fill="#292e29">
-              {propertyTypeLabel("House")}　│　DE VÂNZARE
-            </text>
+            <PreviewText
+              x={77}
+              y={144}
+              fontSize={13}
+              maxWidth={125}
+              fill="#292e29"
+            >
+              {typeLabel}
+            </PreviewText>
             <rect
               x={1190}
               y={627}
@@ -219,33 +286,53 @@ export function TemplateMiniature({
               fill="#f7f5ee"
               stroke="#e1ded2"
             />
-            <text
+            <PreviewText
               x={68}
               y={756}
-              fontSize={Math.min(44, 530 / (shortTitle.length * 0.55))}
+              fontSize={44}
+              maxWidth={510}
               fontWeight={600}
               fill="#292e29"
             >
               {shortTitle}
-            </text>
-            <text x={68} y={790} fontSize={16} fill="#787c70">
-              ⌖ {shortLocation}
-            </text>
-            <text x={602} y={779} fontSize={16} fill="#292e29">
-              {bedrooms}　│　{bathrooms}　│　{area}
-            </text>
-            <text x={925} y={751} fontSize={13} fill="#787c70">
+            </PreviewText>
+            <PreviewText
+              x={68}
+              y={790}
+              fontSize={16}
+              maxWidth={510}
+              fill="#787c70"
+            >
+              {`⌖ ${shortLocation}`}
+            </PreviewText>
+            <PreviewText
+              x={602}
+              y={779}
+              fontSize={16}
+              maxWidth={295}
+              fill="#292e29"
+            >
+              {`${bedrooms}　│　${bathrooms}　│　${area}`}
+            </PreviewText>
+            <PreviewText
+              x={925}
+              y={751}
+              fontSize={13}
+              maxWidth={235}
+              fill="#787c70"
+            >
               {priceLabel}
-            </text>
-            <text
+            </PreviewText>
+            <PreviewText
               x={925}
               y={792}
-              fontSize={Math.min(34, 235 / (price.length * 0.57))}
+              fontSize={34}
+              maxWidth={235}
               fontWeight={600}
               fill="#292e29"
             >
               {price}
-            </text>
+            </PreviewText>
             <TourButton x={1190} y={751} width={184} dark />
           </>
         ) : (
@@ -281,17 +368,23 @@ export function TemplateMiniature({
             />
             <Navigation name={name} />
             <g fill="#fffaf0">
-              <text
+              <PreviewText
                 x={60}
                 y={heritage ? 330 : 553}
                 fontSize={54}
+                maxWidth={1320}
                 fontWeight={600}
               >
                 {shortTitle}
-              </text>
-              <text x={60} y={heritage ? 377 : 601} fontSize={20}>
-                ⌖ {shortLocation}
-              </text>
+              </PreviewText>
+              <PreviewText
+                x={60}
+                y={heritage ? 377 : 601}
+                fontSize={20}
+                maxWidth={1320}
+              >
+                {`⌖ ${shortLocation}`}
+              </PreviewText>
               {heritage ? (
                 <>
                   <rect
@@ -305,15 +398,21 @@ export function TemplateMiniature({
                     stroke="#fffaf0"
                     strokeOpacity={0.4}
                   />
-                  <text x={78} y={433} fontSize={17}>
-                    {bedrooms}　│　{bathrooms}　│　{area}
-                  </text>
-                  <text x={60} y={504} fontSize={42} fontWeight={600}>
+                  <PreviewText x={78} y={433} fontSize={17} maxWidth={300}>
+                    {`${bedrooms}　│　${bathrooms}　│　${area}`}
+                  </PreviewText>
+                  <PreviewText
+                    x={60}
+                    y={504}
+                    fontSize={42}
+                    maxWidth={1320}
+                    fontWeight={600}
+                  >
                     {price}
-                  </text>
-                  <text x={60} y={532} fontSize={15}>
+                  </PreviewText>
+                  <PreviewText x={60} y={532} fontSize={15} maxWidth={1320}>
                     {priceLabel}
-                  </text>
+                  </PreviewText>
                   <TourButton x={60} y={555} width={285} />
                   {photos.length > 1 &&
                     photos.map((src, index) => (
@@ -354,26 +453,32 @@ export function TemplateMiniature({
                     stroke="#fffaf0"
                     strokeOpacity={0.3}
                   />
-                  <text x={91} y={817} fontSize={30} fontWeight={650}>
+                  <PreviewText
+                    x={91}
+                    y={817}
+                    fontSize={30}
+                    maxWidth={300}
+                    fontWeight={650}
+                  >
                     {price}
-                  </text>
-                  <text x={91} y={844} fontSize={15}>
+                  </PreviewText>
+                  <PreviewText x={91} y={844} fontSize={15} maxWidth={300}>
                     {priceLabel}
-                  </text>
+                  </PreviewText>
                   <path
                     d="M420 800V840M710 800V840M950 800V840"
                     stroke="#fffaf0"
                     strokeOpacity={0.3}
                   />
-                  <text x={470} y={830} fontSize={20}>
+                  <PreviewText x={470} y={830} fontSize={20} maxWidth={210}>
                     {bedrooms}
-                  </text>
-                  <text x={782} y={830} fontSize={20}>
+                  </PreviewText>
+                  <PreviewText x={782} y={830} fontSize={20} maxWidth={140}>
                     {bathrooms}
-                  </text>
-                  <text x={1005} y={830} fontSize={20}>
+                  </PreviewText>
+                  <PreviewText x={1005} y={830} fontSize={20} maxWidth={150}>
                     {area}
-                  </text>
+                  </PreviewText>
                   <rect
                     x={1177}
                     y={796}

@@ -1,17 +1,19 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { templates, type TemplateId } from "@/lib/model";
+import { templates, type Property, type TemplateId } from "@/lib/model";
 import { TemplateMiniature } from "./template-miniature";
 
 export function PropertyTemplateChoices({
   value,
   images,
+  property,
   onChange,
   guide = false,
 }: {
   value: TemplateId;
   images?: readonly string[];
+  property?: Property;
   onChange: (template: TemplateId) => void;
   guide?: boolean;
 }) {
@@ -31,7 +33,11 @@ export function PropertyTemplateChoices({
             aria-pressed={selected}
             onClick={() => onChange(template.id)}
           >
-            <TemplateMiniature template={template.id} images={images} />
+            <TemplateMiniature
+              template={template.id}
+              images={images}
+              property={property}
+            />
             <div>
               <span>
                 <strong>{template.name}</strong>

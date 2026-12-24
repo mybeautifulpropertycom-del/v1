@@ -777,7 +777,7 @@ function PropertyEditorForm({
                     data-guide-issue={guideIssues.title || undefined}
                     value={property.title}
                     maxLength={160}
-                    placeholder="O locuință cu o perspectivă deosebită."
+                    placeholder="Apartament cu 2 camere de vânzare Unirii"
                     onChange={(e) => update("title", e.target.value)}
                   />
                 </label>
@@ -1205,7 +1205,7 @@ function PropertyEditorForm({
               </p>
               <PropertyTemplateChoices
                 value={property.template}
-                images={property.images}
+                property={property}
                 onChange={(template) => update("template", template)}
                 guide
               />
@@ -1291,7 +1291,7 @@ function PropertyEditorForm({
             <span className="eyebrow">PREZENTAREA PRINDE CONTUR</span>
             <TemplateMiniature
               template={property.template}
-              images={property.images}
+              property={property}
             />
             <h3>{property.title || "Următoarea ta proprietate"}</h3>
             <p>{property.location || "Un loc căruia să-i spui acasă"}</p>
