@@ -5081,7 +5081,7 @@ fieldset.editor-content {
   justify-content: space-between;
   gap: 12px;
 }
-.listing-intake-whatsapp {
+.whatsapp-contact-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -5094,8 +5094,11 @@ fieldset.editor-content {
   font: 600 12px/1.3 var(--workspace-font);
   text-decoration: none;
 }
-.listing-intake-whatsapp img {
+.whatsapp-contact-link img {
   flex-shrink: 0;
+}
+.whatsapp-contact-link span {
+  min-width: 0;
 }
 
 .listing-intake-header .brand {

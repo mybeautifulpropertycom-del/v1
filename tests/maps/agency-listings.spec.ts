@@ -15,6 +15,22 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator(".agency-public-header")).not.toContainText(
       "Publică anunțul",
     );
+    const whatsapp = page.locator(".agency-public-header").getByRole("link", {
+      name: "Vinzi sau Închiriezi o Proprietate?",
+      exact: true,
+    });
+    await expect(whatsapp).toBeVisible();
+    const href = new URL((await whatsapp.getAttribute("href"))!);
+    expect(href.pathname).toBe("/40712345678");
+    expect(href.searchParams.get("text")).toBe(
+      "Bună ziua! Vreau să vând / închiriez o proprietate, mă puteți ajuta?",
+    );
+    await expect(whatsapp).toHaveAttribute("target", "_blank");
+    await expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await page.content()).not.toContain("browser-test-service-key");
+    expect(await page.content()).not.toContain(
+      "81818181-8181-4181-8181-818181818181",
+    );
     const list = page.locator(".discovery-listings");
     await expect(list.locator("h2")).toHaveText([
       "Casa managerului",
@@ -101,6 +117,12 @@ test("agency filters keep every link within the agency and reset to its own port
   await expect(page.locator(".discovery-listings h2")).toHaveText([
     "Proprietatea altei agenții",
   ]);
+  const otherContact = new URL(
+    (await page
+      .locator(".agency-public-header .whatsapp-contact-link")
+      .getAttribute("href"))!,
+  );
+  expect(otherContact.pathname).toBe("/40733222111");
 });
 
 test("agency pagination, empty pages and unavailable agencies remain scoped", async ({
@@ -119,6 +141,9 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
   await expect(page.locator(".discovery-empty")).toContainText(
     "Agenția nu are momentan proprietăți publicate.",
   );
+  await expect(
+    page.locator(".agency-public-header .whatsapp-contact-link"),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/40744222333\?/);
   for (const path of [
     "/cauta/necunoscuta",
     "/cauta/agentia-verde?pagina=2",
@@ -126,5 +151,27 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
     "/cauta/de-vanzare",
   ]) {
     expect((await page.goto(path))?.status()).toBe(404);
+  }
+});
+
+test("agency pages omit WhatsApp when their owner has no usable public contact", async ({
+  page,
+}) => {
+  await mockGoogleMaps(page);
+  for (const slug of [
+    "agentie-fara-telefon",
+    "agentie-telefon-invalid",
+    "agentie-in-stergere",
+  ]) {
+    expect((await page.goto(`/cauta/${slug}`))?.status()).toBe(200);
+    await expect(
+      page.locator(".agency-public-header .whatsapp-contact-link"),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Vezi proprietățile", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".agency-public-header")).not.toContainText(
+      "40759773692",
+    );
   }
 });

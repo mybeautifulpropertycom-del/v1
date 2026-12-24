@@ -16,6 +16,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: "https://browser-test.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-test-key",
+      SUPABASE_SERVICE_ROLE_KEY: "browser-test-service-key",
       NEXT_PUBLIC_GOOGLE_MAPS_ENABLED: "true",
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fake-maps-test-key",
       NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID: "fake-map-id",

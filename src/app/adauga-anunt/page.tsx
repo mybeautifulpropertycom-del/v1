@@ -3,6 +3,7 @@ import { Brand } from "@/components/brand";
 import { ListingIntake } from "@/components/listing-intake";
 import { SITE_NAME, socialMetadata } from "@/lib/seo";
 import { PLATFORM_WHATSAPP_PHONE } from "@/lib/platform-brand";
+import { WhatsAppContactLink } from "@/components/whatsapp-contact-link";
 
 const title = "Adaugă un anunț imobiliar";
 const description =
@@ -21,15 +22,13 @@ export default function Page() {
         <Link href="/" aria-label={SITE_NAME}>
           <Brand />
         </Link>
-        <a
+        <WhatsAppContactLink
           className="listing-intake-whatsapp"
-          href={`https://wa.me/${PLATFORM_WHATSAPP_PHONE}?text=${encodeURIComponent("Bună ziua! Mă puteți ajuta să adaug un anunț imobiliar?")}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          phone={PLATFORM_WHATSAPP_PHONE}
+          message="Bună ziua! Mă puteți ajuta să adaug un anunț imobiliar?"
         >
-          <img src="/images/whatsapp-mark.svg" width={18} height={18} alt="" />
-          Solicită consultanță
-        </a>
+          Trimite un mesaj
+        </WhatsAppContactLink>
       </header>
       <main className="listing-intake-main">
         <ListingIntake />

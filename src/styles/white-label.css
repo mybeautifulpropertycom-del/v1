@@ -284,6 +284,13 @@
 .agency-public-header .discovery-brand {
   min-width: 0;
 }
+.agency-public-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  min-width: 0;
+}
 .agency-public-header-link {
   display: inline-flex;
   align-items: center;
@@ -310,5 +317,29 @@
   .agency-public-header-link {
     font-size: 11px;
     max-width: 29vw;
+  }
+}
+@media (max-width: 780px) {
+  .agency-public-header {
+    padding-block: 12px;
+  }
+  .agency-public-header .discovery-brand {
+    flex: 1 1 44%;
+  }
+  .agency-public-header .agency-wordmark {
+    max-width: 100%;
+  }
+  .agency-public-header .agency-wordmark img {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .agency-public-header-actions {
+    flex: 0 1 50%;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  .agency-public-header-actions .whatsapp-contact-link {
+    max-width: 100%;
   }
 }

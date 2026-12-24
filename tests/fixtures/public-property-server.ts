@@ -18,10 +18,86 @@ const descriptiveListing = {
   updated_at: "2026-11-25T08:00:00Z",
 };
 const originalFetch = globalThis.fetch;
+const agencyContactOwners: Record<
+  string,
+  { id: string; phone: string | null }
+> = {
+  "agentia-verde": {
+    id: "81818181-8181-4181-8181-818181818181",
+    phone: "0712 345 678",
+  },
+  "alta-agentie": {
+    id: "82828282-8282-4282-8282-828282828282",
+    phone: "+40 733 222 111",
+  },
+  "agentie-goala": {
+    id: "83838383-8383-4383-8383-838383838383",
+    phone: "0744 222 333",
+  },
+  "agentie-multe": {
+    id: "84848484-8484-4484-8484-848484848484",
+    phone: "0755 222 333",
+  },
+  "agentie-fara-telefon": {
+    id: "85858585-8585-4585-8585-858585858585",
+    phone: null,
+  },
+  "agentie-telefon-invalid": {
+    id: "86868686-8686-4686-8686-868686868686",
+    phone: "invalid",
+  },
+  "agentie-in-stergere": {
+    id: "87878787-8787-4787-8787-878787878787",
+    phone: "0766 222 333",
+  },
+};
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (url.origin !== "https://browser-test.supabase.co")
     return originalFetch(input, init);
+  if (
+    [
+      "/rest/v1/white_label_agencies",
+      "/rest/v1/profiles",
+      "/rest/v1/account_cleanup_jobs",
+    ].includes(url.pathname)
+  ) {
+    const headers = new Headers(
+      init?.headers ?? (input instanceof Request ? input.headers : undefined),
+    );
+    if (headers.get("authorization") === "Bearer browser-test-service-key") {
+      if (url.pathname === "/rest/v1/white_label_agencies") {
+        if (
+          url.searchParams.get("select") !== "owner_id" ||
+          url.searchParams.get("active") !== "eq.true"
+        )
+          return new Response(null, { status: 400 });
+        const slug = url.searchParams.get("public_slug")?.replace(/^eq\./, "");
+        const account = slug ? agencyContactOwners[slug] : undefined;
+        return Response.json(account ? [{ owner_id: account.id }] : []);
+      }
+      if (url.pathname === "/rest/v1/profiles") {
+        if (url.searchParams.get("select") !== "phone")
+          return new Response(null, { status: 400 });
+        const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+        const account = Object.values(agencyContactOwners).find(
+          (a) => a.id === id,
+        );
+        return Response.json(account ? [{ phone: account.phone }] : []);
+      }
+      if (
+        url.searchParams.get("select") !== "target_id" ||
+        url.searchParams.get("kind") !== "eq.account"
+      )
+        return new Response(null, { status: 400 });
+      return Response.json(
+        url.searchParams.get("owner_id") ===
+          `eq.${agencyContactOwners["agentie-in-stergere"].id}`
+          ? [{ target_id: agencyContactOwners["agentie-in-stergere"].id }]
+          : [],
+      );
+    }
+  }
   if (url.pathname === coverObject) {
     const bytes = await readFile("public/images/discovery/apartament.webp");
     return new Response(new Uint8Array(bytes), {
@@ -131,6 +207,9 @@ globalThis.fetch = async (input, init) => {
       "alta-agentie": "Altă Agenție",
       "agentie-goala": "Agenție fără anunțuri",
       "agentie-multe": "Agenția cu Multe Proprietăți",
+      "agentie-fara-telefon": "Agenția fără telefon",
+      "agentie-telefon-invalid": "Agenția cu telefon invalid",
+      "agentie-in-stergere": "Agenția în curs de ștergere",
     };
     if (!names[body.agency_slug]) return Response.json(null);
     const template: DiscoveryListing = {

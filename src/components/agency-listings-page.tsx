@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AgencyWordmark } from "./agency-wordmark";
+import { WhatsAppContactLink } from "./whatsapp-contact-link";
+import { publicAgencyWhatsAppNumber } from "@/lib/agency-public-contact.server";
 import { ListingCard } from "./discovery-listing-card";
 import { DiscoveryResultsMap } from "./discovery-results-map";
 import {
@@ -75,6 +77,7 @@ export async function AgencyListingsPage({
 }) {
   const { result, filters, pages } = await searchAgency(slug, query);
   const { agency, items, total } = result;
+  const whatsapp = await publicAgencyWhatsAppNumber(slug);
   const path = agencyPublicPath(slug, filters);
   const title =
     filters.offer === "sale"
@@ -101,9 +104,19 @@ export async function AgencyListingsPage({
         >
           <AgencyWordmark brand={agency} adaptToBackground />
         </Link>
-        <a className="agency-public-header-link" href="#rezultate">
-          Vezi proprietățile <ArrowRight size={16} aria-hidden="true" />
-        </a>
+        <div className="agency-public-header-actions">
+          <a className="agency-public-header-link" href="#rezultate">
+            Vezi proprietățile <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          {whatsapp && (
+            <WhatsAppContactLink
+              phone={whatsapp}
+              message="Bună ziua! Vreau să vând / închiriez o proprietate, mă puteți ajuta?"
+            >
+              Vinzi sau Închiriezi o Proprietate?
+            </WhatsAppContactLink>
+          )}
+        </div>
       </header>
       <main
         className="discovery-shell discovery-results"

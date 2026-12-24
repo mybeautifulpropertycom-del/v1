@@ -275,7 +275,7 @@ test("intake headings, consultation link and gallery previews stay consistent wi
   await page.goto("/adauga-anunt");
   const whatsapp = page
     .locator(".listing-intake-header")
-    .getByRole("link", { name: "Solicită consultanță", exact: true });
+    .getByRole("link", { name: "Trimite un mesaj", exact: true });
   await expect(whatsapp).toBeVisible();
   const href = new URL((await whatsapp.getAttribute("href"))!);
   expect(href.pathname).toBe("/40759773692");
