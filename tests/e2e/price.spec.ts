@@ -8,7 +8,7 @@ test("new properties offer EUR and RON and format prices while typing, editing a
   const currency = page.getByRole("combobox", { name: /^Monedă/ });
   await expect(currency.locator("option")).toHaveCount(2);
   await expect(currency).toHaveValue("EUR");
-  await expect(price).toHaveAttribute("placeholder", "1.250.000 EUR");
+  await expect(price).toHaveAttribute("placeholder", "350.000 EUR");
   await price.pressSequentially("100000");
   await expect(price).toHaveValue("100.000 EUR");
   await price.evaluate((element: HTMLInputElement) =>

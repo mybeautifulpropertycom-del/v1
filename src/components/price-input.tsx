@@ -58,7 +58,7 @@ export function PriceInput({
       type="text"
       inputMode="decimal"
       value={display}
-      placeholder={`${transaction === "rent" ? "1.250" : "1.250.000"} ${symbol}${period}`}
+      placeholder={`${transaction === "rent" ? "650" : "350.000"} ${symbol}${period}`}
       onKeyDown={(event) => {
         const element = event.currentTarget;
         const position = element.selectionStart;
