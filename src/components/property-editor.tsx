@@ -1294,7 +1294,7 @@ function PropertyEditorForm({
               property={property}
             />
             <h3>{property.title || "Următoarea ta proprietate"}</h3>
-            <p>{property.location || "Un loc căruia să-i spui acasă"}</p>
+            <p>{property.location || "Mai mult decât un simplu anunț"}</p>
             <div className="editor-site-link">
               <Globe2 size={14} />
               <span>
