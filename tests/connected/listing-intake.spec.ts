@@ -186,10 +186,28 @@ test("the public intake keeps all listing sections in one step and retries publi
   const account = page.getByRole("form", { name: "Datele de contact" });
   await account.getByLabel("Nume complet").fill(name);
   await account.getByLabel("Adresă de e-mail").fill(email);
-  await account.getByLabel("Număr de telefon").fill(phone);
+  const phoneField = account.getByLabel("Număr de telefon", { exact: true });
+  await expect(phoneField).toHaveJSProperty("required", true);
+  expect(await phoneField.getAttribute("placeholder")).toBeNull();
   await account.getByLabel("Tipul contului").selectOption("agent");
   await account.getByLabel(/^Parolă/).fill(password);
   const publish = page.getByRole("button", { name: "Publică proprietatea" });
+  await publish.click();
+  await expect(account.getByRole("alert")).toHaveText(
+    "Acest câmp este obligatoriu",
+  );
+  await expect(phoneField).toBeFocused();
+  await expect(phoneField).toHaveAttribute("aria-invalid", "true");
+  expect(registered).toBe(0);
+  await phoneField.fill("   ");
+  await publish.click();
+  await expect(account.getByRole("alert")).toHaveText(
+    "Acest câmp este obligatoriu",
+  );
+  expect(registered).toBe(0);
+  await phoneField.fill(phone);
+  await expect(account.getByRole("alert")).toHaveCount(0);
+  await expect(phoneField).not.toHaveAttribute("aria-invalid", "true");
   await publish.click();
   await expect(account.getByRole("alert")).toHaveText(
     "Adaugă un titlu de minimum 5 caractere.",

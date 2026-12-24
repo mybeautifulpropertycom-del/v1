@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Globe2, LoaderCircle } from "lucide-react";
 import { profileErrors, type Profile, type Property } from "@/lib/model";
@@ -75,6 +75,9 @@ function ListingIntakeAccount({
   const [email, setEmail] = useState("");
   const [signedInEmail, setSignedInEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const phoneErrorId = useId();
+  const phoneRequired = phoneTouched && !phone.trim();
   const [role, setRole] = useState<ProfileBioRole | "">("");
   const [password, setPassword] = useState("");
   const [avatarName, setAvatarName] = useState("");
@@ -362,11 +365,30 @@ function ListingIntakeAccount({
               <input
                 type="tel"
                 autoComplete="tel"
+                aria-label="Număr de telefon"
+                aria-invalid={phoneRequired || undefined}
+                aria-describedby={phoneRequired ? phoneErrorId : undefined}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
+                onBlur={() => setPhoneTouched(true)}
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  setPhoneTouched(true);
+                  event.currentTarget.focus();
+                }}
                 required
+                pattern={".*\\S.*"}
                 maxLength={30}
               />
+              {phoneRequired && (
+                <small
+                  id={phoneErrorId}
+                  className="listing-intake-field-error"
+                  role="alert"
+                >
+                  Acest câmp este obligatoriu
+                </small>
+              )}
             </label>
             <label>
               Tipul contului

@@ -5117,6 +5117,12 @@ fieldset.editor-content {
 .listing-intake-login {
   margin-top: 20px;
 }
+.listing-intake-account .listing-intake-field-error {
+  color: #ad4c3b;
+}
+.listing-intake-account input[aria-invalid="true"] {
+  border-color: #ad4c3b;
+}
 
 .listing-intake-avatar > div {
   display: flex;
