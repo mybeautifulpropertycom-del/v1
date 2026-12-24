@@ -249,7 +249,7 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(listing!.website_copy?.vatIncluded).toBe(false);
 });
 
-test("intake headings, mobile WhatsApp and gallery previews stay consistent without changing dashboard samples", async ({
+test("intake headings, consultation link and gallery previews stay consistent without changing dashboard samples", async ({
   page,
 }) => {
   await workspace(page);
@@ -257,12 +257,12 @@ test("intake headings, mobile WhatsApp and gallery previews stay consistent with
   await page.goto("/adauga-anunt");
   const whatsapp = page
     .locator(".listing-intake-header")
-    .getByRole("link", { name: "WhatsApp", exact: true });
+    .getByRole("link", { name: "Solicită consultanță", exact: true });
   await expect(whatsapp).toBeVisible();
   const href = new URL((await whatsapp.getAttribute("href"))!);
   expect(href.pathname).toBe("/40759773692");
   expect(href.searchParams.get("text")).toBe(
-    "Vreau sa adaug un anunt imobiliar.",
+    "Bună ziua! Mă puteți ajuta să adaug un anunț imobiliar?",
   );
   const contact = page.locator(".listing-intake-account .form-section-title");
   await expect(
@@ -310,7 +310,7 @@ test("intake headings, mobile WhatsApp and gallery previews stay consistent with
     .click();
   await verify([second]);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(whatsapp).toBeHidden();
+  await expect(whatsapp).toBeVisible();
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/panou/modele");
   for (const image of await page.locator(".template-miniature").all())

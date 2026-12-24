@@ -23,12 +23,12 @@ export default function Page() {
         </Link>
         <a
           className="listing-intake-whatsapp"
-          href={`https://wa.me/${PLATFORM_WHATSAPP_PHONE}?text=${encodeURIComponent("Vreau sa adaug un anunt imobiliar.")}`}
+          href={`https://wa.me/${PLATFORM_WHATSAPP_PHONE}?text=${encodeURIComponent("Bună ziua! Mă puteți ajuta să adaug un anunț imobiliar?")}`}
           target="_blank"
           rel="noopener noreferrer"
         >
           <img src="/images/whatsapp-mark.svg" width={18} height={18} alt="" />
-          WhatsApp
+          Solicită consultanță
         </a>
       </header>
       <main className="listing-intake-main">
