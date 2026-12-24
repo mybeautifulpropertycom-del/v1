@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { id, workspace } from "./workspace-fixture";
 
-const title = "Apartament cu 2 camere de vânzare Unirii";
+const title = "Apartament de vânzare cu 2 camere";
 const address = "Bulevardul Unirii 12, București";
 
 for (const entry of [

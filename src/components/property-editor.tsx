@@ -777,7 +777,7 @@ function PropertyEditorForm({
                     data-guide-issue={guideIssues.title || undefined}
                     value={property.title}
                     maxLength={160}
-                    placeholder="Apartament cu 2 camere de vânzare Unirii"
+                    placeholder="Apartament de vânzare cu 2 camere"
                     onChange={(e) => update("title", e.target.value)}
                   />
                 </label>
