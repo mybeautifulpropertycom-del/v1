@@ -108,7 +108,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page).toHaveTitle("Agenția Verde | Agenție imobiliară");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      "Agenția Verde: proprietăți de vânzare și de închiriat. Vezi fotografii, prețuri și detalii și contactează agenția pe Următoarea Proprietate.",
+      "Descoperă toate proprietățile de vânzare sau închiriere ale agenției Agenția Verde. Pentru vânzarea sau închirierea unei proprietăți contactați agenția Agenția Verde.",
     );
     await expect(page.locator("h1")).toHaveText("Agenția Verde");
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
@@ -245,7 +245,7 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
   await expect(page.locator("h1")).toHaveText("Agenție fără anunțuri");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    /Contactează Agenție fără anunțuri/,
+    /Descoperă toate proprietățile de vânzare sau închiriere ale agenției Agenție fără anunțuri/,
   );
   for (const path of [
     "/agentie-imobiliara/necunoscuta",

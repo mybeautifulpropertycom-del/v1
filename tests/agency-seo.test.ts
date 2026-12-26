@@ -46,8 +46,10 @@ test("agency SEO prioritizes its real name and keeps active profiles indexable w
   const empty = { ...portfolio, items: [], total: 0 };
   const emptyMetadata = agencyMetadata(empty, { page: 1 });
   assert.equal((emptyMetadata.robots as { index: boolean }).index, true);
-  assert.match(emptyMetadata.description!, /^Contactează Agenția Verde/);
-  assert.doesNotMatch(emptyMetadata.description!, /fotografii|prețuri/);
+  const description =
+    "Descoperă toate proprietățile de vânzare sau închiriere ale agenției Agenția Verde. Pentru vânzarea sau închirierea unei proprietăți contactați agenția Agenția Verde.";
+  assert.equal(metadata.description, description);
+  assert.equal(emptyMetadata.description, description);
   const second = agencyMetadata(portfolio, { page: 2 });
   assert.match((second.title as { absolute: string }).absolute, /Pagina 2$/);
   assert.equal(
@@ -64,13 +66,13 @@ test("agency SEO prioritizes its real name and keeps active profiles indexable w
     filtered.alternates?.canonical,
     "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde?oferta=inchiriere&tip=case",
   );
-  for (const hasListings of [true, false]) {
-    const longName = "A".repeat(120);
-    const copy = agencySeoCopy(longName, hasListings);
-    assert.ok(copy.description.length <= 160);
-    assert.ok(copy.description.includes(longName));
-    assert.ok(copy.title.startsWith(longName));
-  }
+  const longName = "A".repeat(120);
+  const copy = agencySeoCopy(longName);
+  assert.equal(
+    copy.description,
+    `Descoperă toate proprietățile de vânzare sau închiriere ale agenției ${longName}. Pentru vânzarea sau închirierea unei proprietăți contactați agenția ${longName}.`,
+  );
+  assert.ok(copy.title.startsWith(longName));
 });
 
 test("agency entities describe only public facts and use stable canonical IDs", () => {

@@ -9,24 +9,12 @@ import { publicPath } from "./model";
 import { DISCOVERY_PAGE_SIZE } from "./property-discovery";
 import { publicRobots, siteUrl } from "./seo";
 
-export function agencySeoCopy(name: string, hasListings: boolean, page = 1) {
+export function agencySeoCopy(name: string, page = 1) {
   const brand = name.replace(/\s+/gu, " ").trim();
   const title = `${brand} | Agenție imobiliară${page > 1 ? ` · Pagina ${page}` : ""}`;
-  const descriptions = hasListings
-    ? [
-        `${brand}: proprietăți de vânzare și de închiriat. Vezi fotografii, prețuri și detalii și contactează agenția pe Următoarea Proprietate.`,
-        `${brand}: proprietăți de vânzare și de închiriat. Fotografii, prețuri, detalii și contactul agenției.`,
-        `${brand}: proprietăți și contact.`,
-      ]
-    : [
-        `Contactează ${brand} pentru vânzarea sau închirierea unei proprietăți. Vezi pagina agenției pe Următoarea Proprietate.`,
-        `${brand}: contactează agenția pentru vânzarea sau închirierea unei proprietăți.`,
-        `${brand}: pagina și contactul agenției.`,
-      ];
   return {
     title,
-    description:
-      descriptions.find((text) => text.length <= 160) ?? descriptions.at(-1)!,
+    description: `Descoperă toate proprietățile de vânzare sau închiriere ale agenției ${brand}. Pentru vânzarea sau închirierea unei proprietăți contactați agenția ${brand}.`,
   };
 }
 
@@ -35,11 +23,7 @@ export function agencyMetadata(
   filters: AgencyListingFilters,
 ): Metadata {
   const { agency } = result;
-  const { title, description } = agencySeoCopy(
-    agency.name,
-    result.total > 0,
-    filters.page,
-  );
+  const { title, description } = agencySeoCopy(agency.name, filters.page);
   const canonical = siteUrl(agencyPublicPath(agency.slug, filters));
   const logo = agencyLogoUrl(agency.logo_path);
   const image =
@@ -82,7 +66,7 @@ export function agencyJsonLd(
   const agencyId = `${agencyUrl}#agency`;
   const listId = `${url}#properties`;
   const logo = agencyLogoUrl(agency.logo_path);
-  const copy = agencySeoCopy(agency.name, result.total > 0, filters.page);
+  const copy = agencySeoCopy(agency.name, filters.page);
   return {
     "@context": "https://schema.org",
     "@graph": [
