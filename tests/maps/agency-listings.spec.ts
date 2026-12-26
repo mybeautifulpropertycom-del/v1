@@ -19,7 +19,7 @@ for (const width of [1440, 390, 320]) {
       "Vezi proprietățile",
     );
     const whatsapp = page.locator(".agency-public-header").getByRole("link", {
-      name: "Vinzi sau Închiriezi o Proprietate?",
+      name: "Vinzi sau Închiriezi?",
       exact: true,
     });
     await expect(whatsapp).toBeVisible();

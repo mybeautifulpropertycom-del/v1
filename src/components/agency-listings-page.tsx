@@ -110,7 +110,7 @@ export async function AgencyListingsPage({
               phone={whatsapp}
               message="Bună ziua! Vreau să vând / închiriez o proprietate. Mă puteți îndruma?"
             >
-              Vinzi sau Închiriezi o Proprietate?
+              Vinzi sau Închiriezi?
             </WhatsAppContactLink>
           </div>
         )}
