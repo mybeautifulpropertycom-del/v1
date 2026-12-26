@@ -150,7 +150,8 @@ export function FeaturedPromotionButton({
           </>
         ) : (
           <>
-            <Megaphone size={15} /> Promovează <ArrowUpRight size={14} />
+            <Megaphone size={15} /> Promovează acest anunț{" "}
+            <ArrowUpRight size={14} />
           </>
         )}
       </button>
