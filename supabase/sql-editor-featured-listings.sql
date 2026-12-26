@@ -338,5 +338,13 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.featured_actor_allowed(uuid,uuid) from public,anon,authenticated,service_role;
 notify pgrst,'reload schema';
+
+-- Three-minute checkout holds; paid promotions retain their full 24 hours.
+alter table public.featured_orders
+  alter column reserved_until set default now()+interval '3 minutes';
+update public.featured_orders
+  set reserved_until=least(reserved_until,created_at+interval '3 minutes')
+  where state='pending' and reserved_until>created_at+interval '3 minutes';
+notify pgrst,'reload schema';
 commit;
 select 'MBP_FEATURED_LISTINGS_READY' as status;

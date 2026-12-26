@@ -864,13 +864,21 @@ const featuredRegistrationAccess = await readFile(
   new URL("202612260003_featured_registration_access.sql", directory),
   "utf8",
 );
+const featuredReservation = await readFile(
+  new URL("202612260004_featured_reservation_three_minutes.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-featured-reservation.sql", import.meta.url),
+  `-- Existing featured listings installation. Paid promotions are unchanged.\nbegin;\n${featuredReservation.trim()}\ncommit;\nselect 'MBP_FEATURED_RESERVATION_READY' as status;\n`,
+);
 await writeFile(
   new URL("../supabase/sql-editor-featured-access.sql", import.meta.url),
   `-- Existing featured listings installation. Does not change properties, payments or promotions.\nbegin;\n${featuredRegistrationAccess.trim()}\ncommit;\nselect 'MBP_FEATURED_ACCESS_READY' as status;\n`,
 );
 await writeFile(
   new URL("../supabase/sql-editor-featured-listings.sql", import.meta.url),
-  `-- Existing installation with property discovery, payments and White Label enabled.\n-- Run the entire file in one query. No historical payments are modified.\nbegin;\n${featuredListings.trim()}\n\n${featuredRegistrationAccess.trim()}\ncommit;\nselect 'MBP_FEATURED_LISTINGS_READY' as status;\n`,
+  `-- Existing installation with property discovery, payments and White Label enabled.\n-- Run the entire file in one query. No historical payments are modified.\nbegin;\n${featuredListings.trim()}\n\n${featuredRegistrationAccess.trim()}\n\n${featuredReservation.trim()}\ncommit;\nselect 'MBP_FEATURED_LISTINGS_READY' as status;\n`,
 );
 const agencyPublicContactAccess = await readFile(
   new URL("202612260001_agency_public_contact_access.sql", directory),

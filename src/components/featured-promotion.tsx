@@ -217,7 +217,10 @@ export function FeaturedPromotionDialog({
   const now = useServerClock(quote?.serverNow);
   const refreshedExpiry = useRef<string | null>(null);
   useEffect(() => {
-    const expiry = quote?.active?.endsAt ?? quote?.nextAvailableAt;
+    const expiry =
+      quote?.active?.endsAt ??
+      quote?.pending?.reservedUntil ??
+      quote?.nextAvailableAt;
     if (
       !expiry ||
       Date.parse(expiry) > now ||
@@ -229,7 +232,28 @@ export function FeaturedPromotionDialog({
     void refresh()
       .then(() => callbacks.current.onUpdated())
       .catch(() => {});
-  }, [now, quote?.active?.endsAt, quote?.nextAvailableAt, demo, refresh]);
+  }, [
+    now,
+    quote?.active?.endsAt,
+    quote?.pending?.reservedUntil,
+    quote?.nextAvailableAt,
+    demo,
+    refresh,
+  ]);
+  useEffect(() => {
+    if (
+      payment &&
+      quote &&
+      !checking &&
+      !quote.active &&
+      quote.pending?.id !== payment.orderId
+    ) {
+      setPayment(null);
+      setNotice(
+        "Rezervarea a expirat. Poți rezerva din nou un loc disponibil.",
+      );
+    }
+  }, [payment, quote, checking]);
   useEffect(() => {
     const element = dialog.current;
     const previous = document.activeElement as HTMLElement | null;
@@ -337,8 +361,8 @@ export function FeaturedPromotionDialog({
         callbacks.current.onUpdated();
       } else if (result.processing) setChecking(result.orderId);
       else {
-        setPayment(result);
         await refresh();
+        setPayment(result);
       }
     } catch (reason) {
       setError(
@@ -401,6 +425,11 @@ export function FeaturedPromotionDialog({
             căutările publice.
           </p>
         )}
+        {quote?.segment && (
+          <p className="featured-places">
+            {Math.max(0, FEATURED_CAPACITY - occupied)} din 5 locuri disponibile
+          </p>
+        )}
         {demo ? (
           <div className="featured-availability">
             <h3>Promovare în platformă</h3>
@@ -442,20 +471,13 @@ export function FeaturedPromotionDialog({
               </strong>
             )}
           </div>
-        ) : !payment && quote?.pending ? (
+        ) : quote?.pending ? (
           <div className="featured-availability">
             <h3>Locul tău este rezervat</h3>
             <p>Poți continua aceeași plată. Rezervarea temporară expiră în</p>
             <strong className="featured-countdown">
               {featuredCountdown(quote.pending.reservedUntil, now)}
             </strong>
-          </div>
-        ) : !payment && quote ? (
-          <div className="featured-availability">
-            <span className="featured-places">
-              {Math.max(0, FEATURED_CAPACITY - occupied)} din 5 locuri
-              disponibile
-            </span>
           </div>
         ) : null}
         {!demo && !quote && !error && (
@@ -479,9 +501,6 @@ export function FeaturedPromotionDialog({
         )}
         {payment && !checking && !activePromotion && (
           <>
-            <p className="featured-reservation">
-              Locul este rezervat temporar pentru finalizarea plății.
-            </p>
             <FeaturedPaymentForm
               {...payment}
               onBusyChange={setBusy}

@@ -30,6 +30,8 @@ test("featured inventory is paid, isolated by city/category/budget, capped at fi
     await db.exec(await read("sql-editor-featured-listings.sql"));
     await db.exec(await read("sql-editor-featured-access.sql"));
     await db.exec(await read("sql-editor-featured-access.sql"));
+    await db.exec(await read("sql-editor-featured-reservation.sql"));
+    await db.exec(await read("sql-editor-featured-reservation.sql"));
     for (const offer of ["sale", "rent"] as const)
       for (const budget of discoveryBudgets[offer]) {
         const [min, max] = budget as readonly [number, number?];
@@ -114,6 +116,15 @@ test("featured inventory is paid, isolated by city/category/budget, capped at fi
     const orders = [];
     for (let n = 1; n <= 5; n++) orders.push(await reserve(n));
     assert.equal(orders[0].amount, 9500);
+    assert.equal(
+      (
+        await db.query<{ seconds: number }>(
+          "select extract(epoch from reserved_until-created_at)::int seconds from featured_orders where id=$1",
+          [orders[0].id],
+        )
+      ).rows[0].seconds,
+      180,
+    );
     assert.equal((await reserve(1)).id, orders[0].id);
     await assert.rejects(reserve(6), /five places/);
     await assert.rejects(
@@ -393,6 +404,27 @@ test("featured inventory is paid, isolated by city/category/budget, capped at fi
     ]);
     await db.exec("set role service_role");
     assert.equal((await quote(31)).property.id, id(31));
+    const oldHold = await reserve(31);
+    await db.exec("reset role");
+    await db.query(
+      "update featured_orders set reserved_until=created_at+interval '10 minutes' where id in ($1,$2)",
+      [oldHold.id, pendingRegistrationOrder.id],
+    );
+    await db.exec(await read("sql-editor-featured-reservation.sql"));
+    await db.exec(await read("sql-editor-featured-reservation.sql"));
+    const migrated = await db.query<{ id: string; seconds: number }>(
+      "select id,extract(epoch from reserved_until-created_at)::int seconds from featured_orders where id in ($1,$2)",
+      [oldHold.id, pendingRegistrationOrder.id],
+    );
+    assert.equal(
+      migrated.rows.find((item) => item.id === oldHold.id)!.seconds,
+      180,
+    );
+    assert.equal(
+      migrated.rows.find((item) => item.id === pendingRegistrationOrder.id)!
+        .seconds,
+      600,
+    );
   } finally {
     await db.close();
   }

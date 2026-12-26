@@ -80,7 +80,7 @@ beforeEach(() => {
     property_snapshot: property,
     payment_intent_id: null,
     creation_until: new Date(Date.now() + 120000).toISOString(),
-    reserved_until: new Date(Date.now() + 600000).toISOString(),
+    reserved_until: new Date(Date.now() + 180000).toISOString(),
     starts_at: null,
     ends_at: null,
     last_event_created: 0,
@@ -147,7 +147,7 @@ globalThis.fetch = async (input, init) => {
         property,
         segment,
         occupied: full ? 5 : reserved && order.state === "pending" ? 1 : 0,
-        nextAvailableAt: new Date(Date.now() + 600000).toISOString(),
+        nextAvailableAt: new Date(Date.now() + 180000).toISOString(),
         active:
           order.state === "active"
             ? { id: orderId, endsAt: order.ends_at, source: order.source }

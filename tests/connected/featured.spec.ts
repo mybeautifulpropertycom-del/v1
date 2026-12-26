@@ -22,7 +22,8 @@ async function fixture(page: Page, admin = false) {
     occupied: 1,
     checkout: false,
     reserved: false,
-    next: new Date(Date.now() + 3600000).toISOString(),
+    reservedUntil: new Date(Date.now() + 180000).toISOString(),
+    next: new Date(Date.now() + 3180000).toISOString(),
     endsAt: new Date(Date.now() + 86400000).toISOString(),
     posts: [] as Record<string, unknown>[],
     reads: 0,
@@ -40,7 +41,7 @@ async function fixture(page: Page, admin = false) {
       min: 100000,
       max: 200000,
     },
-    occupied: state.occupied,
+    occupied: state.occupied + (state.reserved || state.confirmed ? 1 : 0),
     nextAvailableAt: state.next,
     isAdmin: admin,
     active: state.confirmed
@@ -50,7 +51,7 @@ async function fixture(page: Page, admin = false) {
       state.reserved && !state.confirmed
         ? {
             id: orderId,
-            reservedUntil: new Date(Date.now() + 600000).toISOString(),
+            reservedUntil: state.reservedUntil,
           }
         : null,
     enabled: true,
@@ -195,6 +196,12 @@ test("card fields stay in Stripe and placement waits for server confirmation", a
     .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
     .click();
   await expect(dialog.getByLabel("Numărul cardului")).toBeVisible();
+  await expect(dialog.locator(".featured-places")).toHaveText(
+    "3 din 5 locuri disponibile",
+  );
+  await expect(dialog.locator(".featured-countdown")).toHaveText(
+    /^00:0[23]:\d{2}$/,
+  );
   expect(
     await dialog.evaluate(
       (element) => element.scrollWidth - element.clientWidth,
@@ -257,6 +264,49 @@ test("full inventory shows the next release countdown without offering payment",
     dialog.getByRole("button", { name: "Promovează acum · 95 lei" }),
   ).toHaveCount(0);
   expect(state.posts).toHaveLength(0);
+});
+
+test("an existing reservation shows a three-minute countdown and remaining places", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  state.reserved = true;
+  const dialog = await open(page);
+  await expect(dialog.locator(".featured-places")).toHaveText(
+    "3 din 5 locuri disponibile",
+  );
+  await expect(dialog.locator(".featured-countdown")).toHaveText(
+    /^00:0[23]:\d{2}$/,
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Continuă plata · 95 lei" }),
+  ).toBeVisible();
+  expect(state.posts).toHaveLength(0);
+});
+
+test("a reservation released by the server closes the expired card form and allows a new reservation", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await page.clock.install();
+  const dialog = await open(page);
+  await dialog
+    .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
+    .click();
+  await expect(dialog.getByLabel("Numărul cardului")).toBeVisible();
+  state.reserved = false;
+  await page.clock.fastForward(21000);
+  await expect(dialog.getByLabel("Numărul cardului")).toHaveCount(0);
+  await expect(dialog).toContainText("Rezervarea a expirat.");
+  await expect(dialog.locator(".featured-places")).toHaveText(
+    "4 din 5 locuri disponibile",
+  );
+  await expect(
+    dialog.getByRole("button", {
+      name: "Promovează acum · 95 lei",
+      exact: true,
+    }),
+  ).toBeEnabled();
 });
 
 test("administrator grants use the same duration and never create card fields", async ({

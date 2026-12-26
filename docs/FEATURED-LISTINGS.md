@@ -13,6 +13,8 @@
 
 Pentru instalările care au rulat prima versiune a scriptului, `supabase/sql-editor-featured-access.sql` actualizează doar verificarea accesului. Rezultatul este `MBP_FEATURED_ACCESS_READY`. Înregistrarea trimisă poate promova înainte de confirmarea e-mailului, conform regulii existente pentru publicare; o sesiune anonimă fără înregistrare nu poate rezerva sau plăti. Relația cu proprietatea și permisiunile agenției/administratorului sunt verificate în continuare în baza de date.
 
+`supabase/sql-editor-featured-reservation.sql` reduce rezervările neplătite la 3 minute, inclusiv cele existente mai lungi. Rezultatul este `MBP_FEATURED_RESERVATION_READY`. Promovările deja plătite nu sunt modificate.
+
 ## Inventar și afișare
 
 - 5 locuri pentru fiecare oraș, vânzare/închiriere, tip de proprietate, monedă și interval de preț. Casa și vila folosesc aceeași categorie, ca în căutarea existentă.
@@ -25,7 +27,7 @@ Pentru instalările care au rulat prima versiune a scriptului, `supabase/sql-edi
 - Locul este rezervat înainte de întoarcerea formularului Stripe. Un PaymentIntent unic este legat de comandă înainte ca secretul să ajungă în browser. Reîncercările păstrează aceeași comandă și același PaymentIntent.
 - Numărul cardului, expirarea și CVC-ul rămân în Stripe Elements. Serverul stabilește suma de 9.500 bani și verifică identitatea, proprietatea și permisiunile managerului de agenție.
 - Activarea cere confirmarea Stripe pe server. Browserul nu poate declara plata confirmată. Cele 24 de ore încep la activarea atomică, nu la deschiderea pop-up-ului; evenimentele duplicate nu extind durata.
-- Rezervările neplătite expiră după 10 minute, dar locul nu este eliberat până când Stripe confirmă anularea sau o stare terminală. Plățile încă în procesare își păstrează locul. O comandă fără intent atașat poate fi eliberată după 2 minute: niciun secret nu a fost trimis clientului.
+- Rezervările neplătite expiră după 3 minute, dar locul nu este eliberat până când Stripe confirmă anularea sau o stare terminală. Plățile încă în procesare își păstrează locul. O comandă fără intent atașat poate fi eliberată după 2 minute: niciun secret nu a fost trimis clientului. Numărul locurilor disponibile rămâne vizibil în timpul rezervării și al plății.
 - Refundurile dezactivează promovarea. Disputele suspendă afișarea și păstrează locul până la sfârșitul perioadei, pentru a putea restaura timpul rămas fără a depăși limita dacă disputa este câștigată.
 - Dacă proprietatea nu mai poate primi promovarea înainte de confirmarea plății, plata este rambursată idempotent. Retragerea unui anunț deja promovat oprește afișarea.
 - Orașul, categoria și segmentul de preț nu se pot schimba în timpul unei promovări sau al unei plăți în curs. Modificările în același segment rămân posibile.
