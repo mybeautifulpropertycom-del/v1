@@ -104,19 +104,16 @@ export async function AgencyListingsPage({
         >
           <AgencyWordmark brand={agency} adaptToBackground />
         </Link>
-        <div className="agency-public-header-actions">
-          <a className="agency-public-header-link" href="#rezultate">
-            Vezi proprietățile <ArrowRight size={16} aria-hidden="true" />
-          </a>
-          {whatsapp && (
+        {whatsapp && (
+          <div className="agency-public-header-actions">
             <WhatsAppContactLink
               phone={whatsapp}
               message="Bună ziua! Vreau să vând / închiriez o proprietate. Mă puteți îndruma?"
             >
               Vinzi sau Închiriezi o Proprietate?
             </WhatsAppContactLink>
-          )}
-        </div>
+          </div>
+        )}
       </header>
       <main
         className="discovery-shell discovery-results"

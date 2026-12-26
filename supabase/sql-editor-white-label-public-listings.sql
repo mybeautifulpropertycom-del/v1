@@ -102,6 +102,5 @@ $$;
 revoke all on function public.find_public_agency_listings(text,text,text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.find_public_agency_listings(text,text,text,integer) to anon,authenticated;
 notify pgrst,'reload schema';
-
 commit;
 select 'MBP_AGENCY_PUBLIC_PAGES_READY' as status;

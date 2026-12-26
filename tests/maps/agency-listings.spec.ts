@@ -15,6 +15,9 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator(".agency-public-header")).not.toContainText(
       "Publică anunțul",
     );
+    await expect(page.locator(".agency-public-header")).not.toContainText(
+      "Vezi proprietățile",
+    );
     const whatsapp = page.locator(".agency-public-header").getByRole("link", {
       name: "Vinzi sau Închiriezi o Proprietate?",
       exact: true,
@@ -171,6 +174,9 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
   await expect(
     page.locator(".agency-public-header .whatsapp-contact-link"),
   ).toHaveAttribute("href", /^https:\/\/wa\.me\/40744222333\?/);
+  await expect(page.locator(".agency-public-header")).not.toContainText(
+    "Vezi proprietățile",
+  );
   for (const path of [
     "/agentie-imobiliara/necunoscuta",
     "/agentie-imobiliara/agentia-verde?pagina=2",
@@ -196,9 +202,9 @@ test("agency pages omit WhatsApp when their owner has no usable public contact",
     await expect(
       page.locator(".agency-public-header .whatsapp-contact-link"),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: "Vezi proprietățile", exact: true }),
-    ).toBeVisible();
+    await expect(page.locator(".agency-public-header")).not.toContainText(
+      "Vezi proprietățile",
+    );
     await expect(page.locator(".agency-public-header")).not.toContainText(
       "40759773692",
     );

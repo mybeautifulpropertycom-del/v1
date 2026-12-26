@@ -856,6 +856,14 @@ const agencyPublicListings = await readFile(
   new URL("202612190002_white_label_public_listings.sql", directory),
   "utf8",
 );
+const agencyPublicContactAccess = await readFile(
+  new URL("202612260001_agency_public_contact_access.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-agency-public-contact.sql", import.meta.url),
+  `-- Existing White Label installation. Run this entire file in one query.\nbegin;\n${agencyPublicContactAccess.trim()}\nnotify pgrst, 'reload schema';\ncommit;\nselect 'MBP_AGENCY_PUBLIC_CONTACT_READY' as status;\n`,
+);
 await writeFile(
   new URL(
     "../supabase/sql-editor-white-label-public-listings.sql",

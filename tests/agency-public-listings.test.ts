@@ -73,7 +73,7 @@ test("public agency listings isolate owners and current members, retain private 
   const asAnon = () => db.exec("reset role; set role anon");
   try {
     await db.exec(`
-      create role anon; create role authenticated; create role service_role;
+      create role anon; create role authenticated; create role service_role bypassrls;
       create schema auth; create schema storage;
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.user_id',true),'')::uuid $$;
       create table auth.users(id uuid primary key,email text,email_change text,email_confirmed_at timestamptz,is_anonymous boolean,raw_user_meta_data jsonb default '{}',created_at timestamptz default now(),last_sign_in_at timestamptz);
@@ -128,6 +128,47 @@ test("public agency listings isolate owners and current members, retain private 
       ).rows[0].public_slug,
       "agentia-verde",
     );
+    // Reproduce the live failure: bypassing RLS still requires SQL column grants.
+    await db.exec(
+      "revoke select(owner_id,public_slug,active) on white_label_agencies from service_role; set role service_role",
+    );
+    const contactOwner = () =>
+      db.query<{ owner_id: string }>(
+        "select owner_id from white_label_agencies where public_slug='agentia-verde' and active=true",
+      );
+    await assert.rejects(contactOwner(), /permission denied/);
+    await db.exec("reset role");
+    await db.exec(await read("sql-editor-agency-public-contact.sql"));
+    await db.exec(await read("sql-editor-agency-public-contact.sql"));
+    await db.exec("set role service_role");
+    assert.deepEqual((await contactOwner()).rows, [{ owner_id: manager }]);
+    assert.equal(
+      (
+        await db.query<{ phone: string }>(
+          "select phone from profiles where id=$1",
+          [manager],
+        )
+      ).rows[0].phone,
+      "0712345678",
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "select target_id from account_cleanup_jobs where kind='account' and owner_id=$1 limit 1",
+          [manager],
+        )
+      ).rows,
+      [],
+    );
+    await assert.rejects(
+      db.query("select name from white_label_agencies"),
+      /permission denied/,
+    );
+    for (const role of ["anon", "authenticated"]) {
+      await db.exec(`reset role; set role ${role}`);
+      await assert.rejects(contactOwner(), /permission denied/);
+    }
+    await db.exec("reset role");
     await db.query(
       "insert into white_label_members(account_id,agency_id) values($1,$2)",
       [agent, agency.id],
