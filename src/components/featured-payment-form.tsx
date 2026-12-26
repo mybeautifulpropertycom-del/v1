@@ -58,6 +58,8 @@ export function FeaturedPaymentForm({
           },
         });
         payment = elements.current.create("payment", {
+          // With card as the only method, tabs omit the accordion's "Card" header.
+          layout: "tabs",
           wallets: { applePay: "never", googlePay: "never", link: "never" },
           fields: {
             billingDetails: {
