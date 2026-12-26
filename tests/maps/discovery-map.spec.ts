@@ -314,7 +314,7 @@ test.describe("phone map previews", () => {
   });
   for (const [path, title] of [
     ["/cauta/de-vanzare/apartamente/bucuresti", "Apartament în buget"],
-    ["/cauta/agentia-verde", "Casa managerului"],
+    ["/agentie-imobiliara/agentia-verde", "Casa managerului"],
   ]) {
     test(`gallery controls stay separate and outside taps dismiss ${path}`, async ({
       page,

@@ -6,10 +6,14 @@ import {
   agencyPublicPath,
   parseAgencyListingFilters,
   isAgencyPublicSlug,
+  legacyAgencyRedirect,
 } from "../src/lib/agency-public-page";
 
 test("agency public links validate routes and preserve filters and pagination", () => {
-  assert.equal(agencyPublicPath("agentia-verde"), "/cauta/agentia-verde");
+  assert.equal(
+    agencyPublicPath("agentia-verde"),
+    "/agentie-imobiliara/agentia-verde",
+  );
   const filters = parseAgencyListingFilters({
     oferta: "inchiriere",
     tip: "case",
@@ -18,7 +22,7 @@ test("agency public links validate routes and preserve filters and pagination", 
   assert.deepEqual(filters, { offer: "rent", kind: "case", page: 2 });
   assert.equal(
     agencyPublicPath("agentia-verde", filters!),
-    "/cauta/agentia-verde?oferta=inchiriere&tip=case&pagina=2",
+    "/agentie-imobiliara/agentia-verde?oferta=inchiriere&tip=case&pagina=2",
   );
   for (const query of [
     { oferta: ["vanzare"] },
@@ -36,6 +40,26 @@ test("agency public links validate routes and preserve filters and pagination", 
     "",
   ])
     assert.equal(isAgencyPublicSlug(slug), false);
+});
+
+test("legacy agency links redirect with valid filters and advertising attribution", () => {
+  assert.equal(
+    legacyAgencyRedirect("agentia-verde", {
+      oferta: "inchiriere",
+      tip: "case",
+      pagina: "2",
+      utm_campaign: "Case și apartamente",
+      gclid: "test-click",
+      ignored: "private-value",
+    }),
+    "/agentie-imobiliara/agentia-verde?oferta=inchiriere&tip=case&pagina=2&utm_campaign=Case+%C8%99i+apartamente&gclid=test-click",
+  );
+  assert.equal(legacyAgencyRedirect("../agentie", {}), null);
+  assert.equal(legacyAgencyRedirect("agentia-verde", { pagina: "0" }), null);
+  assert.equal(
+    legacyAgencyRedirect("agentia-verde", { utm_source: ["a", "b"] }),
+    "/agentie-imobiliara/agentia-verde",
+  );
 });
 
 test("public agency listings isolate owners and current members, retain private data, and keep stable unique paths", async () => {

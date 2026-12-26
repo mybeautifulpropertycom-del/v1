@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DiscoveryHeader } from "@/components/discovery-header";
 import { DiscoveryResultsMap } from "@/components/discovery-results-map";
 import { ListingCard } from "@/components/discovery-listing-card";
-import {
-  AgencyListingsPage,
-  agencyListingsMetadata,
-} from "@/components/agency-listings-page";
+import { agencyListingsMetadata } from "@/components/agency-listings-page";
+import { legacyAgencyRedirect } from "@/lib/agency-public-page";
 import {
   findPublicListings,
   discoveryMapListings,
@@ -90,10 +88,11 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 
 export default async function ResultsPage(props: PageProps) {
   const { category: path } = await props.params;
-  if (path.length === 1)
-    return (
-      <AgencyListingsPage slug={path[0]} query={await props.searchParams} />
-    );
+  if (path.length === 1) {
+    const target = legacyAgencyRedirect(path[0], await props.searchParams);
+    if (!target) notFound();
+    permanentRedirect(target);
+  }
   const { category, filters, result, resultPages, copy } = await search(props);
   const { title } = copy;
   const { items, total } = result;

@@ -7,7 +7,7 @@ for (const width of [1440, 390, 320]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await mockGoogleMaps(page);
-    const response = await page.goto("/cauta/agentia-verde");
+    const response = await page.goto("/agentie-imobiliara/agentia-verde");
     expect(response?.status()).toBe(200);
     await expect(page.locator(".agency-public-header")).toContainText(
       "Agenția Verde",
@@ -23,7 +23,7 @@ for (const width of [1440, 390, 320]) {
     const href = new URL((await whatsapp.getAttribute("href"))!);
     expect(href.pathname).toBe("/40712345678");
     expect(href.searchParams.get("text")).toBe(
-      "Bună ziua! Vreau să vând / închiriez o proprietate, mă puteți ajuta?",
+      "Bună ziua! Vreau să vând / închiriez o proprietate. Mă puteți îndruma?",
     );
     await expect(whatsapp).toHaveAttribute("target", "_blank");
     await expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
@@ -68,7 +68,7 @@ for (const width of [1440, 390, 320]) {
       ).toBeLessThanOrEqual(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      "https://urmatoarea-proprietate.ro/cauta/agentia-verde",
+      "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde",
     );
     await expect(page).toHaveTitle(
       "Caută proprietățile agenției Agenția Verde",
@@ -84,7 +84,7 @@ test("agency filters keep every link within the agency and reset to its own port
   page,
 }) => {
   await mockGoogleMaps(page);
-  await page.goto("/cauta/agentia-verde");
+  await page.goto("/agentie-imobiliara/agentia-verde");
   await page
     .getByRole("navigation", { name: "Tipul ofertei" })
     .getByRole("link", { name: "De vânzare", exact: true })
@@ -111,9 +111,9 @@ test("agency filters keep every link within the agency and reset to its own port
     .getByRole("navigation", { name: "Tipul ofertei" })
     .getByRole("link", { name: "Toate", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/cauta\/agentia-verde$/);
+  await expect(page).toHaveURL(/\/agentie-imobiliara\/agentia-verde$/);
   await expect(page.locator(".discovery-listing")).toHaveCount(2);
-  await page.goto("/cauta/alta-agentie");
+  await page.goto("/agentie-imobiliara/alta-agentie");
   await expect(page.locator(".discovery-listings h2")).toHaveText([
     "Proprietatea altei agenții",
   ]);
@@ -125,19 +125,46 @@ test("agency filters keep every link within the agency and reset to its own port
   expect(otherContact.pathname).toBe("/40733222111");
 });
 
+test("old agency URLs permanently redirect to the new portfolio with filters and attribution", async ({
+  page,
+  request,
+}) => {
+  const legacy =
+    "/cauta/agentia-verde?oferta=inchiriere&utm_source=facebook&gclid=test-click";
+  const destination =
+    "/agentie-imobiliara/agentia-verde?oferta=inchiriere&utm_source=facebook&gclid=test-click";
+  const response = await request.get(legacy, { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers().location).toBe(destination);
+  await mockGoogleMaps(page);
+  await page.goto(legacy);
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(
+    destination,
+  );
+  await expect(page.locator(".discovery-listings h2")).toHaveText([
+    "Apartamentul agentului",
+  ]);
+  await expect(
+    page.locator(".agency-public-header .whatsapp-contact-link"),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/40712345678\?/);
+  expect((await request.get("/cauta/de-vanzare")).status()).toBe(404);
+});
+
 test("agency pagination, empty pages and unavailable agencies remain scoped", async ({
   page,
 }) => {
   await mockGoogleMaps(page);
-  await page.goto("/cauta/agentie-multe");
+  await page.goto("/agentie-imobiliara/agentie-multe");
   await expect(page.locator(".discovery-listing")).toHaveCount(24);
   await page.getByRole("link", { name: "Pagina următoare" }).click();
-  await expect(page).toHaveURL(/\/cauta\/agentie-multe\?pagina=2$/);
+  await expect(page).toHaveURL(
+    /\/agentie-imobiliara\/agentie-multe\?pagina=2$/,
+  );
   await expect(page.locator(".discovery-listing h2")).toHaveText([
     "Proprietatea agenției 25",
     "Proprietatea agenției 26",
   ]);
-  await page.goto("/cauta/agentie-goala");
+  await page.goto("/agentie-imobiliara/agentie-goala");
   await expect(page.locator(".discovery-empty")).toContainText(
     "Agenția nu are momentan proprietăți publicate.",
   );
@@ -145,10 +172,10 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
     page.locator(".agency-public-header .whatsapp-contact-link"),
   ).toHaveAttribute("href", /^https:\/\/wa\.me\/40744222333\?/);
   for (const path of [
-    "/cauta/necunoscuta",
-    "/cauta/agentia-verde?pagina=2",
-    "/cauta/agentia-verde?oferta=invalid",
-    "/cauta/de-vanzare",
+    "/agentie-imobiliara/necunoscuta",
+    "/agentie-imobiliara/agentia-verde?pagina=2",
+    "/agentie-imobiliara/agentia-verde?oferta=invalid",
+    "/agentie-imobiliara/de-vanzare",
   ]) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
@@ -163,7 +190,9 @@ test("agency pages omit WhatsApp when their owner has no usable public contact",
     "agentie-telefon-invalid",
     "agentie-in-stergere",
   ]) {
-    expect((await page.goto(`/cauta/${slug}`))?.status()).toBe(200);
+    expect((await page.goto(`/agentie-imobiliara/${slug}`))?.status()).toBe(
+      200,
+    );
     await expect(
       page.locator(".agency-public-header .whatsapp-contact-link"),
     ).toHaveCount(0);

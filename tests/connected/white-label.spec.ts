@@ -170,14 +170,17 @@ test("an agency manager can invite agents, view their listings and save a logo",
     memberRow.getByRole("button", { name: "Retrage invitația" }),
   ).toHaveCount(0);
   const publicPage = page.getByRole("link", { name: "Pagina agenției" });
-  await expect(publicPage).toHaveAttribute("href", "/cauta/agentia-verde");
+  await expect(publicPage).toHaveAttribute(
+    "href",
+    "/agentie-imobiliara/agentia-verde",
+  );
   await expect(publicPage).toHaveAttribute("target", "_blank");
   await expect(publicPage).toHaveAttribute("rel", "noopener");
   const [publicWindow] = await Promise.all([
     page.waitForEvent("popup"),
     publicPage.click(),
   ]);
-  await expect(publicWindow).toHaveURL(/\/cauta\/agentia-verde$/);
+  await expect(publicWindow).toHaveURL(/\/agentie-imobiliara\/agentia-verde$/);
   await expect(publicWindow.locator(".agency-public-header")).toContainText(
     agencyName,
   );

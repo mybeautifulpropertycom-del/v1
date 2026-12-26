@@ -58,5 +58,33 @@ export function agencyPublicPath(
     query.set("oferta", filters.offer === "sale" ? "vanzare" : "inchiriere");
   if (filters.kind) query.set("tip", filters.kind);
   if (filters.page > 1) query.set("pagina", String(filters.page));
-  return `/cauta/${slug}${query.size ? `?${query}` : ""}`;
+  return `/agentie-imobiliara/${slug}${query.size ? `?${query}` : ""}`;
+}
+
+export function legacyAgencyRedirect(
+  slug: string,
+  query: Record<string, string | string[] | undefined>,
+): string | null {
+  const filters = parseAgencyListingFilters(query);
+  if (!isAgencyPublicSlug(slug) || !filters) return null;
+  const target = new URL(
+    agencyPublicPath(slug, filters),
+    "https://example.com",
+  );
+  for (const name of [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content",
+    "utm_term",
+    "utm_id",
+    "gclid",
+    "gbraid",
+    "wbraid",
+    "fbclid",
+  ]) {
+    const value = query[name];
+    if (typeof value === "string") target.searchParams.set(name, value);
+  }
+  return target.pathname + target.search;
 }
