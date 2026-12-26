@@ -1,5 +1,6 @@
 import { WorkspaceProvider } from "@/components/workspace-provider";
 import { AdminProperty } from "@/components/admin-property";
+import { FeaturedPromotionsProvider } from "@/components/featured-promotion";
 export const metadata = { robots: { index: false, follow: false } };
 export default async function Page({
   params,
@@ -9,7 +10,9 @@ export default async function Page({
   const { id } = await params;
   return (
     <WorkspaceProvider>
-      <AdminProperty id={id} />
+      <FeaturedPromotionsProvider>
+        <AdminProperty id={id} />
+      </FeaturedPromotionsProvider>
     </WorkspaceProvider>
   );
 }

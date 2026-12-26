@@ -208,7 +208,11 @@ export default async function ResultsPage(props: PageProps) {
                 />
                 <div className="discovery-listings">
                   {items.map((item) => (
-                    <ListingCard key={item.slug} listing={item} />
+                    <ListingCard
+                      key={item.slug}
+                      listing={item}
+                      allowPromotion
+                    />
                   ))}
                 </div>
               </>

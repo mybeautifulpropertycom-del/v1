@@ -8,6 +8,7 @@ import {
 import type Stripe from "stripe";
 import { handleLiveWebhook } from "@/lib/stripe-live";
 import { promotionWebhook } from "@/lib/promotion-server";
+import { featuredWebhook } from "@/lib/featured-server";
 import {
   billingDatabase,
   billingFailure,
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
         "The Stripe event does not match the configured payment mode.",
         400,
       );
+    if (await featuredWebhook(config, event))
+      return billingJson({ received: true });
     if (await promotionWebhook(config, event))
       return billingJson({ received: true });
     if (config.live) {

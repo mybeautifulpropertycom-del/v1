@@ -27,6 +27,8 @@ export type DiscoveryListing = Pick<
   Partial<
     Pick<Property, "bedrooms" | "bathrooms" | "amenities" | "google_place_id">
   > & {
+    verified?: boolean;
+    is_featured?: boolean;
     city: string | null;
     image: string | null;
     kind: Exclude<ListingKind, "toate"> | null;

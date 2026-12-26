@@ -9,7 +9,7 @@ import { agencyPath } from "@/lib/white-label";
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   ArrowUpRight,
   Building2,
@@ -25,13 +25,16 @@ import {
   ShieldCheck,
   UserRound,
   UsersRound,
-  Megaphone,
   X,
 } from "lucide-react";
 import { useWorkspace } from "./workspace-provider";
 import { AdminAccountPicker } from "./admin-account-picker";
 import { ManagedAccountNotice } from "./admin-managed-workspace";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
+import {
+  FeaturedPaymentReturn,
+  FeaturedPromotionsProvider,
+} from "./featured-promotion";
 
 const nav = [
   { href: "/panou", label: "Proprietățile mele", icon: Building2 },
@@ -40,7 +43,6 @@ const nav = [
     label: "Modele prezentare",
     icon: LayoutTemplate,
   },
-  { href: "/panou/promovare", label: "Promovare", icon: Megaphone },
   { href: "/panou/mesaje", label: "Mesaje", icon: Inbox },
   { href: "/panou/profil", label: "Profilul meu", icon: UserRound },
 ];
@@ -287,7 +289,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <main className="workspace-main">
           {managedOwnerId && <ManagedAccountNotice />}
-          {children}
+          <FeaturedPromotionsProvider>
+            <Suspense fallback={null}>
+              <FeaturedPaymentReturn />
+            </Suspense>
+            {children}
+          </FeaturedPromotionsProvider>
         </main>
         <AgentGuide />
         <footer className="workspace-footer">

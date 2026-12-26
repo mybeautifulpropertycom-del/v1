@@ -12,6 +12,7 @@ import { useWorkspace } from "./workspace-provider";
 import { PropertyWebsite } from "./property-website";
 import { PropertyVideoProgressPanel } from "./property-video-progress";
 import { PublicationPackagePicker } from "./publication-package-picker";
+import { FeaturedPromotionButton } from "./featured-promotion";
 import {
   publicationPackages,
   type PublicationPackage,
@@ -168,6 +169,7 @@ export function AdminProperty({ id }: { id: string }) {
               <p>
                 Agent: {data.profile.name} · {data.profile.email}
               </p>
+              <FeaturedPromotionButton property={data.property} />
             </div>
             <label>
               Notă de publicare

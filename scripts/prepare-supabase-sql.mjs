@@ -856,6 +856,14 @@ const agencyPublicListings = await readFile(
   new URL("202612190002_white_label_public_listings.sql", directory),
   "utf8",
 );
+const featuredListings = await readFile(
+  new URL("202612260002_featured_listings.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-featured-listings.sql", import.meta.url),
+  `-- Existing installation with property discovery, payments and White Label enabled.\n-- Run the entire file in one query. No historical payments are modified.\nbegin;\n${featuredListings.trim()}\ncommit;\nselect 'MBP_FEATURED_LISTINGS_READY' as status;\n`,
+);
 const agencyPublicContactAccess = await readFile(
   new URL("202612260001_agency_public_contact_access.sql", directory),
   "utf8",

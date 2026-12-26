@@ -322,6 +322,21 @@ globalThis.fetch = async (input, init) => {
       amenities: ["Terasă", "Parcare", "Lift", "Aer condiționat"],
       image: "/images/discovery/apartament.webp",
     };
+    if (body.city_filter === "test-promovare")
+      return Response.json({
+        total: 7,
+        city: "București",
+        items: Array.from({ length: 7 }, (_, index) => ({
+          ...template,
+          slug: `promovare-test-${index}`,
+          address_slug: null,
+          title: `Apartament cu terasă ${index + 1}`,
+          location: "Strada Test 12, București",
+          price: 150000,
+          verified: true,
+          is_featured: index < 5,
+        })),
+      });
     if (body.city_filter === "test-adresa-comuna") {
       return Response.json({
         total: 2,

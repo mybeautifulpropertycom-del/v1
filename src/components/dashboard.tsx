@@ -21,7 +21,6 @@ import {
   Search,
   SlidersHorizontal,
   Square,
-  Megaphone,
   X,
 } from "lucide-react";
 import { DeleteAction } from "./delete-action";
@@ -40,6 +39,7 @@ import {
 } from "@/lib/white-label";
 import { TemplateMiniature } from "./template-miniature";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
+import { FeaturedPromotionButton } from "./featured-promotion";
 
 export function PropertyCard(
   props:
@@ -150,6 +150,9 @@ export function PropertyCard(
             {template.name.replace("The ", "")}
           </span>
         </div>
+      </div>
+      <div className="featured-card-action">
+        <FeaturedPromotionButton property={property} />
       </div>
       {agency ? (
         (viewHref || editHref) && (
@@ -464,21 +467,6 @@ export function Dashboard() {
           ))}
         </div>
       </section>
-      <div className="video-teaser">
-        <span className="video-teaser-icon">
-          <Megaphone size={21} />
-        </span>
-        <div>
-          <strong>Proprietatea ta, în căutările potrivite.</strong>
-          <span>
-            Promovează site-ul proprietății în Google Search, cu un buget ales
-            de tine.
-          </span>
-        </div>
-        <Link href="/panou/promovare">
-          Vezi pachetele de promovare <ArrowRight size={16} />
-        </Link>
-      </div>
     </>
   );
 }

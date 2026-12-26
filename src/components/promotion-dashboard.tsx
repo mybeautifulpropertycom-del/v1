@@ -612,7 +612,11 @@ export function ManagedPromotionDashboard({ ownerId }: { ownerId: string }) {
   );
 }
 
-export function PromotionDashboard() {
+export function PromotionDashboard({
+  historyOnly = false,
+}: {
+  historyOnly?: boolean;
+}) {
   const { properties, demo, pendingRegistration } = useWorkspace();
   const published = properties.filter(
     (property) => property.status === "published",
@@ -676,6 +680,49 @@ export function PromotionDashboard() {
       clearTimeout(timeout);
     };
   }, [returned, paymentStatus]);
+  if (historyOnly)
+    return (
+      <div className="promotion-page">
+        <div className="page-heading compact">
+          <div>
+            <span className="eyebrow">COMENZI ANTERIOARE</span>
+            <h1>Istoricul promovărilor Google</h1>
+            <p>
+              Promovarea în platformă este disponibilă acum din butonul de pe
+              fiecare proprietate.
+            </p>
+          </div>
+          <Link href="/panou" className="button secondary">
+            Vezi proprietățile
+          </Link>
+          <button type="button" className="button secondary" onClick={refresh}>
+            Actualizează
+          </button>
+        </div>
+        {returnedOrder?.payment_status === "paid" && (
+          <PromotionPaymentConfirmation order={returnedOrder} />
+        )}
+        {loading && <p role="status">Se încarcă comenzile…</p>}
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        <section
+          className="promotion-history"
+          aria-label="Comenzile anterioare"
+        >
+          {orders.map((order) => (
+            <OrderCard
+              key={order.id}
+              order={order}
+              mode={mode}
+              onRefresh={refresh}
+            />
+          ))}
+        </section>
+      </div>
+    );
   return (
     <div className="promotion-page">
       <div className="page-heading compact workspace-tab-heading">

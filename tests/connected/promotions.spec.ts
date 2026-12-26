@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { stripeElementsFixture } from "./stripe-elements-fixture";
 import { workspace, id, owner } from "./workspace-fixture";
-import { mockGoogleMaps } from "../fixtures/google-maps-browser";
-import { mapsEnabled } from "../../src/lib/property-location";
 import {
   promotionPackages,
   type PromotionOrder,
@@ -154,214 +152,6 @@ async function fixture(
   };
 }
 
-test("Promotion replaces Studio, has three actual budgets and adapts to desktop and phone", async ({
-  page,
-}, testInfo) => {
-  await fixture(page);
-  await page.goto("/panou/promovare");
-  await expect(
-    page.getByRole("link", { name: "Promovare", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Studio video", exact: true }),
-  ).toHaveCount(0);
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    /noindex/,
-  );
-  await page.getByLabel("Ce proprietate vrei să promovezi?").selectOption(id);
-  await expect(page.locator(".promotion-step h2")).toHaveText([
-    "Proprietatea",
-    "Locația",
-    "Cuvinte cheie",
-    "Bugetul",
-  ]);
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 1100 });
-    await expect(page.locator(".promotion-budget-choices strong")).toHaveText([
-      "300 RON",
-      "500 RON",
-      "1000 RON",
-    ]);
-    await expect(
-      page.getByText("Bugetul ales merge integral în Google Ads.", {
-        exact: true,
-      }),
-    ).toBeVisible();
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: testInfo.outputPath(`promovare-${width}.png`),
-      fullPage: true,
-      animations: "disabled",
-    });
-  }
-  await page.goto("/panou/video");
-  await expect(page).toHaveURL(/\/panou\/promovare$/);
-});
-
-test("buying Plus uses the existing card form inside the dialog and only confirms after server payment verification", async ({
-  page,
-}, testInfo) => {
-  const state = await fixture(page);
-  await page.goto("/panou/promovare");
-  await page.getByLabel("Ce proprietate vrei să promovezi?").selectOption(id);
-  const area = page.getByLabel("Orașul și cartierul vizat");
-  await expect(area).toHaveValue("Brașov");
-  await area.fill("Brașov 500001");
-  await area.press("Tab");
-  await expect(area).toHaveValue("Brașov");
-  const activate = page.getByRole("button", { name: "Activează campania" });
-  await expect(activate).toBeDisabled();
-  await page
-    .getByRole("checkbox", {
-      name: "apartament de vânzare Brașov",
-      exact: true,
-    })
-    .check();
-  await page.getByRole("radio", { name: "Plus 500 RON" }).check();
-  await expect(
-    page.locator(".promotion-setup .promotion-purchase-note"),
-  ).toHaveText(
-    "După confirmarea plății, echipa pregătește campania și o lansează din contul Google Ads al platformei.",
-  );
-  await page.getByText("Adaugă observații (opțional)").click();
-  await page
-    .getByLabel(/Ce ar trebui să știm/)
-    .fill("Promovați zona centrală și curtea proprietății.");
-  await page.screenshot({
-    path: testInfo.outputPath("promotion-checkout-review.png"),
-  });
-  await activate.click();
-  const dialog = page.getByRole("dialog", {
-    name: "Pregătim promovarea proprietății tale.",
-  });
-  await expect(dialog).toContainText("500 RON");
-  await expect(dialog.locator(".promotion-purchase-note")).toHaveText(
-    "Întreaga sumă este buget Google Ads. Configurarea și administrarea sunt incluse.",
-  );
-  await expect(page).toHaveURL(/\/panou\/promovare$/);
-  await expect(dialog.getByLabel("Numărul cardului")).toBeVisible();
-  await expect(dialog).toContainText("Saved Agent");
-  await expect(dialog).toContainText("saved@example.com");
-  await expect(dialog).toContainText("+40700123456");
-  await expect(dialog).toContainText("Vila cu grădină");
-  await page.screenshot({
-    path: testInfo.outputPath("promotion-card-desktop.png"),
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await dialog.evaluate(
-      (element) => element.scrollWidth <= element.clientWidth,
-    ),
-  ).toBe(true);
-  await page.screenshot({
-    path: testInfo.outputPath("promotion-card-phone.png"),
-  });
-  expect(state.posts).toEqual([
-    {
-      propertyId: id,
-      package: "plus",
-      targetArea: "Brașov",
-      keywords: ["apartament de vânzare Brașov"],
-      notes: "Promovați zona centrală și curtea proprietății.",
-    },
-  ]);
-  await dialog
-    .getByRole("button", { name: "Plătește 500 RON", exact: true })
-    .click();
-  await expect(
-    dialog.getByRole("heading", { name: "Plată confirmată" }),
-  ).toBeVisible();
-  await expect(dialog.getByRole("status")).toContainText(
-    "Anunțul dumneavoastră va fi promovat în căutările Google după lansarea campaniei.",
-  );
-  await expect(page).toHaveURL(/\/panou\/promovare$/);
-  expect(
-    await page.evaluate(
-      () =>
-        (window as unknown as { __confirmArguments: { returnUrl: string } })
-          .__confirmArguments.returnUrl,
-    ),
-  ).toContain(`/panou/promovare?payment=success&order=${orderId}`);
-  expect(state.posts).toHaveLength(2);
-  expect(state.posts[1]).toEqual({ action: "resume", orderId });
-  await dialog
-    .getByRole("button", { name: "Închide alegerea promovării" })
-    .click();
-  await expect(
-    page.getByText("În așteptarea pregătirii", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Campanie activă", { exact: true })).toHaveCount(
-    0,
-  );
-});
-
-test("Bucharest targeting retains the district, lets the agent choose keywords, and sends the radius to checkout", async ({
-  page,
-}) => {
-  await mockGoogleMaps(page);
-  const state = await fixture(
-    page,
-    true,
-    false,
-    "Strada Test 9, București, Pantelimon 021621, România",
-    1,
-  );
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/panou/promovare");
-  await page.getByLabel("Ce proprietate vrei să promovezi?").selectOption(id);
-  await expect(page.getByLabel("Orașul și cartierul vizat")).toHaveValue(
-    "București, Pantelimon",
-  );
-  await page.getByLabel("Raza de targetare").selectOption("15");
-  await expect(
-    page.getByText("Centru București · rază de 15 km"),
-  ).toBeVisible();
-  if (mapsEnabled()) {
-    await expect(
-      page.getByRole("region", { name: /Hartă cu raza de 15 km/ }),
-    ).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => window.__mapsTest.radii.at(-1)))
-      .toBe(15000);
-  } else {
-    await expect(
-      page.getByText(/Harta nu este disponibilă momentan/),
-    ).toBeVisible();
-  }
-  await expect(page.getByLabel("Număr de camere (opțional)")).toHaveCount(0);
-  const keyword = "apartament de vânzare 1 cameră București";
-  const district = "apartament de vânzare Pantelimon București";
-  await expect(page.locator(".promotion-keyword-options label")).toHaveText([
-    "apartament de vânzare",
-    "apartament de vânzare București",
-    "vânzare apartament București",
-    "apartament de vânzare în București",
-    keyword,
-    district,
-  ]);
-  await page.getByRole("checkbox", { name: keyword, exact: true }).check();
-  await page.getByRole("checkbox", { name: district, exact: true }).check();
-  await page.getByRole("radio", { name: "Extins 1000 RON" }).check();
-  expect(state.posts).toHaveLength(0);
-  await page.getByRole("button", { name: "Activează campania" }).click();
-  await expect(page.getByRole("dialog")).toContainText("1000 RON");
-  expect(state.posts).toEqual([
-    {
-      propertyId: id,
-      package: "extended",
-      targetArea: "București, Pantelimon",
-      keywords: [keyword, district],
-      radiusKm: 15,
-      notes: "",
-    },
-  ]);
-});
-
 test("the return from Stripe shows confirmation only for the matching verified order", async ({
   page,
 }) => {
@@ -398,7 +188,7 @@ test("pending payments reopen in a dialog, handle a declined card and do not lea
 }) => {
   const state = await fixture(page);
   state.orders = [order()];
-  await page.goto("/panou/promovare");
+  await page.goto(`/panou/promovare?order=${orderId}`);
   await page
     .getByRole("button", { name: "Continuă plata", exact: true })
     .click();
@@ -422,7 +212,7 @@ test("pending payments reopen in a dialog, handle a declined card and do not lea
     .click();
   await expect(dialog.getByRole("alert")).toHaveText("Cardul a fost refuzat.");
   expect(state.orders[0].payment_status).toBe("pending");
-  await expect(page).toHaveURL(/\/panou\/promovare$/);
+  await expect(page).toHaveURL(/\/panou\/promovare\?order=/);
   await dialog
     .getByRole("button", { name: "Plătește 500 RON", exact: true })
     .click();
@@ -430,78 +220,6 @@ test("pending payments reopen in a dialog, handle a declined card and do not lea
     dialog.getByRole("heading", { name: "Plată confirmată" }),
   ).toBeVisible();
   expect(state.posts.every((item) => item.action === "resume")).toBe(true);
-});
-
-test("unpublished listings show a locked campaign preview with a shortcut to properties", async ({
-  page,
-}) => {
-  const state = await fixture(page, false);
-  await page.goto("/panou/promovare");
-  await expect(
-    page.getByText("Promovarea începe cu o proprietate publicată."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Mergi la proprietățile mele" }),
-  ).toHaveAttribute("href", "/panou");
-  await expect(page.locator(".promotion-step h2")).toHaveText([
-    "Proprietatea",
-    "Locația",
-    "Cuvinte cheie",
-    "Bugetul",
-  ]);
-  const picker = page.getByLabel("Ce proprietate vrei să promovezi?");
-  await expect(picker).toBeEnabled();
-  await expect(picker.locator("option:enabled")).toHaveText([
-    "Adaugă o proprietate",
-  ]);
-  await expect(
-    page.getByRole("option", { name: "Vila cu grădină" }),
-  ).toHaveCount(0);
-  await expect(page.getByLabel("Orașul și cartierul vizat")).toBeDisabled();
-  await expect(page.getByLabel("Raza de targetare")).toBeDisabled();
-  await expect(
-    page.getByRole("checkbox", {
-      name: "apartament de vânzare București",
-      exact: true,
-    }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("radio", { name: "Plus 500 RON" }),
-  ).toBeDisabled();
-  await expect(page.locator(".promotion-notes")).toHaveAttribute("inert", "");
-  await expect(page.locator(".promotion-notes")).not.toHaveAttribute(
-    "open",
-    "",
-  );
-  await expect(
-    page.getByRole("button", { name: "Activează campania" }),
-  ).toBeDisabled();
-  await picker.selectOption({ label: "Adaugă o proprietate" });
-  await expect(page).toHaveURL(/\/panou$/);
-  expect(state.posts).toHaveLength(0);
-});
-
-test("unavailable payments keep packages visible without accepting a purchase", async ({
-  page,
-}) => {
-  const state = await fixture(page);
-  state.enabled = false;
-  await page.goto("/panou/promovare");
-  await expect(
-    page.getByText("Plata promovării nu este disponibilă momentan."),
-  ).toBeVisible();
-  await page.getByLabel("Ce proprietate vrei să promovezi?").selectOption(id);
-  await page
-    .getByRole("checkbox", {
-      name: "apartament de vânzare Brașov",
-      exact: true,
-    })
-    .check();
-  await page.getByRole("radio", { name: "Plus 500 RON" }).check();
-  await expect(
-    page.getByRole("button", { name: "Activează campania" }),
-  ).toBeDisabled();
-  expect(state.posts).toHaveLength(0);
 });
 
 test("agents read real campaign reports and can cancel an unpaid checkout", async ({
@@ -518,7 +236,7 @@ test("agents read real campaign reports and can cancel an unpaid checkout", asyn
       report: "Campania a vizat căutări pentru case de vânzare în Brașov.",
     }),
   ];
-  await page.goto("/panou/promovare");
+  await page.goto(`/panou/promovare?order=${orderId}`);
   await expect(
     page.getByText("Campanie încheiată", { exact: true }),
   ).toBeVisible();
@@ -618,7 +336,7 @@ test("a sold-property stop request stays flagged until the team stops the campai
       campaign_id: "123",
     }),
   ];
-  await page.goto("/panou/promovare");
+  await page.goto(`/panou/promovare?order=${orderId}`);
   await page
     .getByRole("button", { name: "Solicită oprirea promovării", exact: true })
     .click();

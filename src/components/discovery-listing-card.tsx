@@ -6,18 +6,30 @@ import {
   House,
   MapPin,
   Ruler,
+  BadgeCheck,
+  Sparkles,
 } from "lucide-react";
 import { PropertyImage } from "./property-image";
 import type { DiscoveryListing } from "@/lib/discover-listings";
 import { formatPrice, publicPath } from "@/lib/model";
+import "@/styles/featured-promotions.css";
 
-export function ListingCard({ listing }: { listing: DiscoveryListing }) {
+export function ListingCard({
+  listing,
+  allowPromotion = false,
+}: {
+  listing: DiscoveryListing;
+  allowPromotion?: boolean;
+}) {
   const area =
     listing.area_unit === "sqft" ? listing.area * 0.09290304 : listing.area;
   const amenities = [...new Set(listing.amenities ?? [])];
   const href = publicPath(listing);
   return (
-    <article className="discovery-listing" data-listing-href={href}>
+    <article
+      className={`discovery-listing${allowPromotion && listing.is_featured ? " is-featured" : ""}`}
+      data-listing-href={href}
+    >
       <Link href={href} target="_blank" rel="noopener" prefetch={false}>
         <div className="discovery-listing-image">
           {listing.image ? (
@@ -32,6 +44,20 @@ export function ListingCard({ listing }: { listing: DiscoveryListing }) {
         </div>
         <div className="discovery-listing-body">
           <div className="discovery-listing-heading">
+            <div className="discovery-listing-badges">
+              <span
+                className="discovery-verified-badge"
+                title="Anunț verificat înainte de publicare"
+              >
+                <BadgeCheck size={12} aria-hidden="true" /> Verificat
+              </span>
+              {allowPromotion && listing.is_featured && (
+                <span className="discovery-recommended-badge">
+                  <Sparkles size={12} aria-hidden="true" /> Recomandat{" "}
+                  <small>· Promovat</small>
+                </span>
+              )}
+            </div>
             <h2>{listing.title}</h2>
             <p className="discovery-listing-location">
               <MapPin size={15} aria-hidden="true" />

@@ -55,6 +55,16 @@ export async function workspace(
     aud: "authenticated",
     role: "authenticated",
   };
+  await page.route("**/api/featured", async (route) => {
+    if (
+      route.request().method() === "POST" &&
+      route.request().postDataJSON()?.action === "states"
+    )
+      return route.fulfill({
+        json: { states: [], serverNow: new Date().toISOString() },
+      });
+    return route.fallback();
+  });
   await page.addInitScript(
     ({ token, user, expires, storageKey }) => {
       localStorage.setItem(

@@ -384,23 +384,21 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
         !workspace.guidePromotionSeen &&
         path !== "/panou/mesaje"
       ) {
-        const here = path === "/panou/promovare";
+        const here = path === "/panou";
         const anchor = here
-          ? find("[data-guide-promotions]")
+          ? find("[data-featured-promote]")
           : preview
             ? find("[data-guide-back]")
-            : navigationTarget("/panou/promovare");
+            : navigationTarget("/panou");
         if (!anchor) return null;
         return {
-          key: here ? "promotion-packages" : "promotion-link",
+          key: "promotion-link",
           label: "Promovarea",
           title: "Promovează proprietatea",
-          body: here
-            ? "Alegi proprietatea publicată, zona, cuvintele cheie și bugetul. Bugetul merge integral în Google Ads. Promovarea este opțională."
-            : "După publicare, poți promova proprietatea în Google Search. Este opțional. Descoperă configurarea campaniei, apoi îți arătăm unde primești solicitările.",
+          body: "După publicare, butonul Promovează de pe anunț îți permite să alegi 24 de ore de vizibilitate prioritară în căutările platformei, pentru 95 lei. Promovarea este opțională.",
           anchor,
-          action: here ? "Continuă la Mesaje" : "Descoperă promovarea",
-          href: here ? "/panou/mesaje" : "/panou/promovare",
+          action: here ? "Continuă la Mesaje" : "Vezi proprietățile",
+          href: here ? "/panou/mesaje" : "/panou",
           promotionComplete: here,
         };
       }
