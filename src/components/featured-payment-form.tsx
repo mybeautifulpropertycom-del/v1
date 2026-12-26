@@ -157,7 +157,7 @@ export function FeaturedPaymentForm({
         {busy ? "Se confirmă plata…" : "Plătește 95 lei · Promovează 24 de ore"}
       </button>
       <p className="featured-payment-note">
-        O singură plată. Promovarea începe după confirmare și durează 24 de ore.
+        Fără abonament. Activare după confirmarea plății.
       </p>
     </form>
   );

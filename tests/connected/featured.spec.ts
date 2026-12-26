@@ -136,7 +136,7 @@ async function open(page: Page) {
   });
   if (await closeGuide.isVisible()) await closeGuide.click();
   await page.locator(`[data-featured-promote="${id}"]`).click();
-  return page.getByRole("dialog", { name: "Un loc printre primele." });
+  return page.getByRole("dialog", { name: "Promovează anunțul" });
 }
 
 for (const width of [1440, 390, 320]) {
@@ -148,8 +148,12 @@ for (const width of [1440, 390, 320]) {
     const dialog = await open(page);
     await expect(dialog).toContainText("Apartament cu terasă");
     await expect(dialog).toContainText("Strada Test 12, București");
-    await expect(dialog).toContainText("100.000–200.000 EUR");
     await expect(dialog).toContainText("4 din 5 locuri disponibile");
+    await expect(dialog.getByRole("group")).not.toHaveAttribute("open", "");
+    await expect(dialog.getByLabel("Numărul cardului")).toHaveCount(0);
+    await dialog.getByText("Detalii promovare", { exact: true }).click();
+    await expect(dialog.getByText(/100.000–200.000 EUR/)).toBeVisible();
+    await dialog.getByText("Detalii promovare", { exact: true }).click();
     await expect(
       page.getByRole("link", { name: "Promovare", exact: true }),
     ).toHaveCount(0);
@@ -158,7 +162,12 @@ for (const width of [1440, 390, 320]) {
     ).toBe(width);
     const box = await dialog.boundingBox();
     expect(box!.width).toBeLessThanOrEqual(width - 28);
-    expect(box!.height).toBeLessThanOrEqual(868);
+    expect(box!.width).toBeLessThanOrEqual(460);
+    expect(box!.height).toBeLessThanOrEqual(600);
+    const action = await dialog
+      .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
+      .boundingBox();
+    expect(action!.y + action!.height).toBeLessThan(900);
     await dialog.screenshot({
       path: `/workspace/previews/featured-dialog-${width}.png`,
     });
@@ -168,11 +177,11 @@ for (const width of [1440, 390, 320]) {
     await page
       .getByRole("button", { name: "Vizualizare listă", exact: true })
       .click();
-    const [card, action] = await Promise.all([
+    const [card, cardAction] = await Promise.all([
       page.locator(".property-card").first().boundingBox(),
       page.locator(`[data-featured-promote="${id}"]`).boundingBox(),
     ]);
-    expect(action!.width).toBeGreaterThan(card!.width * 0.8);
+    expect(cardAction!.width).toBeGreaterThan(card!.width * 0.8);
   });
 }
 

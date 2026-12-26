@@ -9,15 +9,7 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowUpRight,
-  Check,
-  Clock3,
-  MapPin,
-  Megaphone,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Clock3, Megaphone, Sparkles, X } from "lucide-react";
 import { accountRequest } from "@/lib/admin-client";
 import { formatPrice } from "@/lib/model";
 import {
@@ -377,201 +369,170 @@ export function FeaturedPromotionDialog({
       >
         <X size={20} />
       </button>
-      <div className="featured-dialog-intro">
-        <span className="featured-eyebrow">
-          <Sparkles size={15} /> VIZIBILITATE PENTRU PROPRIETATEA TA
-        </span>
-        <h2 id="featured-dialog-title">Un loc printre primele.</h2>
-        <p>
-          Oferă anunțului tău o poziție prioritară în căutările relevante de pe
-          Următoarea Proprietate.
-        </p>
+      <h2 id="featured-dialog-title">Promovează anunțul</h2>
+      <div className="featured-property-preview">
+        {property.images[0] && <img src={property.images[0]} alt="" />}
+        <div>
+          <h3>{property.title || "Proprietate fără titlu"}</h3>
+          <p>{property.location}</p>
+          <strong>{formatPrice(property)}</strong>
+        </div>
       </div>
-      <div className="featured-dialog-columns">
-        <section className="featured-details" aria-label="Detaliile promovării">
-          <div className="featured-property-preview">
-            {property.images[0] && <img src={property.images[0]} alt="" />}
-            <div>
-              <h3>{property.title || "Proprietate fără titlu"}</h3>
-              <p>
-                <MapPin size={14} />
-                {property.location}
-              </p>
-              <strong>{formatPrice(property)}</strong>
-            </div>
-          </div>
-          <div className="featured-benefits">
+      {!activePromotion && (
+        <>
+          <div className="featured-offer">
+            <strong>{quote?.isAdmin ? "Gratuit" : "95 lei"}</strong>
             <span>
-              <strong>5</strong> poziții promovate
-            </span>
-            <span>
-              <strong>24 h</strong> vizibilitate prioritară
-            </span>
-            <span>
-              <strong>95 lei</strong> o singură plată
+              24 de ore · {quote?.isAdmin ? "Administrator" : "plată unică"}
             </span>
           </div>
-          <ul className="featured-inclusions">
-            <li>
-              <Check size={16} /> Prioritate în segmentul anunțului
-            </li>
-            <li>
-              <Check size={16} /> Badge „Recomandat” în căutările platformei
-            </li>
-            <li>
-              <Check size={16} /> Mai multă vizibilitate pentru potențiali
-              clienți
-            </li>
-          </ul>
-          {quote?.segment && (
-            <div className="featured-segment">
-              <span>SEGMENTUL PROPRIETĂȚII</span>
-              <p>{featuredSegmentLabel(quote.segment)}</p>
-            </div>
-          )}
-          <p className="featured-scope">
-            Poziționarea se aplică orașului, tipului, ofertei și segmentului de
-            preț al anunțului. În căutările generale, recomandările se rotesc.
-            Paginile White Label păstrează ordinea lor obișnuită. Orașul,
-            oferta, categoria și segmentul de preț rămân cele rezervate pe
-            durata promovării.
+          <p className="featured-lead">
+            Anunțul tău, în primele 5 poziții din căutările relevante.
           </p>
-        </section>
-        <section
-          className="featured-checkout"
-          aria-label="Disponibilitate și plată"
-        >
-          {quote?.mode === "test" && (
-            <p className="featured-test-notice">
-              Mod de test · Nu se încasează bani și nu se ocupă locuri în
-              căutările publice.
-            </p>
-          )}
-          {demo ? (
-            <div className="featured-availability">
-              <h3>Promovare în platformă</h3>
-              <p>
-                Conectează-te într-un cont real pentru a verifica locurile
-                disponibile și a promova anunțul.
-              </p>
-            </div>
-          ) : activePromotion ? (
-            <div className="featured-availability is-active" role="status">
-              <Sparkles size={23} />
-              <h3>Promovare activă</h3>
-              <p>Timp rămas în promovare</p>
-              <strong className="featured-countdown">
-                {featuredCountdown(quote!.active!.endsAt, now)}
-              </strong>
-            </div>
-          ) : checking ? (
-            <div className="featured-availability" role="status">
-              <h3>{delayed ? "Confirmarea întârzie" : "Confirmăm plata…"}</h3>
-              <p>
-                {delayed
-                  ? "Poți închide fereastra. Promovarea se va actualiza după confirmarea plății."
-                  : "Activarea se face după verificarea plății pe server."}
-              </p>
-            </div>
-          ) : full && !payment ? (
-            <div className="featured-availability is-full">
-              <Clock3 size={23} />
-              <h3>Cele 5 locuri sunt ocupate</h3>
-              <p>
-                {quote?.nextAvailableAt
-                  ? "Următorul loc se poate elibera în"
-                  : "Se verifică o plată. Disponibilitatea se actualizează automat."}
-              </p>
-              {quote?.nextAvailableAt && (
-                <strong className="featured-countdown">
-                  {featuredCountdown(quote.nextAvailableAt, now)}
-                </strong>
-              )}
-            </div>
-          ) : !payment && quote?.pending ? (
-            <div className="featured-availability">
-              <h3>Locul tău este rezervat</h3>
-              <p>Poți continua aceeași plată. Rezervarea temporară expiră în</p>
-              <strong className="featured-countdown">
-                {featuredCountdown(quote.pending.reservedUntil, now)}
-              </strong>
-            </div>
-          ) : !payment && quote ? (
-            <div className="featured-availability">
-              <span className="featured-places">
-                {Math.max(0, FEATURED_CAPACITY - occupied)} din 5 locuri
-                disponibile
-              </span>
-              <h3>Pregătit să fii mai vizibil?</h3>
-              <p>Promovarea începe după activare și durează 24 de ore.</p>
-            </div>
-          ) : null}
-          {!demo && !quote && !error && (
-            <p role="status">Verificăm disponibilitatea…</p>
-          )}
-          {notice && (
-            <p className="featured-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          {quote && !quote.segment && (
+        </>
+      )}
+      <section
+        className="featured-checkout"
+        aria-label="Disponibilitate și plată"
+      >
+        {quote?.mode === "test" && (
+          <p className="featured-test-notice">
+            Mod de test · Nu se încasează bani și nu se ocupă locuri în
+            căutările publice.
+          </p>
+        )}
+        {demo ? (
+          <div className="featured-availability">
+            <h3>Promovare în platformă</h3>
             <p>
-              Completează localitatea și prețul proprietății pentru a verifica
-              segmentul de promovare.
+              Conectează-te într-un cont real pentru a verifica locurile
+              disponibile și a promova anunțul.
             </p>
-          )}
-          {payment && !checking && !activePromotion && (
-            <>
-              <h3>Promovează pentru 24 de ore</h3>
-              <p className="featured-reservation">
-                Locul este rezervat temporar pentru finalizarea plății.
-              </p>
-              <FeaturedPaymentForm
-                {...payment}
-                onBusyChange={setBusy}
-                onComplete={() => setChecking(payment.orderId)}
-              />
-            </>
-          )}
-          {quote && !payment && !checking && !activePromotion && !full && (
-            <button
-              className="button primary featured-pay-button"
-              type="button"
-              onClick={() => void begin()}
-              disabled={
-                busy ||
-                !quote.segment ||
-                quote.property.status !== "published" ||
-                (!quote.enabled && !quote.isAdmin)
-              }
-            >
-              {busy
-                ? "Se pregătește…"
-                : quote.isAdmin
-                  ? "Activează 24 de ore · Administrator"
-                  : quote.pending
-                    ? "Continuă plata · 95 lei"
-                    : "Promovează acum · 95 lei"}
-            </button>
-          )}
-          {quote && !quote.enabled && !quote.isAdmin && !activePromotion && (
-            <p className="featured-payment-note">
-              Plata promovării nu este disponibilă momentan.
+          </div>
+        ) : activePromotion ? (
+          <div className="featured-availability is-active" role="status">
+            <Sparkles size={23} />
+            <h3>Promovare activă</h3>
+            <p>Timp rămas în promovare</p>
+            <strong className="featured-countdown">
+              {featuredCountdown(quote!.active!.endsAt, now)}
+            </strong>
+          </div>
+        ) : checking ? (
+          <div className="featured-availability" role="status">
+            <h3>{delayed ? "Confirmarea întârzie" : "Confirmăm plata…"}</h3>
+            <p>
+              {delayed
+                ? "Poți închide fereastra. Promovarea se va actualiza după confirmarea plății."
+                : "Activarea se face după verificarea plății pe server."}
             </p>
-          )}
-          {quote?.isAdmin && !activePromotion && (
-            <p className="featured-payment-note">
-              Activarea de administrator este gratuită și folosește un loc din
-              aceleași 5 poziții.
+          </div>
+        ) : full && !payment ? (
+          <div className="featured-availability is-full">
+            <Clock3 size={23} />
+            <h3>Cele 5 locuri sunt ocupate</h3>
+            <p>
+              {quote?.nextAvailableAt
+                ? "Următorul loc se poate elibera în"
+                : "Se verifică o plată. Disponibilitatea se actualizează automat."}
             </p>
-          )}
-        </section>
-      </div>
+            {quote?.nextAvailableAt && (
+              <strong className="featured-countdown">
+                {featuredCountdown(quote.nextAvailableAt, now)}
+              </strong>
+            )}
+          </div>
+        ) : !payment && quote?.pending ? (
+          <div className="featured-availability">
+            <h3>Locul tău este rezervat</h3>
+            <p>Poți continua aceeași plată. Rezervarea temporară expiră în</p>
+            <strong className="featured-countdown">
+              {featuredCountdown(quote.pending.reservedUntil, now)}
+            </strong>
+          </div>
+        ) : !payment && quote ? (
+          <div className="featured-availability">
+            <span className="featured-places">
+              {Math.max(0, FEATURED_CAPACITY - occupied)} din 5 locuri
+              disponibile
+            </span>
+          </div>
+        ) : null}
+        {!demo && !quote && !error && (
+          <p role="status">Verificăm disponibilitatea…</p>
+        )}
+        {notice && (
+          <p className="featured-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {quote && !quote.segment && (
+          <p>
+            Completează localitatea și prețul proprietății pentru a verifica
+            segmentul de promovare.
+          </p>
+        )}
+        {payment && !checking && !activePromotion && (
+          <>
+            <p className="featured-reservation">
+              Locul este rezervat temporar pentru finalizarea plății.
+            </p>
+            <FeaturedPaymentForm
+              {...payment}
+              onBusyChange={setBusy}
+              onComplete={() => setChecking(payment.orderId)}
+            />
+          </>
+        )}
+        {!payment && !checking && !activePromotion && (
+          <details className="featured-terms">
+            <summary>Detalii promovare</summary>
+            {quote?.segment && <p>{featuredSegmentLabel(quote.segment)}</p>}
+            <p>
+              Primele 5 poziții sunt rezervate pentru orașul, tipul, oferta și
+              segmentul de preț al anunțului. În căutările generale,
+              recomandările se rotesc. Promovarea nu se aplică paginilor White
+              Label. Aceste date rămân cele rezervate pe durata promovării.
+            </p>
+          </details>
+        )}
+        {quote && !payment && !checking && !activePromotion && !full && (
+          <button
+            className="button primary featured-pay-button"
+            type="button"
+            onClick={() => void begin()}
+            disabled={
+              busy ||
+              !quote.segment ||
+              quote.property.status !== "published" ||
+              (!quote.enabled && !quote.isAdmin)
+            }
+          >
+            {busy
+              ? "Se pregătește…"
+              : quote.isAdmin
+                ? "Activează 24 de ore · Administrator"
+                : quote.pending
+                  ? "Continuă plata · 95 lei"
+                  : "Promovează acum · 95 lei"}
+          </button>
+        )}
+        {quote && !quote.enabled && !quote.isAdmin && !activePromotion && (
+          <p className="featured-payment-note">
+            Plata promovării nu este disponibilă momentan.
+          </p>
+        )}
+        {quote?.isAdmin && !activePromotion && (
+          <p className="featured-payment-note">
+            Activare gratuită, în limita celor 5 locuri disponibile.
+          </p>
+        )}
+      </section>
     </dialog>
   );
 }
