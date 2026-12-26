@@ -17,8 +17,8 @@ import {
   parseAgencyListingFilters,
 } from "@/lib/agency-public-page";
 import { DISCOVERY_PAGE_SIZE } from "@/lib/property-discovery";
-import { publicPath } from "@/lib/model";
-import { publicRobots, serializeJsonLd, siteUrl } from "@/lib/seo";
+import { serializeJsonLd } from "@/lib/seo";
+import { agencyJsonLd, agencyMetadata } from "@/lib/agency-seo";
 import "@/styles/discovery-header.css";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -46,26 +46,7 @@ export async function agencyListingsMetadata(
   query: Query,
 ): Promise<Metadata> {
   const { result, filters } = await searchAgency(slug, query);
-  const title = `Caută proprietățile agenției ${result.agency.name}${filters.page > 1 ? ` · Pagina ${filters.page}` : ""}`;
-  const description = `Descoperă proprietățile de vânzare și de închiriat oferite de ${result.agency.name}. Compară ofertele pe hartă și contactează agentul pentru detalii sau o vizionare.`;
-  const url = siteUrl(agencyPublicPath(slug, { page: filters.page }));
-  return {
-    title: { absolute: title },
-    description,
-    alternates: { canonical: url },
-    robots:
-      result.total && !filters.offer && !filters.kind
-        ? publicRobots()
-        : { index: false, follow: true },
-    openGraph: {
-      title,
-      description,
-      url,
-      siteName: result.agency.name,
-      type: "website",
-      images: result.items[0]?.image ? [siteUrl(result.items[0].image)] : [],
-    },
-  };
+  return agencyMetadata(result, filters);
 }
 
 export async function AgencyListingsPage({
@@ -96,6 +77,12 @@ export async function AgencyListingsPage({
   ] as const;
   return (
     <div className="discovery-site discovery-results-site agency-public-site">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(agencyJsonLd(result, filters, whatsapp)),
+        }}
+      />
       <header className="discovery-header discovery-platform-header agency-public-header">
         <Link
           className="discovery-brand"
@@ -121,8 +108,17 @@ export async function AgencyListingsPage({
       >
         <div className="discovery-results-column" key={`column:${path}`}>
           <header className="discovery-results-intro">
-            <h1>{title}</h1>
-            <p className="discovery-result-count">{count}</p>
+            <h1>{agency.name}</h1>
+            <p className="discovery-result-count">
+              {title} · {count}
+            </p>
+            <p className="agency-public-description">
+              {total > 0
+                ? `Explorează proprietățile publicate de ${agency.name}: fotografii, prețuri și detalii pentru fiecare ofertă.`
+                : whatsapp
+                  ? `Vrei să vinzi sau să închiriezi? Contactează ${agency.name} pentru informații și îndrumare.`
+                  : `Pagina agenției ${agency.name}. Aici vor fi afișate proprietățile publicate de agenție.`}
+            </p>
           </header>
           <div className="discovery-results-controls agency-public-controls">
             <nav
@@ -161,23 +157,6 @@ export async function AgencyListingsPage({
           >
             {items.length > 0 ? (
               <>
-                <script
-                  type="application/ld+json"
-                  dangerouslySetInnerHTML={{
-                    __html: serializeJsonLd({
-                      "@context": "https://schema.org",
-                      "@type": "ItemList",
-                      name: `${agency.name} — ${title}`,
-                      itemListElement: items.map((item, index) => ({
-                        "@type": "ListItem",
-                        position:
-                          (filters.page - 1) * DISCOVERY_PAGE_SIZE + index + 1,
-                        name: item.title,
-                        url: siteUrl(publicPath(item)),
-                      })),
-                    }),
-                  }}
-                />
                 <div className="discovery-listings">
                   {items.map((item) => (
                     <ListingCard key={item.slug} listing={item} />

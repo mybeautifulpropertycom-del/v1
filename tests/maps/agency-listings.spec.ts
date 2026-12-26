@@ -1,6 +1,38 @@
 import { expect, test } from "@playwright/test";
 import { mockGoogleMaps } from "../fixtures/google-maps-browser";
 
+test("the public sitemap discovers active agency profiles, including those without listings", async ({
+  request,
+}) => {
+  const index = await request.get("/sitemap.xml", {
+    headers: { "User-Agent": "Googlebot" },
+  });
+  expect(index.status()).toBe(200);
+  expect(await index.text()).toContain("/sitemap.xml/agencies-1.xml");
+  const sitemap = await request.get("/sitemap.xml/agencies-1.xml");
+  expect(sitemap.status()).toBe(200);
+  const xml = await sitemap.text();
+  expect(xml).toContain("/agentie-imobiliara/agentie-goala</loc>");
+  expect(xml).not.toMatch(
+    /agentie-in-stergere|owner_id|81818181|browser-test-service-key|\/cauta\//,
+  );
+  const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (match) => match[1],
+  );
+  expect(locations).toHaveLength(6);
+  for (const location of locations) {
+    const response = await request.get(new URL(location).pathname, {
+      headers: { "User-Agent": "Googlebot" },
+    });
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`rel="canonical" href="${location}"`);
+    expect(html).toContain('name="robots" content="index, follow"');
+    expect(html).toContain('"@type":"RealEstateAgent"');
+  }
+  expect((await request.get("/sitemap.xml/agencies-2.xml")).status()).toBe(404);
+});
+
 for (const width of [1440, 390, 320]) {
   test(`agency results use their own branding, listings and map at ${width}px`, async ({
     page,
@@ -73,13 +105,32 @@ for (const width of [1440, 390, 320]) {
       "href",
       "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde",
     );
-    await expect(page).toHaveTitle(
-      "Caută proprietățile agenției Agenția Verde",
-    );
+    await expect(page).toHaveTitle("Agenția Verde | Agenție imobiliară");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      "Descoperă proprietățile de vânzare și de închiriat oferite de Agenția Verde. Compară ofertele pe hartă și contactează agentul pentru detalii sau o vizionare.",
+      "Agenția Verde: proprietăți de vânzare și de închiriat. Vezi fotografii, prețuri și detalii și contactează agenția pe Următoarea Proprietate.",
     );
+    await expect(page.locator("h1")).toHaveText("Agenția Verde");
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
+      "content",
+      "index, follow",
+    );
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
+      "content",
+      "Agenția Verde | Agenție imobiliară",
+    );
+    const graph = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent())!,
+    )["@graph"];
+    expect(
+      graph.find(
+        (node: { "@type": string }) => node["@type"] === "RealEstateAgent",
+      ),
+    ).toMatchObject({
+      name: "Agenția Verde",
+      telephone: "+40712345678",
+      url: "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde",
+    });
   });
 }
 
@@ -95,6 +146,11 @@ test("agency filters keep every link within the agency and reset to its own port
   await expect(page.locator(".discovery-listings h2")).toHaveText([
     "Casa managerului",
   ]);
+  await expect(page).toHaveURL(/\?oferta=vanzare$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde?oferta=vanzare",
+  );
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Aplică", exact: true }),
@@ -106,9 +162,14 @@ test("agency filters keep every link within the agency and reset to its own port
   await expect(page.locator(".discovery-listings h2")).toHaveText([
     "Apartamentul agentului",
   ]);
+  await expect(page).toHaveURL(/\?oferta=inchiriere$/);
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
     "content",
     /noindex/,
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://urmatoarea-proprietate.ro/agentie-imobiliara/agentia-verde?oferta=inchiriere",
   );
   await page
     .getByRole("navigation", { name: "Tipul ofertei" })
@@ -176,6 +237,15 @@ test("agency pagination, empty pages and unavailable agencies remain scoped", as
   ).toHaveAttribute("href", /^https:\/\/wa\.me\/40744222333\?/);
   await expect(page.locator(".agency-public-header")).not.toContainText(
     "Vezi proprietățile",
+  );
+  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
+    "content",
+    "index, follow",
+  );
+  await expect(page.locator("h1")).toHaveText("Agenție fără anunțuri");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /Contactează Agenție fără anunțuri/,
   );
   for (const path of [
     "/agentie-imobiliara/necunoscuta",

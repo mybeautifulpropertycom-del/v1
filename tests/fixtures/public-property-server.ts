@@ -68,6 +68,23 @@ globalThis.fetch = async (input, init) => {
     if (headers.get("authorization") === "Bearer browser-test-service-key") {
       if (url.pathname === "/rest/v1/white_label_agencies") {
         if (
+          url.searchParams.get("select") === "owner_id,public_slug" &&
+          url.searchParams.get("active") === "eq.true" &&
+          url.searchParams.get("order") === "public_slug.asc"
+        ) {
+          const agencies = Object.entries(agencyContactOwners)
+            .map(([public_slug, account]) => ({
+              public_slug,
+              owner_id: account.id,
+            }))
+            .sort((a, b) => a.public_slug.localeCompare(b.public_slug));
+          const offset = Number(url.searchParams.get("offset") ?? 0);
+          const limit = Number(url.searchParams.get("limit") ?? 1000);
+          return Response.json(agencies.slice(offset, offset + limit), {
+            headers: { "Content-Range": `*/${agencies.length}` },
+          });
+        }
+        if (
           url.searchParams.get("select") !== "owner_id" ||
           url.searchParams.get("active") !== "eq.true"
         )
@@ -75,6 +92,17 @@ globalThis.fetch = async (input, init) => {
         const slug = url.searchParams.get("public_slug")?.replace(/^eq\./, "");
         const account = slug ? agencyContactOwners[slug] : undefined;
         return Response.json(account ? [{ owner_id: account.id }] : []);
+      }
+      if (
+        url.searchParams.get("select") === "owner_id" &&
+        url.searchParams.get("kind") === "eq.account"
+      ) {
+        const owner = agencyContactOwners["agentie-in-stergere"].id;
+        return Response.json(
+          url.searchParams.get("owner_id")?.includes(owner)
+            ? [{ owner_id: owner }]
+            : [],
+        );
       }
       if (url.pathname === "/rest/v1/profiles") {
         if (url.searchParams.get("select") !== "phone")

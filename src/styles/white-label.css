@@ -297,6 +297,17 @@
   align-items: center;
   gap: 12px;
 }
+.agency-public-description {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  color: #536357;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.agency-public-site .discovery-results-intro h1 {
+  overflow-wrap: anywhere;
+}
 .agency-public-site .discovery-empty .text-button {
   display: inline-block;
   margin-top: 12px;

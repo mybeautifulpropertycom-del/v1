@@ -142,6 +142,11 @@ test("public agency listings isolate owners and current members, retain private 
     await db.exec(await read("sql-editor-agency-public-contact.sql"));
     await db.exec("set role service_role");
     assert.deepEqual((await contactOwner()).rows, [{ owner_id: manager }]);
+    const sitemapRows = await db.query<{ public_slug: string; total: number }>(
+      "select public_slug, count(*) over()::int as total from white_label_agencies where active=true order by public_slug limit 1000 offset 0",
+    );
+    assert.equal(sitemapRows.rows.length, 3);
+    assert.equal(sitemapRows.rows[0].total, 3);
     assert.equal(
       (
         await db.query<{ phone: string }>(
