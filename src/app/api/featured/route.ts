@@ -70,7 +70,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { user, db } = await billingUser(request);
-    if (user.is_anonymous)
+    if (user.is_anonymous && !user.new_email?.trim())
       throw new BillingError("Creează un cont pentru a promova un anunț.", 403);
     let body;
     try {
@@ -134,7 +134,9 @@ export async function POST(request: Request) {
       .select("name,email,phone")
       .eq("id", user.id)
       .maybeSingle();
-    if (error || !profile || !user.email)
+    const email =
+      user.email?.trim() || (user.is_anonymous ? user.new_email?.trim() : "");
+    if (error || !profile || !email)
       throw new BillingError(
         "Completează profilul contului înainte de plată.",
         400,
@@ -142,7 +144,7 @@ export async function POST(request: Request) {
     return billingJson(
       await featuredCheckout(user.id, id, {
         name: profile.name.trim(),
-        email: user.email,
+        email,
         phone: profile.phone.trim(),
       }),
     );

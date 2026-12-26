@@ -496,8 +496,7 @@ export function FeaturedPromotionDialog({
             <p>
               Primele 5 poziții sunt rezervate pentru orașul, tipul, oferta și
               segmentul de preț al anunțului. În căutările generale,
-              recomandările se rotesc. Promovarea nu se aplică paginilor White
-              Label. Aceste date rămân cele rezervate pe durata promovării.
+              recomandările se rotesc.
             </p>
           </details>
         )}

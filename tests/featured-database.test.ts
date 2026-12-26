@@ -28,6 +28,8 @@ test("featured inventory is paid, isolated by city/category/budget, capped at fi
     await db.exec(await read("sql-editor-setup.sql"));
     await db.exec(await read("sql-editor-featured-listings.sql"));
     await db.exec(await read("sql-editor-featured-listings.sql"));
+    await db.exec(await read("sql-editor-featured-access.sql"));
+    await db.exec(await read("sql-editor-featured-access.sql"));
     for (const offer of ["sale", "rent"] as const)
       for (const budget of discoveryBudgets[offer]) {
         const [min, max] = budget as readonly [number, number?];
@@ -349,6 +351,48 @@ test("featured inventory is paid, isolated by city/category/budget, capped at fi
       (await apply(managedOrder.id, "pi_managed")).state,
       "unfulfilled",
     );
+    await db.exec("reset role");
+    for (const n of [30, 31])
+      await db.query(
+        `insert into properties(id,owner_id,slug,title,description,location,city,price,currency,type,area,images,status)
+        values($1,$2,$3,'Proprietate cont nou','O descriere suficient de lungă pentru această proprietate.','Strada Nouă, Sibiu','Sibiu',350000,'EUR','Condo',80,array['https://example.com/photo.jpg'],'published')`,
+        [id(n), owner, `registration-${n}`],
+      );
+    await db.query(
+      "update auth.users set is_anonymous=true,email_change='submitted@example.com' where id=$1",
+      [owner],
+    );
+    await db.exec("set role service_role");
+    assert.equal((await quote(30)).property.id, id(30));
+    await assert.rejects(quote(30, outsider), /Property unavailable/);
+    const pendingRegistrationOrder = await reserve(30);
+    assert.equal(
+      (
+        await db.query<{ attached: boolean }>(
+          "select attach_featured_intent($1,'pi_pending_registration') attached",
+          [pendingRegistrationOrder.id],
+        )
+      ).rows[0].attached,
+      true,
+    );
+    assert.equal(
+      (await apply(pendingRegistrationOrder.id, "pi_pending_registration"))
+        .state,
+      "active",
+    );
+    await db.exec("reset role");
+    await db.query("update auth.users set email_change='' where id=$1", [
+      owner,
+    ]);
+    await db.exec("set role service_role");
+    await assert.rejects(quote(31), /Property unavailable/);
+    await assert.rejects(reserve(31), /Property unavailable/);
+    await db.exec("reset role");
+    await db.query("update auth.users set is_anonymous=null where id=$1", [
+      owner,
+    ]);
+    await db.exec("set role service_role");
+    assert.equal((await quote(31)).property.id, id(31));
   } finally {
     await db.close();
   }

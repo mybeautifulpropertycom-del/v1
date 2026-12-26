@@ -11,6 +11,8 @@
    - `payment_intent.payment_failed`
 3. Sunt reutilizate cheile Stripe/Supabase existente și comutatoarele de plăți live. Nu este necesar un produs Stripe creat manual sau un nou secret dacă se editează destinația existentă. Serverul verifică prezența evenimentelor înainte să permită o plată nouă; rezultatul este memorat maximum 30 de secunde.
 
+Pentru instalările care au rulat prima versiune a scriptului, `supabase/sql-editor-featured-access.sql` actualizează doar verificarea accesului. Rezultatul este `MBP_FEATURED_ACCESS_READY`. Înregistrarea trimisă poate promova înainte de confirmarea e-mailului, conform regulii existente pentru publicare; o sesiune anonimă fără înregistrare nu poate rezerva sau plăti. Relația cu proprietatea și permisiunile agenției/administratorului sunt verificate în continuare în baza de date.
+
 ## Inventar și afișare
 
 - 5 locuri pentru fiecare oraș, vânzare/închiriere, tip de proprietate, monedă și interval de preț. Casa și vila folosesc aceeași categorie, ca în căutarea existentă.

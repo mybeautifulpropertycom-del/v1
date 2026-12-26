@@ -33,6 +33,7 @@ let refunded: number,
   applied: Record<string, any>[];
 let stripePosts: { path: string; body: URLSearchParams; key: string | null }[];
 let reserveCalls: Record<string, any>[];
+let account: { email?: string; new_email?: string; is_anonymous?: boolean };
 const property = {
   ...demoWorkspace().properties[0],
   id: propertyId,
@@ -104,6 +105,7 @@ beforeEach(() => {
   stripePosts = [];
   applied = [];
   reserveCalls = [];
+  account = { email: "agent@example.com", is_anonymous: false };
 });
 const realFetch = globalThis.fetch;
 after(() => {
@@ -117,8 +119,7 @@ globalThis.fetch = async (input, init) => {
       return authorized
         ? Response.json({
             id: owner,
-            email: "agent@example.com",
-            is_anonymous: false,
+            ...account,
             aud: "authenticated",
             role: "authenticated",
           })
@@ -261,6 +262,26 @@ const request = (body: Record<string, unknown>) =>
   });
 const pay = (extra: Record<string, unknown> = {}) =>
   POST(request({ action: "checkout", propertyId, ...extra }));
+
+test("a submitted registration awaiting email confirmation can promote its property", async () => {
+  account = { is_anonymous: true, new_email: "submitted@example.com" };
+  const response = await pay();
+  assert.equal(response.status, 200);
+  const payment = await response.json();
+  assert.equal(payment.billingDetails.email, "submitted@example.com");
+  assert.equal(
+    stripePosts[0].body.get("receipt_email"),
+    "submitted@example.com",
+  );
+  assert.equal(reserveCalls[0].actor, owner);
+});
+
+test("a guest without a submitted registration cannot reserve or pay", async () => {
+  account = { is_anonymous: true };
+  assert.equal((await pay()).status, 403);
+  assert.equal(reserveCalls.length, 0);
+  assert.equal(stripePosts.length, 0);
+});
 
 test("featured checkout fixes the price on the server and binds one intent before returning card fields", async () => {
   const response = await pay({ amount: 1, duration: 999, actor: "forged" });
