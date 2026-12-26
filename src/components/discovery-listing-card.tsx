@@ -41,23 +41,25 @@ export function ListingCard({
           ) : (
             <House size={32} aria-hidden="true" />
           )}
+          <div className="discovery-listing-badges">
+            <span
+              className="discovery-verified-badge"
+              title="Anunț verificat înainte de publicare"
+            >
+              <BadgeCheck size={12} aria-hidden="true" /> Verificat
+            </span>
+            {allowPromotion && listing.is_featured && (
+              <span
+                className="discovery-recommended-badge"
+                title="Anunț promovat"
+              >
+                <Sparkles size={12} aria-hidden="true" /> Recomandat
+              </span>
+            )}
+          </div>
         </div>
         <div className="discovery-listing-body">
           <div className="discovery-listing-heading">
-            <div className="discovery-listing-badges">
-              <span
-                className="discovery-verified-badge"
-                title="Anunț verificat înainte de publicare"
-              >
-                <BadgeCheck size={12} aria-hidden="true" /> Verificat
-              </span>
-              {allowPromotion && listing.is_featured && (
-                <span className="discovery-recommended-badge">
-                  <Sparkles size={12} aria-hidden="true" /> Recomandat{" "}
-                  <small>· Promovat</small>
-                </span>
-              )}
-            </div>
             <h2>{listing.title}</h2>
             <p className="discovery-listing-location">
               <MapPin size={15} aria-hidden="true" />

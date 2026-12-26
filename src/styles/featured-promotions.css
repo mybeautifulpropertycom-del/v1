@@ -281,12 +281,17 @@
 .list-layout .featured-card-action {
   grid-column: 1 / -1;
 }
+.discovery-listing-image {
+  container: discovery-photo / inline-size;
+}
 .discovery-listing-badges {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 6px;
+  pointer-events: none;
 }
 .discovery-verified-badge,
 .discovery-recommended-badge {
@@ -298,6 +303,9 @@
   font-size: 9px;
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px #00000024;
+  pointer-events: auto;
 }
 .discovery-verified-badge {
   background: #e6eee0;
@@ -307,10 +315,25 @@
   background: #faedc8;
   color: #88621d;
 }
-.discovery-recommended-badge small {
-  font-size: 8px;
-  font-weight: 500;
-  opacity: 0.85;
+@container discovery-photo (max-width: 180px) {
+  .discovery-listing-badges {
+    inset: auto 5px 6px;
+    gap: 4px;
+  }
+  .discovery-verified-badge,
+  .discovery-recommended-badge {
+    padding: 4px;
+  }
+  .discovery-listing-badges svg {
+    display: none;
+  }
+}
+@container discovery-photo (max-width: 130px) {
+  .discovery-verified-badge,
+  .discovery-recommended-badge {
+    padding: 4px 3px;
+    font-size: 8px;
+  }
 }
 .discovery-listing.is-featured {
   border-color: #d6bd7e;
