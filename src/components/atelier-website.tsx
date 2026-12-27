@@ -235,7 +235,6 @@ export function AtelierWebsite(props: PropertyWebsiteProps) {
                     )}
                   </p>
                   <PropertyPriceDetails
-                    property={property}
                     label={
                       sample
                         ? "Date exemplificative"

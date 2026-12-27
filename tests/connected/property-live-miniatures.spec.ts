@@ -50,7 +50,7 @@ for (const entry of [
       await expect(miniature).not.toContainText("Preț exemplificativ");
     }
 
-    // Price, offer, currency, VAT and type must also follow unsaved changes.
+    // Price, offer, currency and type must also follow unsaved changes.
     await page
       .getByRole("combobox", { name: "Tipul ofertei", exact: true })
       .selectOption("rent");
@@ -61,13 +61,10 @@ for (const entry of [
     await page
       .getByRole("combobox", { name: "Tipul proprietății", exact: true })
       .selectOption("Penthouse");
-    await page
-      .getByRole("group", { name: "Prețul include TVA?" })
-      .getByLabel("Da", { exact: true })
-      .check();
     for (const miniature of await miniatures.all()) {
       await expect(miniature).toContainText(/5\.700\s*RON\s*\/ lună/);
-      await expect(miniature).toContainText("Chirie lunară · TVA inclus");
+      await expect(miniature).toContainText("Chirie lunară");
+      await expect(miniature).not.toContainText("TVA");
     }
     await expect(
       page.locator('.template-choice [data-template-preview="panorama"]'),

@@ -122,7 +122,6 @@ test("the public intake keeps all listing sections in one step and retries publi
           status: "draft",
           amenities: ["Balcon"],
           template: "minimal",
-          website_copy: { vatIncluded: false },
         });
       } else {
         expect(url.searchParams.get("status")).toBe("eq.draft");
@@ -191,7 +190,9 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(await phoneField.getAttribute("placeholder")).toBeNull();
   await account.getByLabel("Tipul contului").selectOption("agent");
   await account.getByLabel(/^Parolă/).fill(password);
-  const publish = page.getByRole("button", { name: "Publică anunțul imobiliar" });
+  const publish = page.getByRole("button", {
+    name: "Publică anunțul imobiliar",
+  });
   await publish.click();
   await expect(account.getByRole("alert")).toHaveText(
     "Acest câmp este obligatoriu",
@@ -220,11 +221,27 @@ test("the public intake keeps all listing sections in one step and retries publi
     .getByLabel("Adresă", { exact: true })
     .fill("Strada Lalelelor 5, București");
   await page.locator('[data-property-guide-field="price"]').fill("89000");
+  const alignment = await page
+    .locator(".field-grid")
+    .first()
+    .evaluate((grid) => {
+      const price = grid
+        .querySelector('[data-property-guide-field="price"]')!
+        .getBoundingClientRect();
+      const currency = grid
+        .querySelector('[data-property-guide-field="currency"]')!
+        .getBoundingClientRect();
+      return {
+        topDifference: Math.abs(price.top - currency.top),
+        gap: currency.left - price.right,
+      };
+    });
+  expect(alignment.topDifference).toBeLessThanOrEqual(1);
+  expect(alignment.gap).toBeGreaterThan(0);
   await page.getByLabel("Suprafață utilă").fill("58");
-  await page
-    .getByRole("group", { name: "Prețul include TVA?" })
-    .getByRole("checkbox", { name: "Nu", exact: true })
-    .check();
+  await expect(
+    page.getByRole("group", { name: "Prețul include TVA?" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Balcon", exact: true }).click();
   await page
     .locator('input[type="file"][multiple]')
@@ -264,7 +281,7 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(inserts).toBe(1);
   expect(uploads).toBe(1);
   expect(publicationAttempts).toBe(2);
-  expect(listing!.website_copy?.vatIncluded).toBe(false);
+  expect(listing!.website_copy?.vatIncluded).toBeUndefined();
 });
 
 test("intake headings, consultation link and gallery previews stay consistent without changing dashboard samples", async ({

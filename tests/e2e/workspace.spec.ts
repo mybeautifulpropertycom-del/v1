@@ -30,7 +30,7 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
   await page.goto("/panou/proprietati/noua");
   await page.getByLabel("Titlul proprietății").fill("A new chapter in Austin");
   await page.getByLabel("Adresă", { exact: false }).fill("Austin, TX");
-  await page.getByLabel("Preț", { exact: true }).fill("695000");
+  await page.getByLabel("Preț cu TVA inclus", { exact: true }).fill("695000");
   await page.getByLabel("Suprafață utilă (m²)", { exact: true }).fill("2100");
   await page
     .getByRole("button", { name: "Grădină privată", exact: true })

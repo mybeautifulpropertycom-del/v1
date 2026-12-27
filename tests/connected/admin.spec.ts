@@ -141,7 +141,7 @@ test("administrator selects an owner, uploads, publishes, edits and deletes with
   await page
     .getByLabel("Adresă", { exact: false })
     .fill("Strada Test 7, București");
-  await page.getByLabel("Preț", { exact: true }).fill("250000");
+  await page.getByLabel("Preț cu TVA inclus", { exact: true }).fill("250000");
   await page.getByLabel("Suprafață utilă (m²)", { exact: true }).fill("80");
   await page
     .locator('input[type="file"]')

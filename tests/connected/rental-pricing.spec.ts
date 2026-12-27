@@ -34,8 +34,8 @@ test("choosing rent shows a monthly price, saves only the numeric amount and can
   await page.goto(`/panou/proprietati/${id}`);
   const transaction = page.getByLabel("Tipul ofertei");
   await transaction.selectOption("rent");
-  let price = page.getByLabel("Preț / lună", { exact: true });
-  await expect(price).toHaveAttribute("placeholder", "1.250 EUR / lună");
+  let price = page.getByLabel("Preț cu TVA inclus / lună", { exact: true });
+  await expect(price).toHaveAttribute("placeholder", "650 EUR / lună");
   await price.pressSequentially("1500");
   await expect(price).toHaveValue("1.500 EUR / lună");
   await price.fill("1.500,50 EUR / lună");
@@ -49,7 +49,7 @@ test("choosing rent shows a monthly price, saves only the numeric amount and can
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator(".toast[role=status]")).toContainText(
     "Modificările au fost salvate",
   );
   expect(state.property.transaction).toBe("rent");
@@ -71,13 +71,13 @@ test("choosing rent shows a monthly price, saves only the numeric amount and can
     });
   }
   await transaction.selectOption("sale");
-  price = page.getByLabel("Preț", { exact: true });
+  price = page.getByLabel("Preț cu TVA inclus", { exact: true });
   await expect(price).toHaveValue("1.500 RON");
-  await expect(price).toHaveAttribute("placeholder", "1.250.000 RON");
+  await expect(price).toHaveAttribute("placeholder", "350.000 RON");
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
+  await expect(page.locator(".toast[role=status]")).toContainText(
     "Modificările au fost salvate",
   );
   expect(state.property.transaction).toBe("sale");

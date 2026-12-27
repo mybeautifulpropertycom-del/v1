@@ -527,7 +527,6 @@ export function EditorialWebsite({
                   </dd>
                   <dt>
                     <PropertyPriceDetails
-                      property={property}
                       label={
                         sample ? (
                           <>

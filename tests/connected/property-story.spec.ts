@@ -40,7 +40,7 @@ test("the first save generates once and later price and facility saves preserve 
   const savedDescription = state.property.description;
   const savedCopy = structuredClone(state.property.website_copy);
   expect(requests).toBe(1);
-  await page.getByLabel("Preț", { exact: true }).fill("94000");
+  await page.getByLabel("Preț cu TVA inclus", { exact: true }).fill("94000");
   await save.click();
   await expect.poll(() => state.property.price).toBe(94000);
   await expect(save).toBeEnabled();

@@ -5,7 +5,6 @@ import { templatePhotos } from "@/lib/template-photos";
 import {
   formatPrice,
   propertyTypeLabel,
-  propertyVatLabel,
   templates,
   type Property,
   type TemplateId,
@@ -179,9 +178,10 @@ export function TemplateMiniature({
       ? formatPrice(property)
       : "Adaugă prețul"
     : formatPrice({ price: 850000, currency: "EUR", transaction: "sale" });
-  const vat = property ? propertyVatLabel(property) : null;
   const priceLabel = property
-    ? `${property.transaction === "rent" ? "Chirie lunară" : "Preț de vânzare"}${vat ? ` · ${vat}` : ""}`
+    ? property.transaction === "rent"
+      ? "Chirie lunară"
+      : "Preț de vânzare"
     : "Preț exemplificativ";
   const bedroomCount = property?.bedrooms ?? 4;
   const bathroomCount = property?.bathrooms ?? 3;

@@ -4,7 +4,7 @@ test("new properties offer EUR and RON and format prices while typing, editing a
   page,
 }) => {
   await page.goto("/panou/proprietati/noua");
-  const price = page.getByLabel("Preț", { exact: true });
+  const price = page.getByLabel("Preț cu TVA inclus", { exact: true });
   const currency = page.getByRole("combobox", { name: /^Monedă/ });
   await expect(currency.locator("option")).toHaveCount(2);
   await expect(currency).toHaveValue("EUR");
@@ -40,13 +40,13 @@ test("formatted price saves as a numeric EUR amount and survives reload", async 
   await page
     .getByLabel("Titlul proprietății")
     .fill("A beautifully priced home");
-  await page.getByLabel("Preț", { exact: true }).fill("100000");
+  await page.getByLabel("Preț cu TVA inclus", { exact: true }).fill("100000");
   await page
     .getByRole("button", { name: "Salvează modificările", exact: true })
     .click();
   await expect(page).toHaveURL(/\/proprietati\/[a-f0-9-]+$/);
   await page.reload();
-  await expect(page.getByLabel("Preț", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Preț cu TVA inclus", { exact: true })).toHaveValue(
     "100.000 EUR",
   );
   await expect(page.getByRole("combobox", { name: /^Monedă/ })).toHaveValue(

@@ -173,7 +173,6 @@ export function HeritageWebsite({
                       <div className="heritage-hero-price property-presentation-price">
                         <dt>
                           <PropertyPriceDetails
-                            property={property}
                             label={priceLabel}
                           />
                         </dt>

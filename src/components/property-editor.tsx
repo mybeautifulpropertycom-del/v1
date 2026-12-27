@@ -1,6 +1,6 @@
 "use client";
 import { PLATFORM_DOMAIN } from "@/lib/platform-brand";
-import { propertyTypeLabel, propertyVatIncluded } from "@/lib/model";
+import { propertyTypeLabel } from "@/lib/model";
 import { PropertyPhotoGrid } from "./property-photo-grid";
 import { propertyGuideIssues } from "@/lib/property-guide";
 import { PropertyPriceField } from "./property-price-field";
@@ -843,15 +843,8 @@ function PropertyEditorForm({
                 </label>
                 <PropertyPriceField
                   property={property}
-                  vatIncluded={propertyVatIncluded(property)}
                   guideIssue={guideIssues.price}
                   onPriceChange={(value) => update("price", value)}
-                  onVatChange={(vatIncluded) =>
-                    update("website_copy", {
-                      ...property.website_copy,
-                      vatIncluded,
-                    })
-                  }
                 />
                 <label className="property-currency-field">
                   Monedă
