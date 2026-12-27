@@ -49,7 +49,7 @@ export const ro = {
     amenities: "Facilități și dotări",
     photography: "Adaugă fotografiile",
     design: "Alege prezentarea",
-    contact: "Datele tale de contact, incluse.",
+    contact: "Datele tale de contact.",
     unsaved: "Ai modificări nesalvate. Părăsești pagina?",
   },
 } as const;

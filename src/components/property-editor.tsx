@@ -1305,8 +1305,7 @@ function PropertyEditorForm({
               )}
             {!intake && dirty && (
               <small className="unsaved-hint">
-                Salvează modificările pentru a actualiza previzualizarea
-                completă.
+                Salvează modificările pentru a actualiza anunțul.
               </small>
             )}
           </div>

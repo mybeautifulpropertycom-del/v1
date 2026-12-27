@@ -5111,10 +5111,13 @@ fieldset.editor-content {
 }
 
 @media (min-width: 1001px) {
-  .listing-intake .editor-aside {
+  .editor-layout > .editor-aside {
     position: sticky;
     top: 24px;
     align-self: start;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }
 
