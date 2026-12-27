@@ -338,7 +338,7 @@ export function AgentInquiries({
 
   return (
     <div className="agent-inquiries">
-      <div className="page-heading compact workspace-tab-heading">
+      <div className="page-heading workspace-tab-heading">
         <div>
           <h1 data-guide-messages>Mesaje și vizionări</h1>
           <p>
