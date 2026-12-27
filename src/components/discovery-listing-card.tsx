@@ -7,7 +7,6 @@ import {
   MapPin,
   Ruler,
   BadgeCheck,
-  Sparkles,
 } from "lucide-react";
 import { PropertyImage } from "./property-image";
 import type { DiscoveryListing } from "@/lib/discover-listings";
@@ -48,14 +47,6 @@ export function ListingCard({
             >
               <BadgeCheck size={12} aria-hidden="true" /> Verificat
             </span>
-            {allowPromotion && listing.is_featured && (
-              <span
-                className="discovery-recommended-badge"
-                title="Anunț promovat"
-              >
-                <Sparkles size={12} aria-hidden="true" /> Recomandat
-              </span>
-            )}
           </div>
         </div>
         <div className="discovery-listing-body">

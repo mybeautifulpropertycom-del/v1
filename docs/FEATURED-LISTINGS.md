@@ -20,7 +20,7 @@ Pentru instalările care au rulat prima versiune a scriptului, `supabase/sql-edi
 - 5 locuri pentru fiecare oraș, vânzare/închiriere, tip de proprietate, monedă și interval de preț. Casa și vila folosesc aceeași categorie, ca în căutarea existentă.
 - Intervalele sunt cele din căutarea platformei: vânzare 0/50.000/100.000/200.000/500.000/1.000.000; închiriere 0/300/500/800/1.000/1.500/2.000/3.000. Limita inferioară este inclusivă, cea superioară exclusivă. Nu se inventează cursuri valutare.
 - Căutările păstrează toate filtrele. Maximum 5 recomandări apar primele, numai pe prima pagină. Căutările mai generale care reunesc mai multe segmente rotesc recomandările la 5 minute. Restul anunțurilor rămân accesibile, fără dubluri în paginarea aceluiași rezultat.
-- Badge-ul „Verificat” reprezintă verificarea înainte de publicare declarată de administrator. Nu declară verificarea actelor sau a dreptului de proprietate. „Verificat” și „Recomandat” apar alături în partea de jos a fotografiei; „Recomandat” are explicația „Anunț promovat” la hover.
+- Badge-ul „Verificat” reprezintă verificarea înainte de publicare declarată de administrator. Nu declară verificarea actelor sau a dreptului de proprietate. „Verificat” apare în partea de jos a fotografiei. Anunțurile promovate sunt diferențiate vizual prin chenarul auriu și umbră, fără badge „Recomandat”.
 
 ## Plată și durată
 
