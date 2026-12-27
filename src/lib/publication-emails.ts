@@ -13,7 +13,6 @@ import {
   propertyExtraDetail,
   propertyTypeLabel,
   publicPath,
-  templates,
   type Property,
   type Profile,
 } from "./model";
@@ -97,6 +96,7 @@ export function publicationEmailPayload(
   )
     throw new Error("Publication email URL is invalid.");
   const link = url.href;
+  const dashboardLink = new URL("/panou", site).href;
   const agencyNotice = job.kind === "agency_notice";
   const agentName = singleLine(contact.name) || "Agentul agenției";
   const subject = singleLine(
@@ -126,7 +126,6 @@ export function publicationEmailPayload(
       address = [address, part.trim()].filter(Boolean).join(", ");
   }
   const extra = propertyExtraDetail(p);
-  const model = templates.find((template) => template.id === p.template)?.name;
   const facts = (
     [
       ["Tipul proprietății", propertyTypeLabel(p.type)],
@@ -150,7 +149,6 @@ export function publicationEmailPayload(
       ],
       ["Băi", p.type === "Land" ? "" : p.bathrooms.toLocaleString("ro-RO")],
       ["Fotografii", p.images.length.toLocaleString("ro-RO")],
-      ["Model de prezentare", model || ""],
     ] satisfies [string, string][]
   ).filter(([label, value]) => label && value);
   const amenities = [
@@ -182,6 +180,7 @@ export function publicationEmailPayload(
       ...contactFacts.map(([label, value]) => `${label}: ${value}`),
     ].join("\n"),
     `Vezi detalii: ${link}`,
+    `Intră în cont: ${dashboardLink}`,
     `Linkul complet al anunțului:\n${link}`,
     footer,
     PLATFORM_NAME,
@@ -218,7 +217,7 @@ ${p.description.trim() ? `<h3 style="margin:25px 0 10px;font-size:16px;font-weig
 ${amenities.length ? `<h3 style="margin:25px 0 10px;font-size:16px;font-weight:600">Dotări și facilități</h3><p style="margin:0;font-size:14px;line-height:1.9;color:#59695e;word-break:break-word">${amenities.map(escapeHtml).join(" &nbsp;·&nbsp; ")}</p>` : ""}
 </td></tr>
 <tr><td style="padding:0 28px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1e8;border:1px solid #e4e9dc;border-radius:12px"><tr><td style="padding:18px 20px"><h3 style="margin:0 0 8px;font-size:15px;font-weight:600">${escapeHtml(contactHeading)}</h3><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows(contactFacts)}</table></td></tr></table></td></tr>
-<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#d96947" style="border-radius:8px;text-align:center;mso-padding-alt:15px 26px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:15px 26px;border:1px solid #d96947;border-radius:8px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600">Vezi detalii</a></td></tr></table>
+<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td valign="middle" bgcolor="#d96947" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:14px 16px;border:1px solid #d96947;border-radius:8px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap">Vezi detalii</a></td><td width="10" style="width:10px;font-size:0;line-height:0">&nbsp;</td><td valign="middle" bgcolor="#ffffff" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="${escapeHtml(dashboardLink)}" style="display:inline-block;padding:14px 16px;border:1px solid #d6dfd6;border-radius:8px;color:#264c39;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap">Intră în cont</a></td></tr></table>
 <p style="margin:20px 0 5px;color:#788174;font-size:12px;line-height:1.6">Poți deschide anunțul și folosind linkul complet:</p><p style="margin:0;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a href="${escapeHtml(link)}" style="color:#264c39;text-decoration:underline;word-break:break-all">${escapeHtml(link)}</a></p></td></tr>
 </table><p style="max-width:580px;margin:20px auto 0;color:#7a8275;font-size:11px;line-height:1.7;text-align:center">${escapeHtml(footer)}<br>${PLATFORM_NAME} · ${escapeHtml(site.hostname)}</p>
 </td></tr></table></body></html>`;

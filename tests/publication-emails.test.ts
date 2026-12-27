@@ -84,7 +84,6 @@ test("publication receipt includes subject, preheader, details and the same publ
     "+40 700 000 000",
     "public@example.com",
     "Agenția Verde",
-    "The Editorial",
   ])
     assert.ok(p.text.replace(/\u00a0/g, " ").includes(value), value);
   assert.match(p.text, /Strada Test 10, București, Ilfov/);
@@ -96,7 +95,13 @@ test("publication receipt includes subject, preheader, details and the same publ
   assert.ok(p.html.indexOf("Vezi detalii") < p.html.indexOf("linkul complet"));
   assert.ok(p.html.includes(`>${url}</a>`));
   assert.ok(p.text.includes(url));
-  assert.doesNotMatch(p.html, /panou|payment_intent|access_token|TVA/);
+  assert.ok(p.html.includes(`href="${site}/panou"`));
+  assert.ok(p.text.includes(`Intră în cont: ${site}/panou`));
+  assert.doesNotMatch(
+    p.html,
+    /Model de prezentare|The Editorial|payment_intent|access_token|TVA/,
+  );
+  assert.doesNotMatch(p.text, /Model de prezentare|The Editorial/);
   assert.ok(Buffer.byteLength(p.html) < 100 * 1024);
 });
 
@@ -122,6 +127,8 @@ test("White Label manager receives the agent subject, correct agency and public 
   assert.match(notice.text, /Bună, Proprietar Agenție,/);
   assert.equal(notice.reply_to, "public@example.com");
   assert.match(notice.html, /ACTIVITATEA AGENȚIEI/);
+  assert.ok(notice.html.includes(`href="${site}/panou"`));
+  assert.doesNotMatch(notice.html, /Model de prezentare|The Editorial/);
 });
 
 test("rental, house and land facts use the correct labels and never invent floor or room details", () => {
