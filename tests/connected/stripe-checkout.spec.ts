@@ -42,7 +42,18 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
     return route.fulfill({ json: { firstPublication: true } });
   });
   let selected: "photos" | "video" = "photos";
-  await page.route("**/api/billing/checkout**", (route) => {
+  let videoGate: Promise<void> | null = null;
+  const holdVideoCheckout = () => {
+    let release!: () => void;
+    videoGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return () => {
+      videoGate = null;
+      release();
+    };
+  };
+  await page.route("**/api/billing/checkout**", async (route) => {
     if (route.request().method() === "POST") {
       postCount++;
       selected = route.request().postDataJSON().package;
@@ -68,6 +79,7 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
           },
         });
       }
+      if (videoGate) await videoGate;
       return route.fulfill({
         json: {
           clientSecret: "cs_live_browser_secret_fake",
@@ -120,6 +132,7 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
   return {
     state,
     conversions,
+    holdVideoCheckout,
     get posts() {
       return postCount;
     },
@@ -226,7 +239,23 @@ test("video payment uses 175 RON and starts only after the separate confirmation
   await expect(page.getByRole("dialog")).toContainText(
     "Site-ul proprietății a fost publicat și pregătit de distribuire.",
   );
+  const releaseCheckout = setup.holdVideoCheckout();
   await chooseVideo(page);
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("heading", { name: "Generează video", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Se încarcă formularul…", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("heading", {
+      name: "Pregătită pentru următorul capitol.",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  releaseCheckout();
   await expect(
     page.getByRole("button", { name: "Plătește 175 RON" }),
   ).toBeVisible();

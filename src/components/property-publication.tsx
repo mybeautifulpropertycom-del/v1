@@ -246,6 +246,7 @@ export function usePropertyPublication(options: {
   } | null>(null);
   const [selectedPackage, setSelectedPackage] =
     useState<PublicationPackage>("photos");
+  const [preparingPayment, setPreparingPayment] = useState(false);
   const preparedProperty = useRef<Property | null>(null);
   const attemptedPackage = useRef<PublicationPackage | undefined>(undefined);
   const resumedCheckout = useRef(false);
@@ -385,7 +386,8 @@ export function usePropertyPublication(options: {
     pending.current = true;
     const attempt = ++generation.current;
     setOpen(true);
-    setPhase("loading");
+    setPreparingPayment(selected === "video");
+    setPhase(selected === "video" ? "video" : "loading");
     setError("");
     setPayment(null);
     try {
@@ -489,6 +491,7 @@ export function usePropertyPublication(options: {
       }
     } finally {
       pending.current = false;
+      setPreparingPayment(false);
     }
   }, []);
   const offerVideo = useCallback(async () => {
@@ -625,7 +628,9 @@ export function usePropertyPublication(options: {
               ? "Generează video"
               : phase === "payment"
                 ? "Plată securizată"
-                : "Pregătită pentru următorul capitol."}
+                : selectedPackage === "video"
+                  ? "Generează video"
+                  : "Pregătită pentru următorul capitol."}
         </h2>
         <p>{options.property?.title || "Site-ul proprietății tale"}</p>
       </div>
@@ -665,13 +670,17 @@ export function usePropertyPublication(options: {
             type="button"
             className="button primary publish-choice-continue"
             disabled={
-              options.property?.status !== "published" || pending.current
+              options.property?.status !== "published" || preparingPayment
             }
             onClick={() => void publish("video")}
           >
-            {isAdmin
-              ? "Generează video · Administrator"
-              : "Continuă la plată · 175 RON"}
+            {preparingPayment
+              ? isAdmin
+                ? "Se pregătește videoclipul…"
+                : "Se încarcă formularul…"
+              : isAdmin
+                ? "Generează video · Administrator"
+                : "Continuă la plată · 175 RON"}
           </button>
         </div>
       )}
