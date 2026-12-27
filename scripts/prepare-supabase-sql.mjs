@@ -900,6 +900,44 @@ const optionalVideo = await readFile(
   new URL("202612260005_optional_property_video.sql", directory),
   "utf8",
 );
+const publicationEmails = await readFile(
+  new URL("202612270001_publication_confirmation_emails.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-publication-emails.sql", import.meta.url),
+  `-- Publication confirmations for future publications only. No historical emails.
+-- Uses the existing verified Resend sender and the existing notification worker.
+begin;
+${publicationEmails.trim()}
+
+create or replace function pg_temp.ensure_publication_email_scheduler() returns boolean
+language plpgsql as $$
+declare scheduled_job bigint;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.secrets') is null
+    or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return false;
+  end if;
+  if not exists(select 1 from vault.secrets where name='mbp_higgsfield_site')
+    or not exists(select 1 from vault.secrets where name='mbp_higgsfield_worker') then
+    return false;
+  end if;
+  scheduled_job := cron.schedule('mbp-lead-email-worker','* * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_site') || '/api/notifications/worker',
+      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_worker')),
+      body := '{}'::jsonb, timeout_milliseconds := 60000
+    );
+  $job$);
+  perform cron.alter_job(scheduled_job, active := true);
+  return true;
+end;
+$$;
+commit;
+select 'MBP_PUBLICATION_EMAILS_READY' as status, pg_temp.ensure_publication_email_scheduler() as worker_programat;
+`,
+);
 const freePhotoEditing = await readFile(
   new URL("202612260006_free_photo_editing_access.sql", directory),
   "utf8",

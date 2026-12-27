@@ -1,6 +1,8 @@
 import { publishPropertyPhotos } from "@/lib/free-photo-publication";
 import { videoEnabled } from "@/lib/video-service";
 import { after } from "next/server";
+import { leadEmailConfiguration } from "@/lib/lead-notifications";
+import { wakePublicationEmailWorker } from "@/lib/publication-emails";
 import { platformAdmin, adminFailure } from "@/lib/platform-admin";
 import {
   billingJson,
@@ -71,6 +73,7 @@ export async function POST(request: Request) {
       );
     if (!offer.includesVideo) {
       const result = await publishPropertyPhotos(id, property.owner_id);
+      if (leadEmailConfiguration()) after(wakePublicationEmailWorker);
       if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
       return billingJson(result);
     }
@@ -151,6 +154,7 @@ export async function POST(request: Request) {
     }
     if (publishError || !result?.published)
       throw publicationDatabaseError("admin_publish_property", publishError);
+    if (leadEmailConfiguration()) after(wakePublicationEmailWorker);
     if (result.videoIncluded && videoEnabled()) after(wakeVideoWorker);
     if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
     return billingJson(result);

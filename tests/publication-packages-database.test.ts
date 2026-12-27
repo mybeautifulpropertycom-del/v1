@@ -36,6 +36,8 @@ test("package tariffs, administrator grants and paid fulfilment cannot create vi
           name !== freeUpgradeName &&
           name !== "202612150001_photo_video_upgrade.sql" &&
           name !== publicRoleUpgradeName &&
+          // This legacy upgrade fixture deliberately has no White Label schema.
+          name !== "202612270001_publication_confirmation_emails.sql" &&
           !name.includes("white_label_") &&
           !name.startsWith("20261226"),
       ))

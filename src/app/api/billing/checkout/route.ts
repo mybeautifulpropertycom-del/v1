@@ -1,5 +1,7 @@
 import { requireRomanianOrder } from "@/lib/stripe-server";
 import { after } from "next/server";
+import { leadEmailConfiguration } from "@/lib/lead-notifications";
+import { wakePublicationEmailWorker } from "@/lib/publication-emails";
 import {
   socialPublicationConfiguration,
   wakeSocialPublicationWorker,
@@ -229,6 +231,7 @@ export async function POST(request: Request) {
           409,
         );
       const result = await publishPropertyPhotos(id, ownerId);
+      if (leadEmailConfiguration()) after(wakePublicationEmailWorker);
       if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
       return billingJson(result);
     }

@@ -1,5 +1,7 @@
 import { videoEnabled } from "@/lib/video-service";
 import { after } from "next/server";
+import { leadEmailConfiguration } from "@/lib/lead-notifications";
+import { wakePublicationEmailWorker } from "@/lib/publication-emails";
 import { wakeVideoWorker } from "@/lib/higgsfield-worker";
 import {
   socialPublicationConfiguration,
@@ -50,6 +52,7 @@ export async function POST(request: Request) {
       return billingJson({ received: true });
     if (config.live) {
       const response = await handleLiveWebhook(config, event);
+      if (leadEmailConfiguration()) after(wakePublicationEmailWorker);
       if (videoEnabled()) after(wakeVideoWorker);
       if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
       return response;
