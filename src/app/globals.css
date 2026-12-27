@@ -3422,7 +3422,7 @@ html:has(.image-editor-card[data-dragging]) {
     grid-template-columns: 1fr 1fr;
   }
   .collection-number {
-    font-size: 9px;
+    display: none;
   }
   .login-layout {
     grid-template-columns: 1fr;
@@ -3908,10 +3908,6 @@ html:has(.image-editor-card[data-dragging]) {
   }
   .template-gallery-copy .button {
     font-size: 11px;
-  }
-  .collection-number {
-    display: block;
-    margin-top: 20px;
   }
   .collection-benefits {
     flex-direction: column;

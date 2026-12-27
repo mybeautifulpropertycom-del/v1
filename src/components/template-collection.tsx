@@ -16,8 +16,7 @@ export function TemplateCollection({ ownerId }: { ownerId?: string }) {
             <em>Pentru o locuință deosebită.</em>
           </h1>
           <p>
-            Alege din trei variante de prezentare pentru o impresie memorabilă și
-            eficientă.
+            Alege din trei variante de prezentare pentru o impresie memorabilă.
           </p>
         </div>
         <span className="collection-number">01 — 03</span>
