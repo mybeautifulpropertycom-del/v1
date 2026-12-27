@@ -1030,7 +1030,7 @@ label small {
   width: 235px;
 }
 .design-strip-copy > .eyebrow {
-  font-size: 6px;
+  font-size: 8px;
   letter-spacing: 1.4px;
 }
 .design-strip-copy h2 {
@@ -3641,7 +3641,7 @@ html:has(.image-editor-card[data-dragging]) {
     display: block;
   }
   .design-strip-copy > .eyebrow {
-    font-size: 7px;
+    font-size: 9px;
   }
   .design-strip-copy h2 {
     font-size: 26px;
