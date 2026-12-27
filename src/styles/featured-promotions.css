@@ -299,9 +299,21 @@
     font-size: 8px;
   }
 }
-.discovery-listing.is-featured {
-  border-color: #d6bd7e;
-  box-shadow: 0 3px 14px #b69c5820;
+.discovery-listing.is-featured > a {
+  border: 1.5px solid #c8a05a;
+  background: #fffaf0;
+  box-shadow:
+    0 7px 20px #89652d24,
+    0 2px 5px #89652d0d;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.discovery-listing.is-featured > a:hover {
+  border-color: #b98f47;
+  box-shadow:
+    0 9px 23px #89652d2e,
+    0 2px 5px #89652d12;
 }
 @media (max-width: 480px) {
   .featured-dialog {
