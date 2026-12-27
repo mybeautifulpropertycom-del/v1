@@ -441,7 +441,6 @@ export function FeaturedPromotionDialog({
           </div>
         ) : activePromotion ? (
           <div className="featured-availability is-active" role="status">
-            <Sparkles size={23} />
             <h3>Promovare activă</h3>
             <p>Timp rămas în promovare</p>
             <strong className="featured-countdown">
