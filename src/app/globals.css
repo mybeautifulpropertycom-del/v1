@@ -1030,7 +1030,7 @@ label small {
   width: 235px;
 }
 .design-strip-copy > .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.4px;
 }
 .design-strip-copy h2 {
@@ -1700,7 +1700,8 @@ label small {
   color: var(--accent-dark);
   white-space: nowrap;
 }
-.editor-heading h1 {
+.editor-heading h1,
+.messages-heading h1 {
   font-size: 33px;
 }
 .editor-header-actions {
@@ -2834,7 +2835,8 @@ html:has(.image-editor-card[data-dragging]) {
   .editor-heading {
     align-items: flex-start;
   }
-  .editor-heading h1 {
+  .editor-heading h1,
+  .messages-heading h1 {
     font-size: 29px;
   }
   .editor-header-actions {
@@ -3453,7 +3455,8 @@ html:has(.image-editor-card[data-dragging]) {
   .video-stage {
     height: 400px;
   }
-  .editor-heading h1 {
+  .editor-heading h1,
+  .messages-heading h1 {
     font-size: 30px;
   }
   .editor-header-actions {
@@ -3641,7 +3644,7 @@ html:has(.image-editor-card[data-dragging]) {
     display: block;
   }
   .design-strip-copy > .eyebrow {
-    font-size: 9px;
+    font-size: 11px;
   }
   .design-strip-copy h2 {
     font-size: 26px;
@@ -3946,7 +3949,8 @@ html:has(.image-editor-card[data-dragging]) {
   .video-note {
     font-size: 10px;
   }
-  .editor-heading h1 {
+  .editor-heading h1,
+  .messages-heading h1 {
     font-size: 30px;
   }
   .editor-header-actions {
