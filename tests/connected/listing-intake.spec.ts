@@ -191,7 +191,7 @@ test("the public intake keeps all listing sections in one step and retries publi
   expect(await phoneField.getAttribute("placeholder")).toBeNull();
   await account.getByLabel("Tipul contului").selectOption("agent");
   await account.getByLabel(/^Parolă/).fill(password);
-  const publish = page.getByRole("button", { name: "Publică proprietatea" });
+  const publish = page.getByRole("button", { name: "Publică anunțul imobiliar" });
   await publish.click();
   await expect(account.getByRole("alert")).toHaveText(
     "Acest câmp este obligatoriu",
@@ -300,7 +300,7 @@ test("intake headings, consultation link and gallery previews stay consistent wi
     }),
   ).toEqual(typography);
   await expect(
-    page.getByText("PREZENTAREA PRINDE CONTUR", { exact: true }),
+    page.getByText("PREZENTAREA PROPRIETĂȚII", { exact: true }),
   ).toBeAttached();
   await page
     .locator('input[type="file"][multiple]')

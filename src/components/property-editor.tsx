@@ -1272,13 +1272,15 @@ function PropertyEditorForm({
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">
-            <span className="eyebrow">PREZENTAREA PRINDE CONTUR</span>
+            <span className="eyebrow">PREZENTAREA PROPRIETĂȚII</span>
             <TemplateMiniature
               template={property.template}
               property={property}
             />
             <h3>{property.title || "Următoarea ta proprietate"}</h3>
-            <p>{property.location || "Mai mult decât un simplu anunț"}</p>
+            <p>
+              {property.location || "Mai mult decât un simplu anunț imobiliar."}
+            </p>
             <div className="editor-site-link">
               <Globe2 size={14} />
               <span>

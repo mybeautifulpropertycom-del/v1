@@ -226,7 +226,7 @@ function ListingIntakeAccount({
             "Sesiunea a expirat. Autentifică-te din nou pentru a continua.",
           );
         setNotice(
-          "Ți-am trimis un e-mail. După ce deschizi linkul, revino în această filă și apasă din nou pe Publică proprietatea.",
+          "Ți-am trimis un e-mail. După ce deschizi linkul, revino în această filă și apasă din nou pe Publică anunțul imobiliar.",
         );
         return;
       }
@@ -507,7 +507,7 @@ function ListingIntakeAccount({
           ) : (
             <Globe2 size={16} />
           )}
-          {login ? "Autentifică-te" : "Publică proprietatea"}
+          {login ? "Autentifică-te" : "Publică anunțul imobiliar"}
         </button>
       </div>
       {(checking || progress) && (
