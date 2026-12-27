@@ -70,7 +70,7 @@ export async function liveBillingStatus(
     throw new BillingError("The live billing database setup is incomplete.");
   let pendingVideoUpgrade = Boolean(
     order?.includes_video &&
-    order.free_photos_granted_at &&
+    (order.free_photos_granted_at || allowed) &&
     order.status !== "paid",
   );
   if (pendingVideoUpgrade) {
@@ -90,7 +90,10 @@ export async function liveBillingStatus(
     paid: order?.status === "paid",
     allowed: Boolean(allowed) && !pendingVideoUpgrade,
     pendingVideoUpgrade,
-    upgradeAvailable: !order || Boolean(order.free_photos_granted_at),
+    upgradeAvailable:
+      !order ||
+      Boolean(order.free_photos_granted_at) ||
+      Boolean(allowed && pendingVideoUpgrade),
     status: order?.status ?? "unpaid",
     package: order ? orderPackage(order) : null,
     videoIncluded: order ? (order.includes_video ?? true) : false,

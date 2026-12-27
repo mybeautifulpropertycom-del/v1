@@ -460,6 +460,20 @@ test("historical 249 RON receipts still fulfil only their exact saved order", as
   );
   assert.equal(applications[0].new_status, "paid");
 });
+test("legacy photo access does not restore a refunded or unpaid video entitlement", async () => {
+  allowed = true;
+  upgrading = true;
+  order.free_photos_granted_at = null;
+  order.includes_video = true;
+  for (const state of ["pending", "refunded"]) {
+    order.status = state;
+    const response = await GET(statusReq());
+    assert.equal(response.status, 200);
+    const status = await response.json();
+    assert.equal(status.allowed, false);
+    assert.equal(status.pendingVideoUpgrade, true);
+  }
+});
 test("an unpaid old 249 RON session is expired before the new 175 RON checkout", async () => {
   order.amount = 24900;
   order.checkout_session_id = "cs_live_one";
