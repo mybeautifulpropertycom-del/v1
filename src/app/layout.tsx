@@ -41,6 +41,31 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang={htmlLanguage}>
+      <head>
+        <Script id="platform-mouseflow" strategy="beforeInteractive">
+          {`
+            (() => {
+              if (location.hostname !== ${JSON.stringify(PLATFORM_DOMAIN)} ||
+                  /^\\/(confirma-email|resetare-parola)(?:\\/|$)/.test(location.pathname)) return;
+              const fragment = new URLSearchParams(location.hash.slice(1));
+              const query = new URLSearchParams(location.search);
+              if (fragment.has('access_token') || fragment.has('token_hash') ||
+                  fragment.has(${JSON.stringify(agencyInvitationFragment)}) ||
+                  query.has('token_hash') || query.has('payment_intent_client_secret') ||
+                  query.has('client_secret')) return;
+
+              window._mfq = window._mfq || [];
+              if (document.getElementById('platform-mouseflow-project')) return;
+              const mf = document.createElement('script');
+              mf.id = 'platform-mouseflow-project';
+              mf.type = 'text/javascript';
+              mf.defer = true;
+              mf.src = 'https://cdn.mouseflow.com/projects/71d8bad1-7e6b-4823-9018-df4500dfbe35.js';
+              document.head.appendChild(mf);
+            })();
+          `}
+        </Script>
+      </head>
       <body>
         {children}
         <Suspense fallback={null}>

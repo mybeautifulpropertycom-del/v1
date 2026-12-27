@@ -43,6 +43,7 @@ async function fixture(page: Page, options: { delayed?: boolean } = {}) {
     (r) => r.abort(),
   );
   await page.route("https://www.facebook.com/**", (r) => r.abort());
+  await page.route("https://*.mouseflow.com/**", (r) => r.abort());
   await page.route("https://connect.facebook.net/**", async (route) => {
     requests++;
     if (options.delayed) await gate;
