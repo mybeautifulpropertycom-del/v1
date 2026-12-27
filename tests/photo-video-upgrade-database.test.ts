@@ -45,6 +45,12 @@ test("adding video retains free photo publication and requires verified video pa
       "insert into properties(id,owner_id,slug,title,description,location,price,area,images) values($1,$2,'test-video-upgrade','Locuința test','O locuință de test cu spațiu pentru întreaga familie.','Strada Test 9, București',850000,302,array['https://example.com/home.jpg'])",
       [id, owner],
     );
+    await db.query(
+      "insert into auth.users(id,email) values($1,'admin@example.com')",
+      [other],
+    );
+    await db.query("select grant_platform_admin('admin@example.com')");
+    await db.query("update properties set city='București' where id=$1", [id]);
     await db.query("select activate_property_billing()");
     const photo = (
       await db.query<any>(
@@ -53,6 +59,13 @@ test("adding video retains free photo publication and requires verified video pa
       )
     ).rows[0].result;
     assert.equal(photo.published, true);
+    const promotion = (
+      await db.query<any>("select * from grant_featured_order($1,$2)", [
+        other,
+        id,
+      ])
+    ).rows[0];
+
     const order = async () =>
       (
         await db.query<any>(
@@ -90,6 +103,10 @@ test("adding video retains free photo publication and requires verified video pa
       video: false,
       fulfilled: false,
     });
+    await db.query(
+      "update properties set description=description||' Actualizat.' where id=$1",
+      [id],
+    );
     await db.query("select prepare_property_video_upgrade($1,$2)", [id, owner]);
     assert.equal((await order()).attempt, pending.attempt);
     const reservation = (
@@ -160,6 +177,21 @@ test("adding video retains free photo publication and requires verified video pa
     const jobs = (await db.query<any>("select status from property_video_jobs"))
       .rows;
     assert.equal(jobs[0].status, "cancelled");
+    await db.query(
+      "update properties set description=description||' Actualizat după rambursare.' where id=$1",
+      [id],
+    );
+    const retainedPromotion = (
+      await db.query<any>(
+        "select state,ends_at from featured_orders where id=$1",
+        [promotion.id],
+      )
+    ).rows[0];
+    assert.equal(retainedPromotion.state, "active");
+    assert.equal(
+      new Date(retainedPromotion.ends_at).toISOString(),
+      new Date(promotion.ends_at).toISOString(),
+    );
     const adminListing = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const legacyListing = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     for (const [listing, slug] of [
@@ -170,11 +202,6 @@ test("adding video retains free photo publication and requires verified video pa
         "insert into properties(id,owner_id,slug,title,description,location,price,area,images) values($1,$2,$3,'Locuința test','O locuință de test cu spațiu pentru întreaga familie.','Strada Test 9, București',350000,80,array['https://example.com/home.jpg'])",
         [listing, owner, slug],
       );
-    await db.query(
-      "insert into auth.users(id,email) values($1,'admin@example.com')",
-      [other],
-    );
-    await db.query("select grant_platform_admin('admin@example.com')");
     await db.query("select publish_property_photos($1,$2,null,null)", [
       adminListing,
       owner,
@@ -229,6 +256,80 @@ test("adding video retains free photo publication and requires verified video pa
         )
       ).rows[0].count,
       0,
+    );
+
+    const oldListing = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const draftListing = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    await db.exec("update property_billing_settings set enabled=false");
+    for (const [listing, slug, status] of [
+      [oldListing, "old-unentitled", "published"],
+      [draftListing, "private-draft", "draft"],
+    ])
+      await db.query(
+        "insert into properties(id,owner_id,slug,title,description,location,price,area,images,status) values($1,$2,$3,'Locuința veche','O locuință cu fotografii și detalii complete pentru întreaga familie.','Strada Test 9, București',350000,80,array['https://example.com/home.jpg'],$4)",
+        [listing, owner, slug, status],
+      );
+    await db.exec("update property_billing_settings set enabled=true");
+    await assert.rejects(
+      db.query(
+        "update properties set description=description||' Actualizat.' where id=$1",
+        [oldListing],
+      ),
+      /PHOTO_PUBLICATION_REQUIRED/,
+    );
+    const snapshot = JSON.stringify(
+      (await db.query("select * from property_orders order by id")).rows,
+    );
+    const repair = await readFile(
+      new URL("../supabase/sql-editor-free-photo-editing.sql", import.meta.url),
+      "utf8",
+    );
+    await db.exec(repair);
+    await db.exec(repair);
+    assert.equal(
+      JSON.stringify(
+        (await db.query("select * from property_orders order by id")).rows,
+      ),
+      snapshot,
+    );
+    await db.query(
+      "update properties set description=description||' Actualizat.' where id=$1",
+      [oldListing],
+    );
+    const restored = (
+      await db.query<any>(
+        "select status,property_has_live_access(id,owner_id) photos,property_has_video_access(id,owner_id) video from properties where id=$1",
+        [oldListing],
+      )
+    ).rows[0];
+    assert.deepEqual(restored, {
+      status: "published",
+      photos: true,
+      video: false,
+    });
+    assert.equal(
+      (
+        await db.query<any>(
+          "select count(*)::int count from property_legacy_access where property_id=$1",
+          [oldListing],
+        )
+      ).rows[0].count,
+      1,
+    );
+    assert.equal(
+      (
+        await db.query<any>(
+          "select count(*)::int count from property_orders where property_id=$1",
+          [oldListing],
+        )
+      ).rows[0].count,
+      0,
+    );
+    await assert.rejects(
+      db.query("update properties set status='published' where id=$1", [
+        draftListing,
+      ]),
+      /PHOTO_PUBLICATION_REQUIRED/,
     );
   } finally {
     await db.close();

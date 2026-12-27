@@ -900,7 +900,15 @@ const optionalVideo = await readFile(
   new URL("202612260005_optional_property_video.sql", directory),
   "utf8",
 );
+const freePhotoEditing = await readFile(
+  new URL("202612260006_free_photo_editing_access.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-free-photo-editing.sql", import.meta.url),
+  `-- Repair editing access for free photo presentations and legacy public listings.\nbegin;\n${freePhotoEditing.trim()}\ncommit;\nselect 'MBP_PHOTO_EDITING_READY' as status;\n`,
+);
 await writeFile(
   new URL("../supabase/sql-editor-optional-video.sql", import.meta.url),
-  `-- Existing free-photo publication and video upgrade installation. Historical payments are preserved.\nbegin;\n${optionalVideo.trim()}\ncommit;\nselect 'MBP_OPTIONAL_VIDEO_READY' as status;\n`,
+  `-- Existing free-photo publication and video upgrade installation. Historical payments are preserved.\nbegin;\n${optionalVideo.trim()}\n\n${freePhotoEditing.trim()}\ncommit;\nselect 'MBP_OPTIONAL_VIDEO_READY' as status;\n`,
 );

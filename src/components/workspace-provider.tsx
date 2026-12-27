@@ -376,7 +376,7 @@ export function WorkspaceProvider({
       if (error)
         throw new Error(
           error.code === "P0402"
-            ? "Alege o variantă de publicare în editorul prezentării."
+            ? "Publică mai întâi prezentarea gratuită cu fotografii."
             : "Proprietatea nu a fost salvată. Verifică detaliile și conexiunea, apoi încearcă din nou.",
         );
       Object.assign(nextProperty, data);
