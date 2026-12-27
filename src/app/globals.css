@@ -5109,6 +5109,14 @@ fieldset.editor-content {
   padding-block: 28px 64px;
 }
 
+@media (min-width: 1001px) {
+  .listing-intake .editor-aside {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+  }
+}
+
 .listing-intake-account fieldset {
   min-width: 0;
   border: 0;
