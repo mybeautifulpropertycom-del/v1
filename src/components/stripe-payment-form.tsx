@@ -68,6 +68,7 @@ export function StripePaymentForm({
         if (result.type === "error") throw new Error(result.error.message);
         actions.current = result.actions;
         element = checkout.createPaymentElement({
+          layout: "tabs",
           fields: {
             billingDetails: {
               name: "never",

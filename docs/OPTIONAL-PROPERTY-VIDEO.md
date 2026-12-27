@@ -2,7 +2,7 @@
 
 Prezentarea cu fotografii este standard și gratuită. Editorul și previzualizarea publică direct fotografiile; nu mai oferă un pas de alegere a pachetului. Pe un anunț publicat, „Generează video” deschide explicația, exemplul existent și tariful de 175 RON. Deschiderea ferestrei nu rezervă o plată și nu pornește un model video. Plata și generarea încep numai la acțiunea explicită următoare; generarea așteaptă confirmarea plății pe server.
 
-Butonul există pe cardul din Proprietățile mele, în setările proprietății, în bara de editare a prezentării și în secțiunea video din previzualizare. Ciornele păstrează publicarea gratuită drept primul pas. Paginile publice nu afișează butonul de cumpărare. Administratorul păstrează activarea gratuită protejată, iar managerii de agenție sunt verificați pentru proprietarul anunțului.
+Butonul există pe cardul din Proprietățile mele, în bara de editare a prezentării și în secțiunea video din previzualizare. Nu apare în pagina „Fiecare detaliu contează”. Ciornele păstrează publicarea gratuită drept primul pas. Paginile publice nu afișează butonul de cumpărare. Administratorul păstrează activarea gratuită protejată, iar managerii de agenție sunt verificați pentru proprietarul anunțului.
 
 ## Activare
 

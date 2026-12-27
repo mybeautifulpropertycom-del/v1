@@ -245,7 +245,9 @@ test("video payment uses 175 RON and starts only after the separate confirmation
 });
 
 for (const route of ["/panou", `/panou/proprietati/${id}`]) {
-  test(`video offer opens from ${route} without a charge`, async ({ page }) => {
+  test(`video action placement at ${route} does not create a charge`, async ({
+    page,
+  }) => {
     const setup = await fixture(page);
     setup.state.property.status = "published";
     await page.goto(route);
@@ -254,6 +256,18 @@ for (const route of ["/panou", `/panou/proprietati/${id}`]) {
       exact: true,
     });
     if (await guide.isVisible()) await guide.click();
+    if (route !== "/panou") {
+      await expect(
+        page.getByRole("heading", { name: "Fiecare detaliu contează." }),
+      ).toBeVisible();
+      await expect(
+        page
+          .locator(".editor-header-actions")
+          .getByRole("button", { name: "Generează video", exact: true }),
+      ).toHaveCount(0);
+      expect(setup.posts).toBe(0);
+      return;
+    }
     await page
       .getByRole("button", { name: "Generează video", exact: true })
       .first()

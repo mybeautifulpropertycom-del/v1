@@ -650,21 +650,6 @@ function PropertyEditorForm({
         </div>
         {!intake && (
           <div className="editor-header-actions">
-            {saved && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={!isPublished || busy || publishing || uploading}
-                title={
-                  !isPublished
-                    ? "Publică mai întâi prezentarea gratuită"
-                    : undefined
-                }
-                onClick={() => void publication.offerVideo()}
-              >
-                Generează video
-              </button>
-            )}
             {canPublishPresentation && !isPublished && !actionDisabled ? (
               <button
                 type="button"
