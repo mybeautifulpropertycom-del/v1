@@ -20,7 +20,7 @@ export const ro = {
       "Profilul tău a fost salvat. Toate site-urile proprietăților sunt actualizate.",
     contactTitle: "Detalii de contact.",
     contactDescription:
-      "Aceste detalii apar pe fiecare site de proprietate, pentru ca persoanele interesate să te poată contacta direct.",
+      "Aceste detalii apar în fiecare anunț imobiliar publicat, pentru ca persoanele interesate să te poată contacta imediat.",
     name: "Nume complet",
     agency: "Agenție imobiliară",
     email: "E-mail public de contact",
@@ -33,7 +33,6 @@ export const ro = {
       "Adaugă numele, e-mailul și telefonul înainte de a crea prima proprietate.",
   },
   editor: {
-    eyebrow: "VINDE SAU ÎNCHIRIAZĂ MAI REPEDE",
     newTitle: "Publică anunțul imobiliar",
     intakeEyebrow: "Vinzi sau închiriezi urgent?",
     intakeTitle: "Publică anunțul imobiliar",

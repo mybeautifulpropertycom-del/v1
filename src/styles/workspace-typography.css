@@ -20,6 +20,16 @@
   color: var(--ink);
   margin-bottom: 16px;
 }
+@media (max-width: 760px) {
+  .editor-heading > div > p {
+    font-size: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .editor-heading > div > p {
+    font-size: 11px;
+  }
+}
 @media (min-width: 1001px) {
   .auth-card .auth-signup-title {
     width: max-content;

@@ -236,8 +236,7 @@ export function Dashboard() {
       <div className="page-heading workspace-tab-heading">
         <div>
           <span className="eyebrow">
-            <span className="tiny-sun">✳</span> URMĂTORUL TĂU CAPITOL ÎNCEPE
-            AICI
+            <span className="tiny-sun">✳</span> MAI MULT DECÂT UN SIMPLU ANUNȚ
           </span>
           <h1>
             O prezentare deosebită.
