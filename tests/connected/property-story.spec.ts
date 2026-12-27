@@ -247,7 +247,7 @@ test("publishing prepares the page after the photos and template are selected", 
     .filter({ hasText: "Se încarcă fotografiile..." });
   await expect(photoProgress).toHaveCount(0);
   expect(requests).toBe(0);
-  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await page.getByRole("button", { name: "Publică anunțul imobiliar" }).click();
   try {
     await expect(
       page.getByRole("button", { name: "Pregătim prezentarea…" }).last(),
@@ -293,7 +293,7 @@ test("missing configuration keeps the draft saved, shows a useful error, and all
   );
   await page.goto(`/panou/proprietati/${id}`);
   await page.getByLabel(/^Adresă/).fill("Austin, TX");
-  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await page.getByRole("button", { name: "Publică anunțul imobiliar" }).click();
   await expect(page.locator(".editor-error")).toContainText(
     "AI_NOT_CONFIGURED",
   );

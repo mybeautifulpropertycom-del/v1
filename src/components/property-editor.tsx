@@ -1246,7 +1246,7 @@ function PropertyEditorForm({
                           ? videoSelected
                             ? "Generează video"
                             : "Salvează și deschide prezentarea"
-                          : "Publică prezentarea"}
+                          : "Publică anunțul imobiliar"}
                 </button>
                 {!isPublished && (
                   <small className="publication-payment-note">

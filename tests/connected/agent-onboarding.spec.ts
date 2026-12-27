@@ -629,7 +629,7 @@ test("the full form stays visible while publication validation also applies afte
     editor.getByRole("heading", { name: "Alege prezentarea" }),
   ).toBeVisible();
   await expect(
-    editor.getByRole("button", { name: "Publică prezentarea" }),
+    editor.getByRole("button", { name: "Publică anunțul imobiliar" }),
   ).toBeDisabled();
   await expect(editor.locator("#editor-publication-requirement")).toContainText(
     "Adaugă un titlu de minimum 5 caractere.",

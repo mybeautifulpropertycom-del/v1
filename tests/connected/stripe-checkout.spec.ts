@@ -287,7 +287,7 @@ for (const route of ["/panou", `/panou/proprietati/${id}`]) {
     if (await guide.isVisible()) await guide.click();
     if (route !== "/panou") {
       await expect(
-        page.getByRole("heading", { name: "Fiecare detaliu contează." }),
+        page.getByRole("heading", { name: "Publică anunțul imobiliar" }),
       ).toBeVisible();
       await expect(
         page
@@ -341,7 +341,7 @@ test("one dashboard form publishes directly on mobile and can retry a failed req
     editor.getByRole("radio", { name: "Prezentare cu fotografii" }),
   ).toBeChecked();
   await editor.getByRole("button", { name: /^The Heritage/ }).click();
-  const publish = editor.getByRole("button", { name: "Publică prezentarea" });
+  const publish = editor.getByRole("button", { name: "Publică anunțul imobiliar" });
   await publish.click();
   await expect(page.locator(".editor-error")).toContainText(
     "Publicarea este temporar indisponibilă.",
@@ -386,7 +386,7 @@ for (const width of [1440, 390]) {
       .check();
     expect(setup.posts).toBe(0);
     await editor
-      .getByRole("button", { name: "Publică prezentarea", exact: true })
+      .getByRole("button", { name: "Publică anunțul imobiliar", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(

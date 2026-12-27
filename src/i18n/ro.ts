@@ -34,10 +34,10 @@ export const ro = {
   },
   editor: {
     eyebrow: "VINDE SAU ÎNCHIRIAZĂ MAI REPEDE",
-    newTitle: "Publică anunțul proprietății.",
+    newTitle: "Publică anunțul imobiliar",
     intakeEyebrow: "Vinzi sau închiriezi urgent?",
     intakeTitle: "Publică anunțul imobiliar",
-    editTitle: "Fiecare detaliu contează.",
+    editTitle: "Publică anunțul imobiliar",
     intro:
       "Completează detaliile proprietății, adaugă fotografiile, alege stilul și publică anunțul.",
     saved: "Modificările au fost salvate.",

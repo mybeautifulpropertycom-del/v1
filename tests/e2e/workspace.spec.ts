@@ -42,14 +42,14 @@ test("agent creates, uploads, publishes locally, reloads, edits and unpublishes 
     page.getByRole("heading", { name: "Alege prezentarea" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Publică prezentarea" }),
+    page.getByRole("button", { name: "Publică anunțul imobiliar" }),
   ).toBeDisabled();
   await page
     .locator('input[type="file"]')
     .setInputFiles(path.join(process.cwd(), "public/images/villa.jpg"));
   await expect(page.locator(".image-editor-card")).toHaveCount(1);
   await page.getByRole("button", { name: /The Atelier/ }).click();
-  await page.getByRole("button", { name: "Publică prezentarea" }).click();
+  await page.getByRole("button", { name: "Publică anunțul imobiliar" }).click();
   await expect(page).toHaveURL(/\/previzualizare\/[a-f0-9-]+$/);
   const previewUrl = page.url();
   const propertyId = previewUrl.split("/").pop();
@@ -302,7 +302,7 @@ test("each template has working gallery controls and honest preview contact beha
 test("incomplete properties cannot publish", async ({ page }) => {
   await page.goto("/panou/proprietati/noua");
   await expect(
-    page.getByRole("button", { name: "Publică prezentarea" }),
+    page.getByRole("button", { name: "Publică anunțul imobiliar" }),
   ).toBeDisabled();
   await expect(page.locator("#editor-publication-requirement")).toContainText(
     "Adaugă un titlu",
