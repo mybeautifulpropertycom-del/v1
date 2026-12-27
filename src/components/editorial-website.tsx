@@ -128,7 +128,7 @@ export function EditorialWebsite({
   const isPreview = preview || sample;
   const showFilm =
     (videoIncluded && (Boolean(film?.src) || isPreview)) ||
-    (isPreview && Boolean(videoUpgradeHref));
+    (isPreview && Boolean(videoUpgradeHref || onVideoUpgrade));
   const copy = propertyStory(property);
   const colorScheme = propertyColorScheme(property);
   const isPanorama = property.template === "panorama";

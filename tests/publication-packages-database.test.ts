@@ -36,7 +36,8 @@ test("package tariffs, administrator grants and paid fulfilment cannot create vi
           name !== freeUpgradeName &&
           name !== "202612150001_photo_video_upgrade.sql" &&
           name !== publicRoleUpgradeName &&
-          !name.includes("white_label_"),
+          !name.includes("white_label_") &&
+          !name.startsWith("20261226"),
       ))
       await db.exec(await readFile(new URL(name, directory), "utf8"));
     await db.query(

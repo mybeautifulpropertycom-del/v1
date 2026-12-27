@@ -30,6 +30,12 @@ test("adding video retains free photo publication and requires verified video pa
       "utf8",
     );
     await db.exec(migration);
+    const optionalVideo = await readFile(
+      new URL("202612260005_optional_property_video.sql", directory),
+      "utf8",
+    );
+    await db.exec(optionalVideo);
+    await db.exec(optionalVideo);
     await db.query(
       "insert into auth.users(id,email) values($1,'agent@example.com')",
       [owner],
@@ -75,7 +81,7 @@ test("adding video retains free photo publication and requires verified video pa
     );
     await db.query("select prepare_property_video_upgrade($1,$2)", [id, owner]);
     const pending = await order();
-    assert.equal(pending.amount, 24900);
+    assert.equal(pending.amount, 17500);
     assert.equal(pending.includes_video, true);
     assert.ok(pending.free_photos_granted_at);
     assert.deepEqual(await access(), {
@@ -154,6 +160,76 @@ test("adding video retains free photo publication and requires verified video pa
     const jobs = (await db.query<any>("select status from property_video_jobs"))
       .rows;
     assert.equal(jobs[0].status, "cancelled");
+    const adminListing = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const legacyListing = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    for (const [listing, slug] of [
+      [adminListing, "admin-video"],
+      [legacyListing, "legacy-video"],
+    ])
+      await db.query(
+        "insert into properties(id,owner_id,slug,title,description,location,price,area,images) values($1,$2,$3,'Locuința test','O locuință de test cu spațiu pentru întreaga familie.','Strada Test 9, București',350000,80,array['https://example.com/home.jpg'])",
+        [listing, owner, slug],
+      );
+    await db.query(
+      "insert into auth.users(id,email) values($1,'admin@example.com')",
+      [other],
+    );
+    await db.query("select grant_platform_admin('admin@example.com')");
+    await db.query("select publish_property_photos($1,$2,null,null)", [
+      adminListing,
+      owner,
+    ]);
+    await db.query("select prepare_property_video_upgrade($1,$2)", [
+      adminListing,
+      owner,
+    ]);
+    const adminOrder = (
+      await db.query<any>(
+        "select * from property_orders where property_id=$1",
+        [adminListing],
+      )
+    ).rows[0];
+    assert.equal(adminOrder.amount, 17500);
+    const granted = (
+      await db.query<any>(
+        "select admin_publish_property($1,$2,'test',null,$3,true) result",
+        [adminListing, other, adminOrder.attempt],
+      )
+    ).rows[0].result;
+    assert.equal(granted.published, true);
+    assert.equal(granted.videoIncluded, true);
+    await db.query(
+      "insert into property_legacy_access(property_id,owner_id) values($1,$2)",
+      [legacyListing, owner],
+    );
+    await db.query("update properties set status='published' where id=$1", [
+      legacyListing,
+    ]);
+    const legacy = (
+      await db.query<any>(
+        "select request_property_publication($1,$2,true) result",
+        [legacyListing, owner],
+      )
+    ).rows[0].result;
+    assert.equal(legacy.order.amount, 17500);
+    assert.equal(legacy.published, false);
+    assert.equal(
+      (
+        await db.query<any>("select status from properties where id=$1", [
+          legacyListing,
+        ])
+      ).rows[0].status,
+      "published",
+    );
+    assert.equal(
+      (
+        await db.query<any>(
+          "select count(*)::int count from property_video_jobs where property_id=$1",
+          [legacyListing],
+        )
+      ).rows[0].count,
+      0,
+    );
   } finally {
     await db.close();
   }

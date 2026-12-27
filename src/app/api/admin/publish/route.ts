@@ -1,3 +1,4 @@
+import { publishPropertyPhotos } from "@/lib/free-photo-publication";
 import { videoEnabled } from "@/lib/video-service";
 import { after } from "next/server";
 import { platformAdmin, adminFailure } from "@/lib/platform-admin";
@@ -59,13 +60,51 @@ export async function POST(request: Request) {
       throw new BillingError("The agent profile is unavailable.", 400);
     const errors = publicationErrors(property as Property, profile as Profile);
     if (errors.length) throw new BillingError(errors.join(" "), 400);
-    const { data: order, error: orderError } = await admin
+    if (
+      body.videoOnly &&
+      offer.includesVideo &&
+      property.status !== "published"
+    )
+      throw new BillingError(
+        "Publică mai întâi prezentarea gratuită cu fotografii.",
+        409,
+      );
+    if (!offer.includesVideo) {
+      const result = await publishPropertyPhotos(id, property.owner_id);
+      if (socialPublicationConfiguration()) after(wakeSocialPublicationWorker);
+      return billingJson(result);
+    }
+    let { data: order, error: orderError } = await admin
       .from("property_orders")
-      .select("id,status,checkout_session_id,attempt")
+      .select(
+        "id,status,checkout_session_id,attempt,includes_video,free_photos_granted_at",
+      )
       .eq("property_id", id)
       .maybeSingle();
     if (orderError)
       throw publicationDatabaseError("read_property_order", orderError);
+    if (
+      offer.includesVideo &&
+      order?.free_photos_granted_at &&
+      !order.includes_video
+    ) {
+      const { error: upgradeError } = await admin.rpc(
+        "prepare_property_video_upgrade",
+        { listing_id: id, agent_id: property.owner_id },
+      );
+      if (upgradeError)
+        throw publicationDatabaseError("prepare_video_upgrade", upgradeError);
+      const reread = await admin
+        .from("property_orders")
+        .select(
+          "id,status,checkout_session_id,attempt,includes_video,free_photos_granted_at",
+        )
+        .eq("property_id", id)
+        .maybeSingle();
+      if (reread.error || !reread.data)
+        throw publicationDatabaseError("read_property_order", reread.error);
+      order = reread.data;
+    }
     // Stop an already-open payment form before granting publication at no cost.
     if (order?.checkout_session_id && order.status === "pending") {
       const config = stripeConfiguration();

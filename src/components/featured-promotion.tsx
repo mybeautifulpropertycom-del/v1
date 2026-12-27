@@ -406,7 +406,7 @@ export function FeaturedPromotionDialog({
       {!activePromotion && (
         <>
           <div className="featured-offer">
-            <strong>{quote?.isAdmin ? "Gratuit" : "95 lei"}</strong>
+            <strong>{quote?.isAdmin ? "Gratuit" : "95 RON"}</strong>
             <span>
               24 de ore · {quote?.isAdmin ? "Administrator" : "plată unică"}
             </span>
@@ -537,8 +537,8 @@ export function FeaturedPromotionDialog({
               : quote.isAdmin
                 ? "Activează 24 de ore · Administrator"
                 : quote.pending
-                  ? "Continuă plata · 95 lei"
-                  : "Promovează acum · 95 lei"}
+                  ? "Continuă plata · 95 RON"
+                  : "Promovează acum · 95 RON"}
           </button>
         )}
         {quote && !quote.enabled && !quote.isAdmin && !activePromotion && (

@@ -30,19 +30,14 @@ test("the owner reaches their saved listing with video selected without starting
     return route.fulfill({ json: photos });
   });
   await page.goto(`/previzualizare/${id}`);
-  await page
-    .getByRole("link", { name: "Publică cu video", exact: true })
-    .click();
-  await expect(page).toHaveURL(
-    new RegExp(`/panou/proprietati/${id}\\?package=video#pachet-publicare`),
+  await page.locator(".estate-film-upgrade").click();
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "Generează video" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog").locator("video")).toHaveAttribute(
+    "src",
+    "/videos/publication-video-example.mp4",
   );
-  await expect(
-    page.locator('input[name="publication-package"][value="video"]'),
-  ).toBeChecked();
-  await expect(
-    page.getByLabel("Titlul proprietății", { exact: true }),
-  ).toHaveValue(listing.title);
-  await expect(page.locator(".editor-film-offer")).toHaveCount(0);
   expect(posts).toBe(0);
 });
 
@@ -100,20 +95,19 @@ test("an agency manager stays in the agent's editor and published photos do not 
   });
   await page.goto(`/previzualizare/agentie/${agent}/${id}`);
   await page
-    .getByRole("link", { name: "Publică cu video", exact: true })
+    .getByRole("link", { name: "Generează video", exact: true })
     .click();
   await expect(page).toHaveURL(
     new RegExp(
-      `/panou/agentie/agenti/${agent}/proprietati/${id}\\?package=video#pachet-publicare`,
+      `/panou/agentie/agenti/${agent}/proprietati/${id}\\?video=generate`,
     ),
   );
   await expect(
-    page.locator('input[name="publication-package"][value="video"]'),
-  ).toBeChecked();
+    page.getByRole("dialog").getByRole("heading", { name: "Generează video" }),
+  ).toBeVisible();
   expect(posts).toBe(0);
   await page
-    .locator(".editor-step-actions")
-    .getByRole("button", { name: "Publică cu video", exact: true })
+    .getByRole("button", { name: "Continuă la plată · 175 RON" })
     .click();
   await expect.poll(() => posts).toBe(1);
   await expect(page.getByRole("dialog")).toBeVisible();

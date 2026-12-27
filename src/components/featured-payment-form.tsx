@@ -156,7 +156,7 @@ export function FeaturedPaymentForm({
         className="button primary featured-pay-button"
         disabled={!ready || busy}
       >
-        {busy ? "Se confirmă plata…" : "Plătește 95 lei · Promovează 24 de ore"}
+        {busy ? "Se confirmă plata…" : "Plătește 95 RON · Promovează 24 de ore"}
       </button>
       <p className="featured-payment-note">
         Fără abonament. Activare după confirmarea plății.

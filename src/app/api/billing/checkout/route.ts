@@ -184,6 +184,7 @@ export async function POST(request: Request) {
     let requestedOwner: unknown;
     let embedded = false;
     let publishFree = false;
+    let videoOnly = false;
     let selected: PublicationPackage = "video";
     const body = await readLimitedBody(request, 1024);
     try {
@@ -192,6 +193,7 @@ export async function POST(request: Request) {
       requestedOwner = parsed?.ownerId;
       embedded = parsed?.embedded === true;
       publishFree = parsed?.publishFree === true;
+      videoOnly = parsed?.videoOnly === true;
       selected = selectedPublicationPackage(parsed?.package);
     } catch {
       throw new BillingError("Alege o proprietate salvată.", 400);
@@ -204,6 +206,11 @@ export async function POST(request: Request) {
       throw new BillingError(
         "Proprietatea nu este disponibilă în contul tău.",
         404,
+      );
+    if (videoOnly && selected === "video" && property.status !== "published")
+      throw new BillingError(
+        "Publică mai întâi prezentarea gratuită cu fotografii.",
+        409,
       );
     const { data: payerProfile, error: profileError } = await db
       .from("profiles")

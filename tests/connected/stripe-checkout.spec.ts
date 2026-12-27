@@ -41,7 +41,7 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
     expect(published || paid).toBe(true);
     return route.fulfill({ json: { firstPublication: true } });
   });
-  let selected: "photos" | "video" = "video";
+  let selected: "photos" | "video" = "photos";
   await page.route("**/api/billing/checkout**", (route) => {
     if (route.request().method() === "POST") {
       postCount++;
@@ -51,6 +51,7 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
         propertyId: id,
         embedded: true,
         package: selected,
+        ...(selected === "video" && { videoOnly: true }),
         ...(selected === "photos" && { publishFree: true }),
       });
       if (selected === "photos") {
@@ -73,7 +74,7 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
           publishableKey: "pk_live_browser",
           mode: "live",
           package: selected,
-          amount: 24900,
+          amount: 17500,
           billingDetails: {
             name: "Saved Agent",
             email: "saved@example.com",
@@ -82,16 +83,22 @@ async function fixture(page: Page, publishedPath = "/123-palm-drive") {
         },
       });
     }
-    if (paid) state.property.status = "published";
+    if (paid) {
+      state.property.status = "published";
+      selected = "video";
+    }
+    const visible = published || paid || state.property.status === "published";
     return route.fulfill({
       json: {
         enabled: true,
         mode: "live",
         canPurchase: true,
         requiresPayment: true,
+        upgradeAvailable: true,
+        pendingVideoUpgrade: visible && selected === "video" && !paid,
         paid,
-        allowed: published || paid,
-        published: published || paid,
+        allowed: selected === "video" ? paid : visible,
+        published: visible,
         publicPath: "/123-palm-drive",
         package: postCount ? selected : null,
         videoIncluded: selected === "video",
@@ -126,16 +133,23 @@ const firstPublicationConversion = {
 };
 
 async function chooseVideo(page: Page) {
+  const close = page.getByRole("button", {
+    name: "Înapoi la editare",
+    exact: true,
+  });
+  await expect(close).toBeVisible();
+  await close.click();
   await page
-    .getByRole("radio", { name: /Prezentare cu fotografii și videoclip/ })
-    .check();
+    .locator(".inline-edit-toolbar")
+    .getByRole("button", { name: "Generează video", exact: true })
+    .click();
   await page
-    .getByRole("button", { name: "Continuă la plată · 249 RON" })
+    .getByRole("button", { name: "Continuă la plată · 175 RON", exact: true })
     .click();
 }
 
 for (const template of ["editorial", "minimal", "panorama"] as const) {
-  test(`${template}: free photos publish without card payment and stay film-free after reload`, async ({
+  test(`${template}: standard photos publish directly without a package choice or charge`, async ({
     page,
   }) => {
     const setup = await fixture(page);
@@ -145,229 +159,116 @@ for (const template of ["editorial", "minimal", "panorama"] as const) {
       .locator(".inline-edit-toolbar")
       .getByRole("button", { name: "Publică proprietatea" })
       .click();
-    await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
-    await expect(page.getByRole("radio").first()).toBeChecked();
-    expect(setup.posts).toBe(0);
-    await page
-      .getByRole("button", { name: "Publică proprietatea · Gratuit" })
-      .click();
-    await expect(page.getByRole("button", { name: /^Plătește/ })).toHaveCount(
-      0,
-    );
     await expect(page.getByRole("dialog")).toContainText(
       "Site-ul proprietății a fost publicat și pregătit de distribuire.",
+    );
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Plătește/ })).toHaveCount(
+      0,
     );
     await expect
       .poll(() => setup.conversions)
       .toEqual([firstPublicationConversion]);
-    await expect(page.getByRole("dialog")).not.toContainText(
-      "Filmul inclus va apărea",
-    );
     await page.getByRole("button", { name: "Înapoi la editare" }).click();
     await expect(page.locator("#film video")).toHaveCount(0);
-    await expect(page.locator(".property-video-status")).toHaveCount(0);
     await page.reload();
     await expect(page.locator(".inline-edit-toolbar")).toBeVisible();
-    await expect(page.locator("#film video")).toHaveCount(0);
-    await page.goto(`/photos-test-${template}`);
-    await expect(page.locator("#film")).toHaveCount(0);
-    expect(setup.conversions).toHaveLength(1);
     expect(setup.posts).toBe(1);
+    expect(setup.state.property.status).toBe("published");
   });
 }
 
-test("customers can switch from the 249 RON video selection to free photo publication", async ({
+for (const width of [1440, 390, 320]) {
+  test(`optional video example fits at ${width}px and opening it does not charge`, async ({
+    page,
+  }) => {
+    const setup = await fixture(page);
+    setup.state.property.status = "published";
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/previzualizare/${id}`);
+    await page
+      .locator(".inline-edit-toolbar")
+      .getByRole("button", { name: "Generează video", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Generează video" }),
+    ).toBeVisible();
+    await expect(dialog.locator("video")).toHaveAttribute(
+      "src",
+      "/videos/publication-video-example.mp4",
+    );
+    await expect(dialog.locator("video")).toHaveAttribute("controls", "");
+    await expect(dialog).toContainText("175 RON");
+    await expect(dialog).toContainText("fotografiile pe care le-ai adăugat");
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
+    expect(setup.posts).toBe(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await dialog.screenshot({
+      path: `/workspace/previews/optional-video-${width}.png`,
+    });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+}
+
+test("video payment uses 175 RON and starts only after the separate confirmation", async ({
   page,
-}, testInfo) => {
+}) => {
   const setup = await fixture(page);
-  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/previzualizare/${id}`);
   await page
     .locator(".inline-edit-toolbar")
     .getByRole("button", { name: "Publică proprietatea" })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Gratuit");
-  await expect(dialog).toContainText("249");
-  const workspaceFont = '"Nunito Sans Variable", Arial, sans-serif';
-  for (const selector of [
-    "h2",
-    "legend",
-    ".publication-package-name",
-    ".publication-package-content strong",
-    ".publish-choice-continue",
-  ]) {
-    await expect(dialog.locator(selector).first()).toHaveCSS(
-      "font-family",
-      workspaceFont,
-    );
-  }
-  expect(setup.posts).toBe(0);
-  await page
-    .getByRole("dialog")
-    .screenshot({ path: testInfo.outputPath("packages-desktop.png") });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole("dialog")
-    .screenshot({ path: testInfo.outputPath("packages-mobile.png") });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await chooseVideo(page);
-  await expect(
-    dialog.getByRole("heading", { name: "Plată securizată" }),
-  ).toHaveCSS("font-family", workspaceFont);
-  await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Schimbă varianta de publicare" })
-    .click();
-  await page.getByRole("radio").first().check();
-  await page
-    .getByRole("button", { name: "Publică proprietatea · Gratuit" })
     .click();
   await expect(page.getByRole("dialog")).toContainText(
     "Site-ul proprietății a fost publicat și pregătit de distribuire.",
   );
-  await expect(page.getByRole("button", { name: /^Plătește/ })).toHaveCount(0);
-  expect(setup.posts).toBe(2);
-});
-test("the private website can be edited before payment; both Publish buttons open the same modal", async ({
-  page,
-}) => {
-  const setup = await fixture(page);
-  await page.goto(`/previzualizare/${id}`);
-  await expect(page.locator(".estate-details-copy")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Salvează site-ul" }),
-  ).toBeEnabled();
-  await page.getByRole("button", { name: "Salvează site-ul" }).click();
-  expect(setup.state.property.status).toBe("draft");
-  const buttons = page.getByRole("button", {
-    name: "Publică proprietatea",
-    exact: true,
-  });
-  await expect(buttons).toHaveCount(2);
-  await buttons.first().click();
-  await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(2);
-  expect(setup.posts).toBe(0);
   await chooseVideo(page);
-  await expect(page.getByRole("dialog")).toContainText("249 RON");
-  await expect(page.getByRole("dialog")).not.toContainText(
-    "Site de proprietate + film de prezentare",
-  );
-  await expect(page.getByRole("dialog")).not.toContainText("Plată unică");
-  await expect(page.getByRole("dialog").getByRole("textbox")).toHaveCount(3);
-  expect(
-    await page.evaluate(() => ({
-      options: (window as any).__checkoutOptions,
-      payment: (window as any).__paymentOptions,
-      defaults: (window as any).__paymentDefaults,
-    })),
-  ).toMatchObject({
-    options: {
-      elementsOptions: {
-        savedPaymentMethod: { enableSave: "never", enableRedisplay: "never" },
-      },
-    },
-    payment: {
-      fields: {
-        billingDetails: { name: "never", email: "never", phone: "never" },
-      },
-      wallets: { applePay: "never", googlePay: "never", link: "never" },
-    },
-    defaults: { defaultValues: { billingDetails: { name: "Saved Agent" } } },
-  });
   await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
+    page.getByRole("button", { name: "Plătește 175 RON" }),
   ).toBeVisible();
-  await page.screenshot({
-    path: "/tmp/mbp-publish-desktop.jpg",
-    type: "jpeg",
-    quality: 65,
-  });
-  await page
-    .getByRole("button", { name: "Închide fereastra de publicare" })
-    .click();
-  expect(setup.state.property.status).toBe("draft");
-  await buttons.last().click();
-  await chooseVideo(page);
-  await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
-  ).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`/previzualizare/${id}$`));
   expect(setup.posts).toBe(2);
-});
-test("completed embedded checkout waits for server publication, shows the live link, and queues video", async ({
-  page,
-}) => {
-  const setup = await fixture(page);
-  await page.goto(`/previzualizare/${id}`);
-  await expect(
-    page.getByRole("button", { name: "Salvează site-ul" }),
-  ).toBeEnabled();
-  await page
-    .locator(".inline-edit-toolbar")
-    .getByRole("button", { name: "Publică proprietatea" })
-    .click();
-  await chooseVideo(page);
-  expect(setup.conversions).toHaveLength(0);
-  await page.getByRole("button", { name: "Plătește 249 RON" }).click();
+  expect(setup.state.property.status).toBe("published");
+  await page.getByRole("button", { name: "Plătește 175 RON" }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    "Site-ul proprietății a fost publicat.",
-    { timeout: 10000 },
+    "Generarea videoclipului este pregătită.",
   );
   await expect(
     page
       .getByRole("dialog")
       .getByRole("link", { name: "Vezi site-ul publicat" }),
-  ).toHaveAttribute("href", "/123-palm-drive");
-  expect(setup.state.property.status).toBe("published");
-  await expect
-    .poll(() => setup.conversions)
-    .toEqual([firstPublicationConversion]);
-  await page.getByRole("button", { name: "Înapoi la editare" }).click();
-  await expect(page.locator(".property-video-prompt")).toContainText(
-    "Filmul este în coadă",
-  );
-  await expect(
-    page
-      .locator(".inline-edit-toolbar")
-      .getByRole("button", { name: "Publică proprietatea" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
+  expect(setup.posts).toBe(2);
 });
-test("an unavailable payment configuration leaves the saved draft and shows an error without pretending to be in test mode", async ({
-  page,
-}) => {
-  const { state } = await fixture(page);
-  await page.route("**/api/billing/checkout**", (route) =>
-    route.fulfill({
-      status: 503,
-      json: {
-        error:
-          "Formularul securizat de plată nu este configurat. Contactează asistența.",
-      },
-    }),
-  );
-  await page.goto(`/previzualizare/${id}`);
-  await expect(
-    page.getByRole("button", { name: "Salvează site-ul" }),
-  ).toBeEnabled();
-  await page
-    .locator(".inline-edit-toolbar")
-    .getByRole("button", { name: "Publică proprietatea" })
-    .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-    "nu este configurat",
-  );
-  await expect(page.getByRole("dialog")).not.toContainText(
-    "MOD DE TEST STRIPE",
-  );
-  expect(state.property.status).toBe("draft");
-});
+
+for (const route of ["/panou", `/panou/proprietati/${id}`]) {
+  test(`video offer opens from ${route} without a charge`, async ({ page }) => {
+    const setup = await fixture(page);
+    setup.state.property.status = "published";
+    await page.goto(route);
+    const guide = page.getByRole("button", {
+      name: "Închide ghidul",
+      exact: true,
+    });
+    if (await guide.isVisible()) await guide.click();
+    await page
+      .getByRole("button", { name: "Generează video", exact: true })
+      .first()
+      .click();
+    await expect(
+      page
+        .getByRole("dialog")
+        .getByRole("heading", { name: "Generează video" }),
+    ).toBeVisible();
+    expect(setup.posts).toBe(0);
+    await expect(
+      page.getByRole("heading", { name: "Alege pachetul" }),
+    ).toHaveCount(0);
+  });
+}
 test("one dashboard form publishes directly on mobile and can retry a failed request", async ({
   page,
 }) => {
@@ -413,36 +314,6 @@ test("one dashboard form publishes directly on mobile and can retry a failed req
   expect(setup.state.property.status).toBe("published");
 });
 
-test("publication modal fits a mobile viewport and Escape returns to the saved editor", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const setup = await fixture(page);
-  await page.goto(`/previzualizare/${id}`);
-  await expect(
-    page.getByRole("button", { name: "Salvează site-ul" }),
-  ).toBeEnabled();
-  await page
-    .locator(".inline-edit-toolbar")
-    .getByRole("button", { name: "Publică proprietatea" })
-    .click();
-  await chooseVideo(page);
-  await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
-  ).toBeVisible();
-  const box = await page.getByRole("dialog").boundingBox();
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  await page.screenshot({
-    path: "/tmp/mbp-publish-mobile.jpg",
-    type: "jpeg",
-    quality: 65,
-  });
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(setup.state.property.status).toBe("draft");
-});
-
 test("returning from card verification resumes publication of the saved property", async ({
   page,
 }) => {
@@ -452,7 +323,7 @@ test("returning from card verification resumes publication of the saved property
   );
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(
-    "Se confirmă plata și se publică proprietatea",
+    "Se confirmă plata și se pregătește videoclipul",
   );
   await expect(page).toHaveURL(new RegExp(`/panou/proprietati/${id}$`));
   await page.evaluate(() => {
@@ -653,17 +524,17 @@ test("a declined card keeps the form and retries without reserving another check
     .click();
   await chooseVideo(page);
   await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
+    page.getByRole("button", { name: "Plătește 175 RON" }),
   ).toBeEnabled();
   await page.evaluate(() => {
     (window as any).__declinePayment = true;
   });
-  await page.getByRole("button", { name: "Plătește 249 RON" }).click();
+  await page.getByRole("button", { name: "Plătește 175 RON" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "Cardul a fost refuzat.",
   );
-  expect(setup.state.property.status).toBe("draft");
-  expect(setup.posts).toBe(1);
+  expect(setup.state.property.status).toBe("published");
+  expect(setup.posts).toBe(2);
   expect(
     await page.evaluate(() => (window as any).__confirmArguments),
   ).toMatchObject({
@@ -674,12 +545,12 @@ test("a declined card keeps the form and retries without reserving another check
       address: { country: "RO", postal_code: "105400" },
     },
   });
-  await page.getByRole("button", { name: "Plătește 249 RON" }).click();
+  await page.getByRole("button", { name: "Plătește 175 RON" }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    "Site-ul proprietății a fost publicat.",
+    "Generarea videoclipului este pregătită.",
     { timeout: 10000 },
   );
-  expect(setup.posts).toBe(1);
+  expect(setup.posts).toBe(2);
 });
 
 test("repeated submission confirms once and waits for server publication", async ({
@@ -693,7 +564,7 @@ test("repeated submission confirms once and waits for server publication", async
     .click();
   await chooseVideo(page);
   await expect(
-    page.getByRole("button", { name: "Plătește 249 RON" }),
+    page.getByRole("button", { name: "Plătește 175 RON" }),
   ).toBeEnabled();
   await page.evaluate(() => {
     (window as any).__holdConfirmation = true;
@@ -707,11 +578,11 @@ test("repeated submission confirms once and waits for server publication", async
     page.getByRole("button", { name: "Se procesează plata…" }),
   ).toBeDisabled();
   expect(await page.evaluate(() => (window as any).__confirmCalls)).toBe(1);
-  expect(setup.state.property.status).toBe("draft");
+  expect(setup.state.property.status).toBe("published");
   await page.evaluate(() => (window as any).__resolveConfirmation());
   await expect(page.getByRole("dialog")).toContainText(
-    "Site-ul proprietății a fost publicat.",
+    "Generarea videoclipului este pregătită.",
     { timeout: 10000 },
   );
-  expect(setup.posts).toBe(1);
+  expect(setup.posts).toBe(2);
 });

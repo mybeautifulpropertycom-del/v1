@@ -229,7 +229,7 @@ export function AdminProperty({ id }: { id: string }) {
                   Refacerea generează până la{" "}
                   {Math.min(data.property.images.length, 23)} scene noi prin
                   furnizorul video selectat și folosește creditele API. Nu
-                  există o nouă plată de 249 RON pentru proprietate.
+                  există o nouă plată de 175 RON pentru proprietate.
                 </p>
               )}
             {data.video?.costEstimate && (

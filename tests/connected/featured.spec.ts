@@ -166,7 +166,7 @@ for (const width of [1440, 390, 320]) {
     expect(box!.width).toBeLessThanOrEqual(460);
     expect(box!.height).toBeLessThanOrEqual(600);
     const action = await dialog
-      .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
+      .getByRole("button", { name: "Promovează acum · 95 RON", exact: true })
       .boundingBox();
     expect(action!.y + action!.height).toBeLessThan(900);
     await dialog.screenshot({
@@ -193,7 +193,7 @@ test("card fields stay in Stripe and placement waits for server confirmation", a
   const state = await fixture(page);
   const dialog = await open(page);
   await dialog
-    .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
+    .getByRole("button", { name: "Promovează acum · 95 RON", exact: true })
     .click();
   await expect(dialog.getByLabel("Numărul cardului")).toBeVisible();
   await expect(dialog.locator(".featured-places")).toHaveText(
@@ -218,7 +218,7 @@ test("card fields stay in Stripe and placement waits for server confirmation", a
       true;
   });
   await dialog
-    .getByRole("button", { name: "Plătește 95 lei · Promovează 24 de ore" })
+    .getByRole("button", { name: "Plătește 95 RON · Promovează 24 de ore" })
     .click();
   await expect(dialog.getByRole("alert")).toHaveText("Cardul a fost refuzat.");
   await page.evaluate(() => {
@@ -226,7 +226,7 @@ test("card fields stay in Stripe and placement waits for server confirmation", a
       false;
   });
   await dialog
-    .getByRole("button", { name: "Plătește 95 lei · Promovează 24 de ore" })
+    .getByRole("button", { name: "Plătește 95 RON · Promovează 24 de ore" })
     .click();
   await expect(
     dialog.getByRole("heading", { name: "Confirmăm plata…" }),
@@ -261,7 +261,7 @@ test("full inventory shows the next release countdown without offering payment",
   const before = await dialog.locator(".featured-countdown").textContent();
   await expect(dialog.locator(".featured-countdown")).not.toHaveText(before!);
   await expect(
-    dialog.getByRole("button", { name: "Promovează acum · 95 lei" }),
+    dialog.getByRole("button", { name: "Promovează acum · 95 RON" }),
   ).toHaveCount(0);
   expect(state.posts).toHaveLength(0);
 });
@@ -279,7 +279,7 @@ test("an existing reservation shows a three-minute countdown and remaining place
     /^00:0[23]:\d{2}$/,
   );
   await expect(
-    dialog.getByRole("button", { name: "Continuă plata · 95 lei" }),
+    dialog.getByRole("button", { name: "Continuă plata · 95 RON" }),
   ).toBeVisible();
   expect(state.posts).toHaveLength(0);
 });
@@ -291,7 +291,7 @@ test("a reservation released by the server closes the expired card form and allo
   await page.clock.install();
   const dialog = await open(page);
   await dialog
-    .getByRole("button", { name: "Promovează acum · 95 lei", exact: true })
+    .getByRole("button", { name: "Promovează acum · 95 RON", exact: true })
     .click();
   await expect(dialog.getByLabel("Numărul cardului")).toBeVisible();
   state.reserved = false;
@@ -303,7 +303,7 @@ test("a reservation released by the server closes the expired card form and allo
   );
   await expect(
     dialog.getByRole("button", {
-      name: "Promovează acum · 95 lei",
+      name: "Promovează acum · 95 RON",
       exact: true,
     }),
   ).toBeEnabled();

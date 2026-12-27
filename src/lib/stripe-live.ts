@@ -90,10 +90,10 @@ export async function liveBillingStatus(
     paid: order?.status === "paid",
     allowed: Boolean(allowed) && !pendingVideoUpgrade,
     pendingVideoUpgrade,
-    upgradeAvailable: Boolean(order?.free_photos_granted_at),
+    upgradeAvailable: !order || Boolean(order.free_photos_granted_at),
     status: order?.status ?? "unpaid",
     package: order ? orderPackage(order) : null,
-    videoIncluded: order?.includes_video ?? true,
+    videoIncluded: order ? (order.includes_video ?? true) : false,
     videoStatus:
       order?.includes_video === false ? null : (order?.video_status ?? null),
   });

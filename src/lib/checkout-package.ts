@@ -33,7 +33,12 @@ export async function checkoutPackage<T extends Order>(
 ): Promise<
   { order: T; processing?: never } | { processing: true; order?: never }
 > {
-  if (orderPackage(order) === selected) return { order };
+  if (
+    orderPackage(order) === selected &&
+    (order.amount === publicationPackages[selected].amount ||
+      order.currency !== "ron")
+  )
+    return { order };
   if (order.status !== "pending")
     throw new BillingError(
       "Pachetul confirmat al proprietății nu poate fi schimbat din plată.",

@@ -59,13 +59,7 @@ import {
 import { useWorkspace } from "./workspace-provider";
 import { TemplateMiniature } from "./template-miniature";
 import { PropertyTemplateChoices } from "./property-template-choices";
-import { PublicationPackagePicker } from "./publication-package-picker";
-import { videoPackageSection } from "@/lib/property-video-upgrade";
 import { readAgencyProperty } from "@/lib/agency-agent-workspace";
-import {
-  publicationPackages,
-  type PublicationPackage,
-} from "@/lib/publication-packages";
 import {
   applyFallbackPropertyStory,
   hasWebsiteDescriptions,
@@ -196,8 +190,6 @@ function PropertyEditorForm({
   const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
-  const [selectedPackage, setSelectedPackage] =
-    useState<PublicationPackage>("photos");
   const [upgradeRequested, setUpgradeRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -246,13 +238,12 @@ function PropertyEditorForm({
       "checkout",
     );
     if (
-      new URLSearchParams(window.location.search).get("package") === "video"
+      new URLSearchParams(window.location.search).get("package") === "video" ||
+      new URLSearchParams(window.location.search).get("video") === "generate"
     ) {
-      setSelectedPackage("video");
       setUpgradeRequested(true);
     }
     if (checkout === "return") {
-      setSelectedPackage("video");
       setCheckoutReturn(true);
     }
     if (window.location.hash === "#detalii-proprietate") {
@@ -401,17 +392,12 @@ function PropertyEditorForm({
       router.replace(paths.preview(current.id));
     },
   });
-  const videoOfferEligible = !intake && publication.canUpgradeVideo;
-  const wantsVideoUpgrade =
-    isPublished && videoOfferEligible && selectedPackage === "video";
-  const showVideoPackages =
-    canPublishPresentation && (!isPublished || videoOfferEligible);
   useEffect(() => {
-    if (upgradeRequested && showVideoPackages)
-      document
-        .getElementById(videoPackageSection)
-        ?.scrollIntoView({ block: "center", behavior: "instant" });
-  }, [upgradeRequested, showVideoPackages]);
+    if (upgradeRequested && saved && isPublished) {
+      setUpgradeRequested(false);
+      void publication.offerVideo();
+    }
+  }, [upgradeRequested, saved, isPublished, publication.offerVideo]);
   async function startPublication(fallback = false) {
     if (
       presentationRequirement ||
@@ -432,15 +418,6 @@ function PropertyEditorForm({
         forPublication: true,
       });
       if (!value) return;
-
-      if (
-        selectedPackage === "video" &&
-        (value.status !== "published" || wantsVideoUpgrade)
-      ) {
-        setCheckoutActive(true);
-        await publication.publish("video", value);
-        return;
-      }
 
       if (demo) {
         if (value.status !== "published")
@@ -673,6 +650,21 @@ function PropertyEditorForm({
         </div>
         {!intake && (
           <div className="editor-header-actions">
+            {saved && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={!isPublished || busy || publishing || uploading}
+                title={
+                  !isPublished
+                    ? "Publică mai întâi prezentarea gratuită"
+                    : undefined
+                }
+                onClick={() => void publication.offerVideo()}
+              >
+                Generează video
+              </button>
+            )}
             {canPublishPresentation && !isPublished && !actionDisabled ? (
               <button
                 type="button"
@@ -1210,22 +1202,6 @@ function PropertyEditorForm({
                 guide
               />
             </section>
-            {showVideoPackages && (
-              <section
-                className="form-card editor-form-section"
-                id={videoPackageSection}
-              >
-                <div className="form-section-title">
-                  <h2 id="editor-publication-packages-title">Alege pachetul</h2>
-                </div>
-                <PublicationPackagePicker
-                  value={selectedPackage}
-                  onChange={setSelectedPackage}
-                  administrator={isAdmin}
-                  editorHeadingId="editor-publication-packages-title"
-                />
-              </section>
-            )}
             {intake ? (
               intake.account(property, presentationRequirement)
             ) : (
@@ -1259,29 +1235,21 @@ function PropertyEditorForm({
                       ? "Publicăm prezentarea…"
                       : !canPublishPresentation
                         ? "Previzualizează proprietatea"
-                        : wantsVideoUpgrade
-                          ? "Publică cu video"
-                          : isPublished
-                            ? "Salvează și deschide prezentarea"
-                            : "Publică prezentarea"}
+                        : isPublished
+                          ? "Salvează și deschide prezentarea"
+                          : "Publică prezentarea"}
                 </button>
+                {!isPublished && (
+                  <small className="publication-payment-note">
+                    Prezentarea cu fotografii este gratuită. Videoclipul poate
+                    fi generat separat.
+                  </small>
+                )}
                 {publishing && !isPublished && (
                   <small className="publication-progress-note" role="status">
                     Se încarcă fotografiile...
                   </small>
                 )}
-                {(!isPublished || wantsVideoUpgrade) &&
-                  selectedPackage === "video" &&
-                  !demo &&
-                  !isAdmin && (
-                    <small className="publication-payment-note">
-                      {isPublished
-                        ? "Prezentarea cu fotografii rămâne publicată. Adăugarea videoclipului costă "
-                        : "Prezentarea se publică după confirmarea plății de "}
-                      {publicationPackages.video.price} RON, plată unică.
-                      Videoclipul se adaugă când este gata.
-                    </small>
-                  )}
               </div>
             )}
           </div>

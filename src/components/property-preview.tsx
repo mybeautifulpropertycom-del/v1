@@ -34,7 +34,6 @@ import {
 } from "@/lib/property-story";
 import { preparePropertyWebsite } from "@/lib/request-property-story";
 import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
-import { propertyVideoUpgradePath } from "@/lib/property-video-upgrade";
 export function PropertyPreview({
   id,
   backToPanel = false,
@@ -264,6 +263,16 @@ export function PropertyPreview({
           </span>
         </div>
         <div>
+          {property.status === "published" && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || preparing}
+              onClick={() => void publication.offerVideo()}
+            >
+              Generează video
+            </button>
+          )}
           <Link
             className="text-button"
             data-guide-back
@@ -446,22 +455,9 @@ export function PropertyPreview({
           videoPanel={publication.videoPanel}
           film={publication.film}
           videoIncluded={publication.videoIncluded}
-          videoUpgradeHref={
-            publication.canUpgradeVideo
-              ? propertyVideoUpgradePath(paths.edit(property.id))
-              : undefined
-          }
           onVideoUpgrade={
-            publication.canUpgradeVideo && dirty
-              ? () => {
-                  if (busy || saving.current) return;
-                  void save().then((value) => {
-                    if (value)
-                      router.push(
-                        propertyVideoUpgradePath(paths.edit(value.id)),
-                      );
-                  });
-                }
+            publication.canUpgradeVideo
+              ? () => void publication.offerVideo()
               : undefined
           }
           onEdit={editing && !preparing && !busy ? edit : undefined}

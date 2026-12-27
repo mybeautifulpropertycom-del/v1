@@ -4,7 +4,8 @@ export function publicationDatabaseError(
   operation:
     | "admin_publish_property"
     | "publish_property_photos"
-    | "read_property_order",
+    | "read_property_order"
+    | "prepare_video_upgrade",
   error: { code?: string; message?: string } | null,
 ) {
   const code = error?.code ?? "";

@@ -11,12 +11,12 @@ export const publicationPackages = {
   },
   video: {
     id: "video",
-    name: "Prezentare cu fotografii și videoclip",
-    amount: 24900,
-    price: 249,
+    name: "Videoclip de prezentare",
+    amount: 17500,
+    price: 175,
     includesVideo: true,
     description:
-      "Prezentarea proprietății și un videoclip creat din fotografiile tale. Se consumă credite API.",
+      "Un videoclip de prezentare generat din fotografiile adăugate proprietății.",
   },
 } as const;
 

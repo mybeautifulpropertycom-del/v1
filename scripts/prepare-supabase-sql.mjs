@@ -895,3 +895,12 @@ await writeFile(
   ),
   `-- Existing project with White Label and property discovery installed.\n-- Run the entire file in one Supabase SQL Editor query.\nbegin;\n${agencyPublicListings.trim()}\ncommit;\nselect 'MBP_AGENCY_PUBLIC_PAGES_READY' as status;\n`,
 );
+
+const optionalVideo = await readFile(
+  new URL("202612260005_optional_property_video.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-optional-video.sql", import.meta.url),
+  `-- Existing free-photo publication and video upgrade installation. Historical payments are preserved.\nbegin;\n${optionalVideo.trim()}\ncommit;\nselect 'MBP_OPTIONAL_VIDEO_READY' as status;\n`,
+);

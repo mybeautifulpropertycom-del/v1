@@ -261,3 +261,52 @@ body:has(.property-editor-dialog[open]) {
     font-size: 28px;
   }
 }
+
+.publish-dialog.video-generation-dialog {
+  width: min(560px, calc(100vw - 28px));
+  padding: 28px;
+  border-radius: 18px;
+}
+.video-generation-dialog .publish-dialog-heading .publication-choice-heading {
+  font-size: 26px;
+}
+.video-generation-offer .publication-example-video {
+  aspect-ratio: 16 / 9;
+  max-height: 280px;
+  object-fit: contain;
+  margin: 0 0 18px;
+}
+.video-generation-offer > p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #64705e;
+}
+.video-generation-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 18px 0 8px;
+}
+.video-generation-price strong {
+  font-size: 28px;
+  letter-spacing: -0.035em;
+  color: #244b36;
+}
+.video-generation-price span {
+  font-size: 11px;
+  color: #79816e;
+}
+.featured-card-action .video-generation-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+  min-height: 36px;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .publish-dialog.video-generation-dialog {
+    padding: 24px 20px;
+  }
+}

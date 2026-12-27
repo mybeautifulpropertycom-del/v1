@@ -34,11 +34,11 @@ export function PropertyFilmPreview({
             className="estate-film-upgrade"
             onClick={onUpgrade}
           >
-            Publică cu video <ArrowUpRight size={16} />
+            Generează video <ArrowUpRight size={16} />
           </button>
         ) : upgradeHref ? (
           <Link className="estate-film-upgrade" href={upgradeHref}>
-            Publică cu video <ArrowUpRight size={16} />
+            Generează video <ArrowUpRight size={16} />
           </Link>
         ) : null}
       </footer>

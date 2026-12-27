@@ -62,7 +62,7 @@ language sql stable security definer set search_path='' as $$
     or exists(select 1 from public.white_label_agencies a join public.white_label_members m on m.agency_id=a.id
       where a.owner_id=actor and a.active and m.account_id=p.owner_id)
   ) and not exists(select 1 from public.account_cleanup_jobs j where j.kind='account' and j.owner_id in (p.owner_id,actor)))
-  and exists(select 1 from auth.users u where u.id=actor and not coalesce(u.is_anonymous,true));
+  and exists(select 1 from auth.users u where u.id=actor and (to_jsonb(u)->>'is_anonymous') is distinct from 'true');
 $$;
 
 create or replace function public.featured_lock_listing(listing uuid) returns void

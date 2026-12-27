@@ -29,7 +29,7 @@ let upgrading = false;
 let preparations = 0;
 let customerPosts: URLSearchParams[] = [];
 let previousSession: Record<string, unknown>;
-let stripeAmount = 24900;
+let stripeAmount = 17500;
 let stripePosts: URLSearchParams[] = [],
   applications: Record<string, unknown>[] = [];
 let POST: typeof import("../src/app/api/billing/checkout/route").POST;
@@ -45,14 +45,14 @@ beforeEach(() => {
   agencyAllowed = false;
   preparations = 0;
   signupEmail = undefined;
-  stripeAmount = 24900;
+  stripeAmount = 17500;
   delete process.env.HIGGSFIELD_ENABLED;
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = "pk_live_fake";
   process.env.STRIPE_CHECKOUT_MODE = "live";
   process.env.STRIPE_SECRET_KEY = "sk_live_fake";
   process.env.STRIPE_LIVE_PAYMENTS_ENABLED = "true";
   order = {
-    amount: 24900,
+    amount: 17500,
     includes_video: true,
     currency: "ron",
     id: orderId,
@@ -251,7 +251,7 @@ globalThis.fetch = async (input, init) => {
     order = {
       ...order,
       includes_video: true,
-      amount: 24900,
+      amount: 17500,
       attempt: Number(order.attempt) + 1,
     };
     return new Response(null, { status: 204 });
@@ -269,7 +269,7 @@ globalThis.fetch = async (input, init) => {
       order = {
         ...order,
         includes_video: body.include_video,
-        amount: body.include_video ? 24900 : 14900,
+        amount: body.include_video ? 17500 : 14900,
       };
     return Response.json(
       url.pathname.endsWith("/rpc/request_property_publication")
@@ -291,7 +291,7 @@ globalThis.fetch = async (input, init) => {
     order = {
       ...order,
       includes_video: body.include_video,
-      amount: body.include_video ? 24900 : 14900,
+      amount: body.include_video ? 17500 : 14900,
       attempt: Number(order.attempt) + 1,
       checkout_session_id: null,
     };
@@ -351,7 +351,7 @@ const session = (overrides = {}) => ({
   payment_status: "paid",
   payment_intent: "pi_live_one",
   currency: "ron",
-  amount_total: 24900,
+  amount_total: 17500,
   client_reference_id: orderId,
   metadata,
   ...overrides,
@@ -387,7 +387,7 @@ test("live keys can be configured now without enabling charges or the publicatio
   assert.equal(activationCalls, 0);
   assert.equal(stripePosts.length, 0);
 });
-test("live checkout verifies ownership, charges exactly 249 RON, and resumes the same session", async () => {
+test("live checkout verifies ownership, charges exactly 175 RON, and resumes the same session", async () => {
   available = false;
   assert.equal((await POST(req())).status, 404);
   available = true;
@@ -398,7 +398,7 @@ test("live checkout verifies ownership, charges exactly 249 RON, and resumes the
     "https://checkout.stripe.com/c/pay/cs_live_one",
   );
   const params = stripePosts[0];
-  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "24900");
+  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "17500");
   assert.equal(params.get("line_items[0][price_data][currency]"), "ron");
   assert.equal(params.get("payment_intent_data[metadata][order_id]"), orderId);
   assert.equal(params.get("mode"), "payment");
@@ -447,8 +447,29 @@ test("verified live payment records entitlement through the atomic database func
     event_created: 1000,
   });
 });
+test("historical 249 RON receipts still fulfil only their exact saved order", async () => {
+  order.amount = 24900;
+  stripeAmount = 24900;
+  assert.equal(
+    (
+      await WEBHOOK(
+        webhook("checkout.session.completed", session({ amount_total: 24900 })),
+      )
+    ).status,
+    200,
+  );
+  assert.equal(applications[0].new_status, "paid");
+});
+test("an unpaid old 249 RON session is expired before the new 175 RON checkout", async () => {
+  order.amount = 24900;
+  order.checkout_session_id = "cs_live_one";
+  const response = await POST(req());
+  assert.equal(response.status, 200);
+  assert.equal(expiredSessions, 1);
+  assert.equal(order.amount, 17500);
+});
 test("refund before checkout completion is resolved from current Stripe state, not the stale event", async () => {
-  refunded = 24900;
+  refunded = 17500;
   assert.equal((await WEBHOOK(webhook())).status, 200);
   assert.equal(applications[0].new_status, "refunded");
   refunded = 3000;
@@ -536,7 +557,7 @@ test("card checkout uses the saved profile, disables Link and saving, and fixes 
     assert.equal(body.billingDetails[field], demo.profile[field].trim());
   }
   assert.equal(params.get("success_url"), null);
-  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "24900");
+  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "17500");
 });
 test("paid publication skips checkout and a missing public key cannot create an embedded charge", async () => {
   const embedded = () =>
@@ -717,7 +738,7 @@ test("a request from an old photo checkout screen requires an explicit free publ
   const response = await POST(photoRequest(false));
   assert.equal(response.status, 409);
   assert.match((await response.json()).error, /Reîncarcă pagina/);
-  assert.equal(order.amount, 24900);
+  assert.equal(order.amount, 17500);
   assert.equal(stripePosts.length, 0);
 });
 
@@ -739,7 +760,7 @@ test("a completing old payment prevents package switching and never offers a sec
   });
   assert.equal(stripePosts.length, 0);
   assert.equal(expiredSessions, 0);
-  assert.equal(order.amount, 24900);
+  assert.equal(order.amount, 17500);
 });
 
 test("a verified 149 RON payment is accepted only for an exact photo-only order", async () => {
@@ -785,7 +806,7 @@ test("adding video to a free photo publication opens card checkout and reuses it
     });
   const first = await POST(request());
   assert.equal(first.status, 200);
-  assert.equal((await first.json()).amount, 24900);
+  assert.equal((await first.json()).amount, 17500);
   assert.equal(preparations, 1);
   assert.equal(stripePosts.length, 1);
   assert.equal(order.status, "pending");

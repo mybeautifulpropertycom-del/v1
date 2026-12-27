@@ -36,10 +36,7 @@ test("video links retain the owner or agency editor and only preselect the packa
     "/panou/cont/owner/proprietati/property",
     "/panou/agentie/agenti/agent/proprietati/property",
   ])
-    assert.equal(
-      propertyVideoUpgradePath(path),
-      `${path}?package=video#pachet-publicare`,
-    );
+    assert.equal(propertyVideoUpgradePath(path), `${path}?video=generate`);
 });
 
 test("delegated billing requires current agency access and exact owner and property identity", async () => {

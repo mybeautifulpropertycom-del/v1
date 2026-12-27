@@ -221,7 +221,7 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
         title: "Publică atunci când ești pregătit",
         body: direct
           ? "Publică gratuit prezentarea cu fotografii și deschide anunțul public."
-          : `Publică gratuit prezentarea cu fotografii sau alege pachetul cu videoclip, la ${publicationPackages.video.price} lei. Pentru pachetul cu videoclip, proprietatea se publică după confirmarea plății.`,
+          : `Publică gratuit prezentarea cu fotografii. După publicare, butonul Generează video îți permite să comanzi separat un videoclip din fotografii, la ${publicationPackages.video.price} RON.`,
         anchor,
         action: "Am înțeles",
         focus: anchor,
@@ -395,7 +395,7 @@ export function AgentGuide({ preview = false }: { preview?: boolean }) {
           key: "promotion-link",
           label: "Promovarea",
           title: "Promovează proprietatea",
-          body: "După publicare, butonul Promovează de pe anunț îți permite să alegi 24 de ore de vizibilitate prioritară în căutările platformei, pentru 95 lei. Promovarea este opțională.",
+          body: "După publicare, butonul Promovează acest anunț îți permite să alegi 24 de ore de vizibilitate prioritară în căutările platformei, pentru 95 RON. Promovarea este opțională.",
           anchor,
           action: here ? "Continuă la Mesaje" : "Vezi proprietățile",
           href: here ? "/panou/mesaje" : "/panou",

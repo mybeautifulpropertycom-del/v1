@@ -1,7 +1,7 @@
 export const videoPackageSection = "pachet-publicare";
 
 export function propertyVideoUpgradePath(editorPath: string) {
-  return `${editorPath}?package=video#${videoPackageSection}`;
+  return `${editorPath}?video=generate`;
 }
 
 export function canOfferPropertyVideo(input: {

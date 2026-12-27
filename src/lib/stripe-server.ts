@@ -7,7 +7,7 @@ import {
   type PublicationPackage,
 } from "./publication-packages";
 
-export const PROPERTY_PACKAGE_CENTS = 24900;
+export const PROPERTY_PACKAGE_CENTS = 17500;
 export const PROPERTY_PACKAGE_CURRENCY = "ron";
 const HISTORICAL_PHOTO_PACKAGE_CENTS = 14900;
 export function selectedPublicationPackage(value: unknown): PublicationPackage {
@@ -166,7 +166,7 @@ export function supportedPackage(
   includesVideo?: boolean,
 ): boolean {
   const video =
-    (amount === PROPERTY_PACKAGE_CENTS &&
+    ((amount === PROPERTY_PACKAGE_CENTS || amount === 24900) &&
       currency === PROPERTY_PACKAGE_CURRENCY) ||
     (amount === 9700 && currency === "usd");
   const photos =

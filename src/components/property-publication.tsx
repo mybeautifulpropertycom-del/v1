@@ -14,7 +14,6 @@ import { publicPath, type Property } from "@/lib/model";
 import { canOfferPropertyVideo } from "@/lib/property-video-upgrade";
 import { adminRequest } from "@/lib/admin-client";
 import {
-  isPublicationPackage,
   publicationPackages,
   type PublicationPackage,
 } from "@/lib/publication-packages";
@@ -22,7 +21,6 @@ import {
   StripePaymentForm as PaymentForm,
   type BillingDetails,
 } from "./stripe-payment-form";
-import { PublicationPackagePicker } from "./publication-package-picker";
 import {
   PropertyVideoProgressPanel,
   PropertyVideoStatus,
@@ -102,6 +100,7 @@ async function request(
               ...(ownerId ? { ownerId } : {}),
               embedded: true,
               package: selected,
+              ...(selected === "video" && { videoOnly: true }),
               ...(selected === "photos" && { publishFree: true }),
             }),
           }
@@ -161,9 +160,11 @@ export async function reportPublicationConversion(propertyId: string) {
 function Modal({
   onClose,
   children,
+  video = false,
 }: {
   onClose: () => void;
   children: React.ReactNode;
+  video?: boolean;
 }) {
   const element = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -180,7 +181,7 @@ function Modal({
   // Native dialog focus containment also handles Stripe's cross-origin iframe.
   return (
     <dialog
-      className="publish-dialog"
+      className={`publish-dialog${video ? " video-generation-dialog" : ""}`}
       ref={element}
       aria-labelledby="publish-dialog-title"
       onCancel={(e) => {
@@ -217,6 +218,7 @@ export function usePropertyPublication(options: {
   onPublished: (propertyId: string) => Promise<void>;
   onPublicationComplete?: (propertyId: string) => void;
   packageInEditor?: boolean;
+  lazyStatus?: boolean;
   publishDemo?: () => Promise<void>;
 }) {
   const { isAdmin = false, managedOwnerId } = options;
@@ -228,7 +230,7 @@ export function usePropertyPublication(options: {
     [status, setStatus] = useState<PublicationStatus>({}),
     [phase, setPhase] = useState<
       | "loading"
-      | "choose"
+      | "video"
       | "payment"
       | "confirming"
       | "success"
@@ -244,7 +246,6 @@ export function usePropertyPublication(options: {
   } | null>(null);
   const [selectedPackage, setSelectedPackage] =
     useState<PublicationPackage>("photos");
-  const [packageLocked, setPackageLocked] = useState(false);
   const preparedProperty = useRef<Property | null>(null);
   const attemptedPackage = useRef<PublicationPackage | undefined>(undefined);
   const resumedCheckout = useRef(false);
@@ -288,8 +289,9 @@ export function usePropertyPublication(options: {
     reported.current = options.property?.status === "published";
   }, [options.property?.status, id]);
   useEffect(() => {
-    if (!options.demo && id) void refresh().catch(() => {});
-  }, [id, options.demo, refresh]);
+    if (!options.demo && id && !options.lazyStatus)
+      void refresh().catch(() => {});
+  }, [id, options.demo, options.lazyStatus, refresh]);
   useEffect(() => {
     if (!options.returnUrl || !id || options.demo || resumedCheckout.current)
       return;
@@ -387,6 +389,7 @@ export function usePropertyPublication(options: {
     setError("");
     setPayment(null);
     try {
+      selected = selected ?? "photos";
       attemptedPackage.current = selected;
       if (selected) setSelectedPackage(selected);
       if (prepared || !selected) preparedProperty.current = prepared ?? null;
@@ -402,28 +405,6 @@ export function usePropertyPublication(options: {
         setPhase("demo");
         return;
       }
-      if (!selected) {
-        let latest: PublicationStatus;
-        if (administrator.current) {
-          latest = await adminPublicationStatus(property.id, managedOwnerId);
-        } else {
-          latest = await request(
-            property.id,
-            "GET",
-            false,
-            "video",
-            current.current.agencyOwnerId,
-          );
-        }
-        if (attempt !== generation.current) return;
-        setPackageLocked(Boolean(latest.allowed));
-        setStatus(latest);
-        setSelectedPackage(
-          isPublicationPackage(latest.package) ? latest.package : "photos",
-        );
-        setPhase("choose");
-        return;
-      }
       const offer = publicationPackages[selected];
       const publishAsAdmin = administrator.current;
       if (!publishAsAdmin) rememberPublicationAttempt(property);
@@ -434,6 +415,7 @@ export function usePropertyPublication(options: {
             reason:
               "Publicare de către administrator din editorul proprietății",
             package: selected,
+            ...(selected === "video" && { videoOnly: true }),
           })
         : await request(
             property.id,
@@ -509,6 +491,33 @@ export function usePropertyPublication(options: {
       pending.current = false;
     }
   }, []);
+  const offerVideo = useCallback(async () => {
+    if (pending.current || current.current.disabled) return;
+    preparedProperty.current = null;
+    attemptedPackage.current = "video";
+    setSelectedPackage("video");
+    setPayment(null);
+    setError("");
+    setOpen(true);
+    setPhase("video");
+    if (!current.current.demo) {
+      try {
+        const latest = await refresh();
+        if (
+          latest?.allowed &&
+          latest.videoIncluded !== false &&
+          (latest.film || latest.videoStatus)
+        )
+          setPhase("success");
+      } catch (reason) {
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Starea videoclipului nu a putut fi verificată.",
+        );
+      }
+    }
+  }, [refresh]);
   const close = () => {
     generation.current++;
     preparedProperty.current = null;
@@ -573,7 +582,7 @@ export function usePropertyPublication(options: {
         <p>
           {options.property?.status === "published"
             ? "Filmul va apărea automat aici când este gata."
-            : "Alege pachetul cu videoclip pentru a genera un film de prezentare din fotografiile tale."}
+            : "Generează un videoclip de prezentare din fotografiile tale."}
         </p>
         {options.property?.status !== "published" && (
           <button
@@ -591,47 +600,78 @@ export function usePropertyPublication(options: {
   const freePublication =
     isAdmin || status.allowed || selectedPackage === "photos";
   const dialog = open ? (
-    <Modal onClose={close}>
+    <Modal onClose={close} video={selectedPackage === "video"}>
       <div className="publish-dialog-heading">
         <span className="eyebrow">
           {status.mode === "test" && !freePublication
             ? "MOD DE TEST STRIPE"
-            : "O PRIMĂ IMPRESIE MEMORABILĂ"}
+            : selectedPackage === "video"
+              ? "DIN FOTOGRAFIILE PROPRIETĂȚII"
+              : "O PRIMĂ IMPRESIE MEMORABILĂ"}
         </span>
         <h2
           id="publish-dialog-title"
           className={
-            phase === "choose" ? "publication-choice-heading" : undefined
+            phase === "video" ? "publication-choice-heading" : undefined
           }
         >
           {phase === "success"
-            ? "Proprietatea este publicată."
-            : phase === "choose"
-              ? "Cum vrei să prezinți proprietatea?"
+            ? selectedPackage === "video"
+              ? "Videoclipul proprietății"
+              : "Proprietatea este publicată."
+            : phase === "video"
+              ? "Generează video"
               : phase === "payment"
                 ? "Plată securizată"
                 : "Pregătită pentru următorul capitol."}
         </h2>
         <p>{options.property?.title || "Site-ul proprietății tale"}</p>
       </div>
-      {phase === "choose" && (
-        <>
-          <PublicationPackagePicker
-            value={selectedPackage}
-            onChange={setSelectedPackage}
-            administrator={isAdmin}
-            locked={packageLocked}
+      {phase === "video" && (
+        <div className="video-generation-offer">
+          <p className="video-generation-example-label">Exemplu de videoclip</p>
+          <video
+            className="publication-example-video"
+            src="/videos/publication-video-example.mp4"
+            poster="/videos/publication-video-example-poster.webp"
+            aria-label="Exemplu de videoclip de prezentare"
+            controls
+            playsInline
+            preload="none"
           />
+          <p>
+            Vom genera un videoclip de prezentare din fotografiile pe care le-ai
+            adăugat proprietății. După finalizare, videoclipul va apărea în
+            prezentare și îl vei putea descărca.
+          </p>
+          <div className="video-generation-price">
+            <strong>{isAdmin ? "Gratuit" : "175 RON"}</strong>
+            <span>Plată unică · Fără abonament</span>
+          </div>
+          {options.property?.status !== "published" && (
+            <p>
+              Publică mai întâi prezentarea gratuită cu fotografii, apoi poți
+              genera videoclipul.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
           <button
             type="button"
             className="button primary publish-choice-continue"
-            onClick={() => void publish(selectedPackage)}
+            disabled={
+              options.property?.status !== "published" || pending.current
+            }
+            onClick={() => void publish("video")}
           >
-            {freePublication
-              ? "Publică proprietatea · Gratuit"
-              : `Continuă la plată · ${publicationPackages[selectedPackage].price} RON`}
+            {isAdmin
+              ? "Generează video · Administrator"
+              : "Continuă la plată · 175 RON"}
           </button>
-        </>
+        </div>
       )}
       {phase === "error" && (
         <div className="publish-offer">
@@ -677,7 +717,7 @@ export function usePropertyPublication(options: {
               ? "Prezentarea cu fotografii se publică gratuit."
               : freePublication
                 ? "Site-ul va fi publicat gratuit. Filmul inclus va fi adăugat când este gata."
-                : "Site-ul se publică după confirmarea plății. Filmul va fi adăugat când este gata."}
+                : "Videoclipul se generează după confirmarea plății. Prezentarea cu fotografii rămâne publicată."}
           </p>
         </div>
       )}
@@ -685,7 +725,9 @@ export function usePropertyPublication(options: {
         <p className="publish-status" role="status">
           {isAdmin
             ? "Se salvează și se publică gratuit proprietatea…"
-            : "Se salvează site-ul și se pregătește publicarea…"}
+            : selectedPackage === "video"
+              ? "Se pregătește generarea videoclipului…"
+              : "Se salvează site-ul și se pregătește publicarea…"}
         </p>
       )}
       {phase === "payment" && payment && (
@@ -706,18 +748,6 @@ export function usePropertyPublication(options: {
               setPhase("error");
             }}
           />
-          {!options.packageInEditor && (
-            <button
-              type="button"
-              className="text-button publish-change-package"
-              onClick={() => {
-                setPayment(null);
-                setPhase("choose");
-              }}
-            >
-              Schimbă varianta de publicare
-            </button>
-          )}
           <p className="publish-secure">
             <LockKeyhole size={14} />
             Plată securizată prin Stripe
@@ -726,7 +756,7 @@ export function usePropertyPublication(options: {
       )}
       {phase === "confirming" && (
         <p className="publish-status" role="status">
-          Se confirmă plata și se publică proprietatea…
+          Se confirmă plata și se pregătește videoclipul…
         </p>
       )}
       {phase === "error" && (
@@ -763,6 +793,10 @@ export function usePropertyPublication(options: {
             className="button primary"
             onClick={async () => {
               try {
+                if (selectedPackage === "video") {
+                  close();
+                  return;
+                }
                 await current.current.publishDemo?.();
                 setPhase("success");
               } catch (e) {
@@ -773,16 +807,32 @@ export function usePropertyPublication(options: {
               }
             }}
           >
-            Publică în demo
+            {selectedPackage === "video"
+              ? "Înapoi la editare"
+              : "Publică în demo"}
           </button>
         </div>
       )}
       {phase === "success" && (
         <div className="publish-success">
+          {selectedPackage === "video" && status.film?.src && (
+            <video
+              className="publication-example-video"
+              src={status.film.src}
+              poster={status.film.poster}
+              controls
+              playsInline
+              preload="none"
+            />
+          )}
           <Check size={32} />
           {status.videoIncluded !== false && status.videoStatus ? (
             <>
-              <p role="status">Site-ul proprietății a fost publicat.</p>
+              <p role="status">
+                {status.film?.src
+                  ? "Videoclipul este gata."
+                  : "Generarea videoclipului este pregătită."}
+              </p>
               <p>Filmul inclus va apărea pe site când este gata.</p>
             </>
           ) : (
@@ -817,6 +867,7 @@ export function usePropertyPublication(options: {
   });
   return {
     publish,
+    offerVideo,
     dialog,
     canUpgradeVideo,
     videoEntitled: Boolean(status.allowed && status.videoIncluded !== false),

@@ -38,7 +38,7 @@ beforeEach(() => {
   stripeCalls = [];
   keys = [];
   order = {
-    amount: 24900,
+    amount: 17500,
     currency: "ron",
     id: orderId,
     owner_id: owner,
@@ -139,7 +139,7 @@ const payment = (overrides = {}) => ({
   object: "checkout.session",
   livemode: false,
   mode: "payment",
-  amount_total: 24900,
+  amount_total: 17500,
   currency: "ron",
   payment_status: "paid",
   client_reference_id: orderId,
@@ -205,7 +205,7 @@ test("checkout fixes the RON price server-side and reuses a session across retri
     "https://checkout.stripe.com/c/pay/cs_test_one",
   );
   const params = stripeCalls[0];
-  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "24900");
+  assert.equal(params.get("line_items[0][price_data][unit_amount]"), "17500");
   assert.equal(params.get("line_items[0][price_data][currency]"), "ron");
   assert.equal(params.get("mode"), "payment");
   assert.equal(params.get("adaptive_pricing[enabled]"), "false");
@@ -292,7 +292,7 @@ test("test receipts survive property deletion without recreating the property", 
   assert.equal(order.property_id, null);
 });
 
-test("old USD checkout cannot be offered as a new 249 RON purchase", async () => {
+test("old USD checkout cannot be offered as a new 175 RON purchase", async () => {
   order.amount = 9700;
   order.currency = "usd";
   const response = await CHECKOUT(request({ propertyId }));
@@ -304,7 +304,7 @@ test("historical USD receipts remain valid only against the exact stored order",
   order.amount = 9700;
   order.currency = "usd";
   assert.equal(
-    (await WEBHOOK(webhook(payment({ amount_total: 24900, currency: "ron" }))))
+    (await WEBHOOK(webhook(payment({ amount_total: 17500, currency: "ron" }))))
       .status,
     400,
   );
