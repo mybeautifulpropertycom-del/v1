@@ -16,9 +16,6 @@
   border-color: #bc8f72;
   box-shadow: 0 0 0 3px #e4c6ad24;
 }
-.property-price-input-group[data-guide-issue] {
-  border-color: #c76145;
-}
 .property-price-input-group > input {
   min-width: 0;
   border: 0;
