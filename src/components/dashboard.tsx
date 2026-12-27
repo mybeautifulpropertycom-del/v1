@@ -1,6 +1,5 @@
 "use client";
 import { PropertyPrice } from "./property-price";
-import { PropertyVideoButton } from "./property-video-button";
 import { propertyTypeLabel } from "@/lib/model";
 
 import Link from "next/link";
@@ -154,13 +153,6 @@ export function PropertyCard(
       </div>
       <div className="featured-card-action">
         <FeaturedPromotionButton property={property} />
-        {editHref && (
-          <PropertyVideoButton
-            property={property}
-            editorHref={editHref}
-            ownerId={agency?.agentId}
-          />
-        )}
       </div>
       {agency ? (
         (viewHref || editHref) && (

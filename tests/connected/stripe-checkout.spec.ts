@@ -297,14 +297,11 @@ for (const route of ["/panou", `/panou/proprietati/${id}`]) {
       expect(setup.posts).toBe(0);
       return;
     }
-    await page
-      .getByRole("button", { name: "Generează video", exact: true })
-      .first()
-      .click();
     await expect(
-      page
-        .getByRole("dialog")
-        .getByRole("heading", { name: "Generează video" }),
+      page.getByRole("button", { name: "Generează video", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Promovează acest anunț", exact: true }),
     ).toBeVisible();
     expect(setup.posts).toBe(0);
     await expect(
