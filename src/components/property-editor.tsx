@@ -59,6 +59,9 @@ import {
 import { useWorkspace } from "./workspace-provider";
 import { TemplateMiniature } from "./template-miniature";
 import { PropertyTemplateChoices } from "./property-template-choices";
+import { PublicationPackagePicker } from "./publication-package-picker";
+import { videoPackageSection } from "@/lib/property-video-upgrade";
+import { type PublicationPackage } from "@/lib/publication-packages";
 import { readAgencyProperty } from "@/lib/agency-agent-workspace";
 import {
   applyFallbackPropertyStory,
@@ -190,6 +193,8 @@ function PropertyEditorForm({
   const [ready, setReady] = useState(!intake);
   const [checkoutReturn, setCheckoutReturn] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
+  const [selectedPackage, setSelectedPackage] =
+    useState<PublicationPackage>("photos");
   const [upgradeRequested, setUpgradeRequested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -392,6 +397,9 @@ function PropertyEditorForm({
       router.replace(paths.preview(current.id));
     },
   });
+  const showVideoPackages =
+    canPublishPresentation && (!isPublished || publication.canUpgradeVideo);
+  const videoSelected = showVideoPackages && selectedPackage === "video";
   useEffect(() => {
     if (upgradeRequested && saved && isPublished) {
       setUpgradeRequested(false);
@@ -422,10 +430,7 @@ function PropertyEditorForm({
       if (demo) {
         if (value.status !== "published")
           await saveEditingProperty(value, true);
-        router.replace(paths.preview(value.id));
-      } else if (value.status === "published") {
-        router.replace(paths.preview(value.id));
-      } else {
+      } else if (value.status !== "published") {
         if (!isAdmin) rememberPublicationAttempt(value);
         const result = isAdmin
           ? await adminRequest("publish", {
@@ -442,8 +447,14 @@ function PropertyEditorForm({
           throw new Error("Publicarea nu s-a încheiat. Încearcă din nou.");
         if (!isAdmin) void reportPublicationConversion(value.id);
         await workspace?.refreshProperty(value.id);
-        router.replace(paths.preview(value.id));
       }
+      if (videoSelected) {
+        setCheckoutActive(true);
+        setProperty({ ...value, status: "published" });
+        setUpgradeRequested(true);
+        return;
+      }
+      router.replace(paths.preview(value.id));
       navigating = true;
     } catch (reason) {
       setError(
@@ -1187,6 +1198,22 @@ function PropertyEditorForm({
                 guide
               />
             </section>
+            {showVideoPackages && (
+              <section
+                className="form-card editor-form-section"
+                id={videoPackageSection}
+              >
+                <div className="form-section-title">
+                  <h2 id="editor-publication-packages-title">Alege pachetul</h2>
+                </div>
+                <PublicationPackagePicker
+                  value={selectedPackage}
+                  onChange={setSelectedPackage}
+                  administrator={isAdmin}
+                  editorHeadingId="editor-publication-packages-title"
+                />
+              </section>
+            )}
             {intake ? (
               intake.account(property, presentationRequirement)
             ) : (
@@ -1221,7 +1248,9 @@ function PropertyEditorForm({
                       : !canPublishPresentation
                         ? "Previzualizează proprietatea"
                         : isPublished
-                          ? "Salvează și deschide prezentarea"
+                          ? videoSelected
+                            ? "Generează video"
+                            : "Salvează și deschide prezentarea"
                           : "Publică prezentarea"}
                 </button>
                 {!isPublished && (

@@ -1,8 +1,8 @@
 # Video opțional din fotografii
 
-Prezentarea cu fotografii este standard și gratuită. Editorul și previzualizarea publică direct fotografiile; nu mai oferă un pas de alegere a pachetului. Pe un anunț publicat, „Generează video” deschide explicația, exemplul existent și tariful de 175 RON. Deschiderea ferestrei nu rezervă o plată și nu pornește un model video. Plata și generarea încep numai la acțiunea explicită următoare; generarea așteaptă confirmarea plății pe server.
+Prezentarea cu fotografii este standard și gratuită. În editorul din panou, „Alege pachetul” apare imediat după „Alege prezentarea”, cu fotografiile selectate implicit și videoclipul opțional de 175 RON. Alegerea videoclipului păstrează publicarea gratuită a fotografiilor, apoi deschide confirmarea video existentă. Previzualizarea și formularul public de adăugare păstrează publicarea directă a fotografiilor. Pe un anunț publicat, „Generează video” deschide explicația, exemplul existent și tariful de 175 RON. Deschiderea ferestrei nu rezervă o plată și nu pornește un model video. Plata și generarea încep numai la acțiunea explicită următoare; generarea așteaptă confirmarea plății pe server.
 
-Butonul există pe cardul din Proprietățile mele, în bara de editare a prezentării și în secțiunea video din previzualizare. Nu apare în pagina „Fiecare detaliu contează”. Ciornele păstrează publicarea gratuită drept primul pas. Paginile publice nu afișează butonul de cumpărare. Administratorul păstrează activarea gratuită protejată, iar managerii de agenție sunt verificați pentru proprietarul anunțului.
+Butonul există pe cardul din Proprietățile mele, în bara de editare a prezentării și în secțiunea video din previzualizare. Nu apare în antetul paginii „Fiecare detaliu contează”; pachetul opțional este disponibil în secțiunea de la final pentru anunțurile eligibile. Ciornele păstrează publicarea gratuită drept primul pas. Paginile publice nu afișează butonul de cumpărare. Administratorul păstrează activarea gratuită protejată, iar managerii de agenție sunt verificați pentru proprietarul anunțului.
 
 ## Activare
 

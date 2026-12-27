@@ -333,12 +333,16 @@ test("one dashboard form publishes directly on mobile and can retry a failed req
     "Facilități și dotări",
     "Adaugă fotografiile",
     "Alege prezentarea",
+    "Alege pachetul",
   ]) {
     await expect(
       editor.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
   }
   await expect(page.locator(".editor-steps")).toHaveCount(0);
+  await expect(
+    editor.getByRole("radio", { name: "Prezentare cu fotografii" }),
+  ).toBeChecked();
   await editor.getByRole("button", { name: /^The Heritage/ }).click();
   const publish = editor.getByRole("button", { name: "Publică prezentarea" });
   await publish.click();
@@ -356,6 +360,64 @@ test("one dashboard form publishes directly on mobile and can retry a failed req
   expect(setup.posts).toBe(1);
   expect(setup.state.property.status).toBe("published");
 });
+
+for (const width of [1440, 390]) {
+  test(`editor package selection preserves free photos and confirms video separately at ${width}px`, async ({
+    page,
+  }) => {
+    const setup = await fixture(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/panou/proprietati/${id}`);
+    const editor = page.getByRole("region", { name: "Editorul proprietății" });
+    const packages = editor.locator("#pachet-publicare");
+    await expect(packages.getByRole("heading")).toHaveText("Alege pachetul");
+    await expect(
+      packages
+        .locator("xpath=preceding-sibling::section[1]")
+        .getByRole("heading"),
+    ).toHaveText("Alege prezentarea");
+    await expect(packages).toContainText("Gratuit");
+    await expect(packages).toContainText("175 RON");
+    await packages.getByRole("button", { name: "Vezi exemplu" }).click();
+    await expect(page.getByRole("dialog").locator("video")).toHaveAttribute(
+      "src",
+      "/videos/publication-video-example.mp4",
+    );
+    await page.keyboard.press("Escape");
+    await packages
+      .getByRole("radio", { name: "Videoclip de prezentare" })
+      .check();
+    expect(setup.posts).toBe(0);
+    await editor
+      .getByRole("button", { name: "Publică prezentarea", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Generează video" }),
+    ).toBeVisible();
+    expect(setup.state.property.status).toBe("published");
+    expect(setup.posts).toBe(1);
+    await expect(
+      dialog.getByRole("button", { name: "Continuă la plată · 175 RON" }),
+    ).toBeEnabled();
+    await dialog
+      .getByRole("button", { name: "Continuă la plată · 175 RON" })
+      .click();
+    await expect(
+      dialog.getByRole("heading", { name: "Plată securizată" }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Plătește 175 RON" }),
+    ).toBeVisible();
+    expect(setup.posts).toBe(2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    expect(setup.state.property.status).toBe("published");
+  });
+}
 
 test("returning from card verification resumes publication of the saved property", async ({
   page,
