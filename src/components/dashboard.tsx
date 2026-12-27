@@ -260,9 +260,9 @@ export function Dashboard() {
       <section className="stats-grid" aria-label="Prezentarea proprietăților">
         <div className="stat-card">
           <div>
-            <span>Proprietățile tale</span>
+            <span>Anunțurile tale</span>
             <strong>{String(properties.length).padStart(2, "0")}</strong>
-            <small>Fiecare are o poveste</small>
+            <small>Fiecare proprietate are o poveste</small>
           </div>
           <span className="stat-icon peach">
             <Building2 size={21} />
@@ -270,7 +270,7 @@ export function Dashboard() {
         </div>
         <div className="stat-card">
           <div>
-            <span>Prezentări publicate{demo ? " în demo" : ""}</span>
+            <span>Anunțuri publicate{demo ? " în demo" : ""}</span>
             <strong>
               {String(published).padStart(2, "0")}
               <i className="stat-live">{demo ? "DEMO" : "LIVE"}</i>
@@ -439,7 +439,7 @@ export function Dashboard() {
       <section className="design-strip">
         <div className="design-strip-copy">
           <span className="eyebrow">
-            TREI STILURI. NENUMĂRATE POSIBILITĂȚI.
+            TREI MODELE DIFERITE
           </span>
           <h2>
             Fiecare locuință merită

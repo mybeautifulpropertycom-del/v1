@@ -20,6 +20,12 @@
   color: var(--ink);
   margin-bottom: 16px;
 }
+.design-strip-copy > .eyebrow {
+  font-family: var(--workspace-font);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.15px;
+}
 @media (max-width: 760px) {
   .editor-heading > div > p {
     font-size: 12px;
