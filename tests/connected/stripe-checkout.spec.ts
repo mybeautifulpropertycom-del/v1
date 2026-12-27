@@ -334,6 +334,29 @@ test("returning from card verification resumes publication of the saved property
   expect(setup.posts).toBe(0);
 });
 
+test("video verification returns to the private preview without a second purchase", async ({
+  page,
+}) => {
+  const setup = await fixture(page);
+  setup.state.property.status = "published";
+  await page.goto(
+    `/previzualizare/${id}?checkout=return&payment_intent=pi_test`,
+  );
+  await expect(page.getByRole("dialog")).toContainText(
+    "Se confirmă plata și se pregătește videoclipul",
+  );
+  await expect(page).toHaveURL(`/previzualizare/${id}`);
+  await page.evaluate(() => {
+    (window as unknown as { __paymentCompleted: boolean }).__paymentCompleted =
+      true;
+  });
+  await expect(page.getByRole("dialog")).toContainText(
+    "Generarea videoclipului este pregătită.",
+  );
+  expect(setup.posts).toBe(0);
+  expect(setup.state.property.status).toBe("published");
+});
+
 test("returning from failed card verification keeps the property as a draft", async ({
   page,
 }) => {

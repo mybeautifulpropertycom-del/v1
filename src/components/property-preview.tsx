@@ -208,6 +208,7 @@ export function PropertyPreview({
     isAdmin,
     managedOwnerId,
     disabled: busy || preparing,
+    returnUrl: `${paths.preview(id)}?checkout=return`,
     prepare: save,
     onPublished: async () => {
       const value = await refreshProperty(id);
