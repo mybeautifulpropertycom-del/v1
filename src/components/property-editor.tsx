@@ -1265,7 +1265,9 @@ function PropertyEditorForm({
         </fieldset>
         <aside className="editor-aside">
           <div className="editor-preview-card">
-            <span className="eyebrow">PREZENTAREA PROPRIETĂȚII</span>
+            <span className="eyebrow editor-aside-title">
+              Prezentarea proprietății
+            </span>
             <TemplateMiniature
               template={property.template}
               property={property}
@@ -1311,7 +1313,7 @@ function PropertyEditorForm({
           </div>
           {profile && (
             <div className="agent-sync-card">
-              <span className="eyebrow">{t.contact}</span>
+              <span className="eyebrow editor-aside-title">{t.contact}</span>
               <div>
                 <span className="avatar">
                   <AgentAvatar profile={profile} />

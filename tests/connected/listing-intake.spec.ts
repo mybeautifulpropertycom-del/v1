@@ -317,7 +317,7 @@ test("intake headings, consultation link and gallery previews stay consistent wi
     }),
   ).toEqual(typography);
   await expect(
-    page.getByText("PREZENTAREA PROPRIETĂȚII", { exact: true }),
+    page.getByText("Prezentarea proprietății", { exact: true }),
   ).toBeAttached();
   await page
     .locator('input[type="file"][multiple]')
