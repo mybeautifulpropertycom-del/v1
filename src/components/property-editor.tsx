@@ -655,8 +655,10 @@ function PropertyEditorForm({
       )}
       <div className="page-heading compact editor-heading">
         <div>
-          <span className="eyebrow">{t.eyebrow}</span>
-          <h1>{id ? t.editTitle : t.newTitle}</h1>
+          <span className="eyebrow">
+            {intake ? t.intakeEyebrow : t.eyebrow}
+          </span>
+          <h1>{intake ? t.intakeTitle : id ? t.editTitle : t.newTitle}</h1>
           <p>{t.intro}</p>
         </div>
         {!intake && (
