@@ -438,9 +438,7 @@ export function Dashboard() {
       </section>
       <section className="design-strip">
         <div className="design-strip-copy">
-          <span className="eyebrow">
-            TREI MODELE DIFERITE
-          </span>
+          <span className="eyebrow">Trei modele diferite</span>
           <h2>
             Fiecare locuință merită
             <br />o primă impresie <em>deosebită.</em>

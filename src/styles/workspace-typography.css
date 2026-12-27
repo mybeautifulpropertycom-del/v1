@@ -14,17 +14,18 @@
 .auth-card .auth-signup-title {
   font-size: 30px;
 }
-.editor-aside .eyebrow.editor-aside-title {
-  font: 600 14px/1.4 var(--workspace-font);
-  letter-spacing: -0.15px;
-  color: var(--ink);
-  margin-bottom: 16px;
-}
+.editor-aside .eyebrow.editor-aside-title,
 .design-strip-copy > .eyebrow {
   font-family: var(--workspace-font);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.15px;
+  color: var(--ink);
+  text-transform: none;
+}
+.editor-aside .eyebrow.editor-aside-title {
+  font-size: 14px;
+  margin-bottom: 16px;
 }
 @media (max-width: 760px) {
   .editor-heading > div > p {
