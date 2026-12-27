@@ -606,13 +606,15 @@ export function usePropertyPublication(options: {
           {status.mode === "test" && !freePublication
             ? "MOD DE TEST STRIPE"
             : selectedPackage === "video"
-              ? "DIN FOTOGRAFIILE PROPRIETĂȚII"
+              ? "VIDEO DIN FOTOGRAFIILE PROPRIETĂȚII"
               : "O PRIMĂ IMPRESIE MEMORABILĂ"}
         </span>
         <h2
           id="publish-dialog-title"
           className={
-            phase === "video" ? "publication-choice-heading" : undefined
+            selectedPackage === "video"
+              ? "publication-choice-heading"
+              : undefined
           }
         >
           {phase === "success"
