@@ -255,7 +255,7 @@ export function Dashboard() {
           data-guide-add-property
         >
           <Plus size={18} />
-          Adaugă o proprietate
+          Adaugă un anunț imobiliar
         </Link>
       </div>
       <section className="stats-grid" aria-label="Prezentarea proprietăților">

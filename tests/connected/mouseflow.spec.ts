@@ -47,7 +47,7 @@ test("global Mouseflow loads once on public pages, listing intake and the dashbo
     ).toHaveCount(0);
   }
   await page
-    .getByRole("link", { name: "Adaugă o proprietate", exact: true })
+    .getByRole("link", { name: "Adaugă un anunț imobiliar", exact: true })
     .first()
     .click();
   await expect(page).toHaveURL(/\/panou\/proprietati\/nou/);
