@@ -36,7 +36,7 @@
   display: grid;
   grid-template-areas: "amount details";
   grid-template-columns: minmax(0, max-content) max-content;
-  align-items: center;
+  align-items: baseline;
   justify-content: start;
   column-gap: clamp(9px, 1vw, 14px);
   row-gap: 0;
