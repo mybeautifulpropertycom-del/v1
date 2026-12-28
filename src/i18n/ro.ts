@@ -34,7 +34,6 @@ export const ro = {
   },
   editor: {
     newTitle: "Publică anunțul imobiliar",
-    intakeEyebrow: "Vinzi sau închiriezi urgent?",
     intakeTitle: "Publică anunțul imobiliar",
     editTitle: "Publică anunțul imobiliar",
     intro:
