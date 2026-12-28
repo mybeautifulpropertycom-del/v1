@@ -15,6 +15,178 @@ const agencyOwner = "33333333-3333-4333-8333-333333333333";
 const invitedEmail = "agent@example.com";
 const expires = "2030-01-01T10:00:00Z";
 
+test("an ordinary agent cannot open a managed White Label workspace", async ({
+  page,
+}) => {
+  await workspace(page, {}, [], false, "agent");
+  let managedRequests = 0;
+  await page.route("**/rpc/admin_white_label_workspace", (route) => {
+    managedRequests++;
+    return route.fulfill({ status: 403, json: { code: "42501" } });
+  });
+  await page.goto(`/panou/cont/${agencyOwner}/agentie`);
+  await expect(
+    page.getByRole("heading", {
+      name: "Este necesar accesul de administrator.",
+    }),
+  ).toBeVisible();
+  expect(managedRequests).toBe(0);
+});
+
+test("the platform administrator opens a White Label owner workspace and manages its brand and team without changing sessions", async ({
+  page,
+}) => {
+  const session = await workspace(page, {}, [], true);
+  const profile = {
+    ...session.profile,
+    id: agencyOwner,
+    name: "Manager Agenție",
+    profile_role: "agent",
+    agency: agencyName,
+  };
+  let agency: Agency = {
+    id: agencyId,
+    name: agencyName,
+    role: "manager",
+    logo_path: null,
+  };
+  const member = {
+    id: "44444444-4444-4444-8444-444444444444",
+    name: "Ana Agent",
+    email: "ana@example.com",
+  };
+  const team: AgencyTeam = {
+    members: [member],
+    invitations: [],
+    properties: [],
+  };
+  const managedBase = `/panou/cont/${agencyOwner}`;
+  const writes: string[] = [];
+  await page.route("**/api/admin/accounts?*", (route) =>
+    route.fulfill({
+      json: {
+        accounts: [
+          { ...profile, login_email: "manager@example.com", property_count: 0 },
+        ],
+        total: 1,
+      },
+    }),
+  );
+  await page.route("**/rpc/white_label_admin_account", (route) =>
+    route.fulfill({ json: { id: agencyId, name: agencyName, active: true } }),
+  );
+  await page.route("**/api/admin/managed-workspace?*", (route) => {
+    expect(new URL(route.request().url()).searchParams.get("owner")).toBe(
+      agencyOwner,
+    );
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    return route.fulfill({ json: { profile, properties: [] } });
+  });
+  await page.route("**/api/admin/managed-inquiries?*", (route) =>
+    route.fulfill({ json: { count: 0 } }),
+  );
+  await page.route("**/rpc/admin_white_label_workspace", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.p_owner).toBe(agencyOwner);
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    if (body.p_method === "white_label_access")
+      return route.fulfill({ json: { agency, invitations: [] } });
+    if (body.p_method === "white_label_team")
+      return route.fulfill({ json: team });
+    expect(body.p_method).toBe("white_label_manage");
+    writes.push(body.p_params.p_action);
+    if (body.p_params.p_action === "brand")
+      agency = {
+        ...agency,
+        name: body.p_params.p_name,
+        logo_path: body.p_params.p_logo_path,
+      };
+    if (body.p_params.p_action === "cancel_invitation")
+      team.invitations = team.invitations.filter(
+        (i) => i.id !== body.p_params.p_target,
+      );
+    return route.fulfill({ body: "null", contentType: "application/json" });
+  });
+  await page.route("**/storage/v1/object/agent-avatars/**", (route) => {
+    expect(new URL(route.request().url()).pathname).toContain(
+      `/agent-avatars/${agencyOwner}/`,
+    );
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    return route.fulfill({
+      json: { Key: new URL(route.request().url()).pathname },
+    });
+  });
+  await page.route("**/api/agency/invitations", (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.owner).toBe(agencyOwner);
+    expect(body.email).toBe("invited@example.com");
+    expect(route.request().headers().authorization).toBe(
+      `Bearer ${session.token}`,
+    );
+    team.invitations = [
+      {
+        id: "55555555-5555-4555-8555-555555555555",
+        email: body.email,
+        expires_at: expires,
+      },
+    ];
+    return route.fulfill({ json: { saved: true, emailed: true } });
+  });
+  await page.goto("/panou/administrare");
+  await page
+    .getByRole("button", { name: "White Label pentru manager@example.com" })
+    .click();
+  await page.getByRole("link", { name: "Deschide White Label" }).click();
+  await expect(page).toHaveURL(`${managedBase}/agentie`);
+  await expect(
+    page.getByRole("heading", { name: agencyName, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Agenția contului", exact: true }),
+  ).toHaveAttribute("href", `${managedBase}/agentie`);
+  await expect(
+    page.getByRole("link", { name: "Vezi spațiul de lucru" }),
+  ).toHaveAttribute("href", `/panou/cont/${member.id}`);
+  await page.getByRole("button", { name: "Identitate vizuală" }).click();
+  await page.getByLabel("Numele agenției").fill("Agenția Administrată");
+  const logo = await sharp({
+    create: { width: 120, height: 40, channels: 3, background: "#124030" },
+  })
+    .png()
+    .toBuffer();
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "sigla.png", mimeType: "image/png", buffer: logo });
+  await page.getByRole("button", { name: "Salvează identitatea" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Agenția Administrată", exact: true }),
+  ).toBeVisible();
+  expect(agency.logo_path).toMatch(new RegExp(`^${agencyOwner}/.*\\.webp$`));
+  await page.getByRole("button", { name: "Echipă", exact: true }).click();
+  await page.getByLabel("E-mailul agentului").fill("invited@example.com");
+  await page
+    .getByRole("button", { name: "Trimite pe email", exact: true })
+    .click();
+  await expect(
+    page.getByText("invited@example.com", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Retrage invitația" }).click();
+  await expect(
+    page.getByText("invited@example.com", { exact: true }),
+  ).toHaveCount(0);
+  expect(writes).toEqual(["brand", "cancel_invitation"]);
+  await page
+    .getByRole("link", { name: "Înapoi la contul meu", exact: true })
+    .click();
+  await expect(page).toHaveURL("/panou");
+});
+
 test("the platform administrator can activate and suspend an agency account", async ({
   page,
 }) => {

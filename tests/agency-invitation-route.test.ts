@@ -26,6 +26,8 @@ test("agency email delivery only uses active invitations from the verified manag
   let messages = 0;
   let credential = "";
   let accountsCreated = 0;
+  let platformAdministrator = false;
+  const managedOwner = "55555555-5555-4555-8555-555555555555";
   t.mock.method(
     globalThis,
     "fetch",
@@ -94,6 +96,31 @@ test("agency email delivery only uses active invitations from the verified manag
           is_anonymous: !verified,
           email_confirmed_at: verified ? "2026-12-01T10:00:00Z" : null,
         });
+      if (url.pathname.endsWith("/admin_white_label_workspace")) {
+        const body = JSON.parse(String(init?.body));
+        assert.equal(body.p_owner, managedOwner);
+        if (!platformAdministrator)
+          return Response.json(
+            { code: "42501", message: "Administrator access required" },
+            { status: 403 },
+          );
+        if (body.p_method === "white_label_access")
+          return Response.json({
+            agency: { id: agencyId, name: "Agenția <Verde>", role: "manager" },
+          });
+        if (body.p_method === "white_label_manage") {
+          assert.deepEqual(body.p_params, {
+            p_action: "invite",
+            p_email: email,
+          });
+          saved = true;
+          return Response.json(null);
+        }
+        assert.equal(body.p_method, "white_label_team");
+        return Response.json({
+          invitations: [{ id: invitationId, email, expires_at: "2030-01-01" }],
+        });
+      }
       if (url.pathname.endsWith("/white_label_access"))
         return Response.json({
           agency: { id: agencyId, name: "Agenția <Verde>", role },
@@ -194,4 +221,18 @@ test("agency email delivery only uses active invitations from the verified manag
       "Invitația este salvată. Trimiterea prin e-mail este momentan indisponibilă. Poți reîncerca trimiterea din listă.",
   });
   assert.equal(messages, 2);
+  // Merely supplying another owner must never turn a manager into a platform admin.
+  assert.equal((await send({ owner: managedOwner, email })).status, 403);
+  assert.equal(messages, 2);
+  platformAdministrator = true;
+  process.env.RESEND_API_KEY = "test-resend-key";
+  assert.equal((await send({ owner: managedOwner, email })).status, 200);
+  assert.equal(messages, 3);
+  assert.equal(
+    (await send({ owner: managedOwner, invitationId: agencyId })).status,
+    404,
+  );
+  platformAdministrator = false;
+  assert.equal((await send({ owner: managedOwner, invitationId })).status, 403);
+  assert.equal(messages, 3);
 });

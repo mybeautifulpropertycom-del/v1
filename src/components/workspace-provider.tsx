@@ -582,9 +582,8 @@ export function WorkspaceProvider({
     >
       <AgencyWorkspaceProvider
         key={state.profile.id}
-        accountId={
-          supabaseConfigured && !managedOwnerId ? state.profile.id : undefined
-        }
+        accountId={supabaseConfigured ? state.profile.id : undefined}
+        managedOwnerId={managedOwnerId}
         pendingRegistration={pendingRegistration}
         pendingEmail={pendingEmail}
         invitationId={invitationId}

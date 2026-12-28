@@ -28,6 +28,10 @@ The updated full installer already includes this upgrade. Do not rerun older sta
 - Site publication is immediate; video processing continues in the background and the finished film appears automatically. Video failures retain the public website and are visible in status. This feature does not verify live provider billing or scheduler execution by itself.
 - Client RLS stays owner-scoped. Each admin API verifies the Supabase user and the protected role before using server credentials. The publication transaction checks the role again and records actor, property, reason and time in `platform_admin_audit`.
 
+## White Label agency workspaces
+
+For agency ownership tools, see [Administrarea conturilor White Label](ADMIN-WHITE-LABEL.md), including the focused Supabase update required for an existing installation.
+
 ## Remove administrator access
 
 Run as the database owner, substituting the account's current login email:

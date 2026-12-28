@@ -68,6 +68,17 @@ const whiteLabelAgencies = await readFile(
   new URL("202612080001_white_label_agencies.sql", directory),
   "utf8",
 );
+const adminWhiteLabelWorkspace = await readFile(
+  new URL("202612270002_admin_white_label_workspace.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL(
+    "../supabase/sql-editor-admin-white-label-workspace.sql",
+    import.meta.url,
+  ),
+  `-- Existing project with White Label and managed account administration enabled.\n-- Run this entire file in a new Supabase SQL Editor query.\nbegin;\n${adminWhiteLabelWorkspace.trim()}\ncommit;\nselect 'MBP_ADMIN_WHITE_LABEL_WORKSPACE_READY' as status;\n`,
+);
 const whiteLabelRegistration = await readFile(
   new URL("202612090001_white_label_registration.sql", directory),
   "utf8",

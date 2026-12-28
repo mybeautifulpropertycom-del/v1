@@ -112,6 +112,7 @@ test("agency registration is atomic, private, retryable and respects suspended a
         name: "Agenția Test",
         logo_path: logo,
         active: true,
+        public_slug: "agentia-test",
       },
     );
     assert.deepEqual(

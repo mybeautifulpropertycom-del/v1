@@ -105,6 +105,8 @@ export async function workspace(
     }
     if (url.pathname === "/rest/v1/rpc/is_platform_admin")
       return route.fulfill({ json: isAdmin });
+    if (url.pathname === "/rest/v1/rpc/admin_white_label_workspace")
+      return route.fulfill({ json: { agency: null, invitations: [] } });
     if (url.pathname === "/rest/v1/agent_onboarding")
       return route.fulfill({ json: null });
     if (url.pathname === "/auth/v1/user") return route.fulfill({ json: user });

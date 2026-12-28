@@ -5,7 +5,7 @@ import { AgentAvatar } from "./agent-avatar";
 import { AgentGuide } from "./agent-guide";
 import { AgencyWordmark } from "./agency-wordmark";
 import { useAgencyWorkspace } from "./agency-workspace-provider";
-import { agencyPath } from "@/lib/white-label";
+import { agencyPath, managedAgencyPath } from "@/lib/white-label";
 
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -53,11 +53,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
     useWorkspace();
   const { access: agencyAccess, pendingAgencyName } = useAgencyWorkspace();
   const agency = agencyAccess?.agency;
+  const currentAgencyPath = managedOwnerId
+    ? managedAgencyPath(managedOwnerId)
+    : agencyPath;
   const canChooseAccount = isAdmin || agency?.role === "manager";
   const agencyLabel = agency
     ? agency.role === "manager"
-      ? "Agenția mea"
-      : "Echipa mea"
+      ? managedOwnerId
+        ? "Agenția contului"
+        : "Agenția mea"
+      : managedOwnerId
+        ? "Echipa contului"
+        : "Echipa mea"
     : agencyAccess?.invitations?.length
       ? "Invitații agenție"
       : null;
@@ -144,8 +151,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Navigare principală">
           {agencyLabel && (
             <Link
-              href={agencyPath}
-              className={`nav-link ${path === agencyPath ? "active" : ""}`}
+              href={currentAgencyPath}
+              className={`nav-link ${path === currentAgencyPath ? "active" : ""}`}
               onClick={() => setMenu(false)}
             >
               <UsersRound size={19} />
@@ -250,7 +257,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <strong>
                 {path.startsWith("/panou/administrare")
                   ? "Administrare"
-                  : path === agencyPath || agentId
+                  : path === currentAgencyPath || agentId
                     ? agencyLabel || "Agenție"
                     : tabs.find((n) => n.href === path)?.label ||
                       "Editorul proprietății"}

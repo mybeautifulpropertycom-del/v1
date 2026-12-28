@@ -25,6 +25,7 @@ import { useWorkspace } from "./workspace-provider";
 import { DeleteAction } from "./delete-action";
 import { agencyPublicPath, isAgencyPublicSlug } from "@/lib/agency-public-page";
 import { confirmationPath } from "@/lib/account-confirmation";
+import { propertyWorkspacePaths } from "@/lib/property-workspace-paths";
 
 const tabs = [
   { key: "team", title: "Echipă", icon: UsersRound },
@@ -73,7 +74,8 @@ export function AgencyWorkspacePage() {
     error: loadError,
     refresh,
   } = useAgencyWorkspace();
-  const { pendingRegistration } = useWorkspace();
+  const { pendingRegistration, managedOwnerId } = useWorkspace();
+  const accountPaths = propertyWorkspacePaths(managedOwnerId);
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -107,6 +109,13 @@ export function AgencyWorkspacePage() {
         {loadError}
       </p>
     );
+  if (managedOwnerId && !access?.agency)
+    return (
+      <div className="state-screen">
+        <h1>Contul selectat nu are acces White Label activ.</h1>
+        <Link href="/panou/administrare">Înapoi la administrare</Link>
+      </div>
+    );
   if (access?.agency?.role === "manager")
     return <AgencyManagement agency={access.agency} />;
 
@@ -118,7 +127,7 @@ export function AgencyWorkspacePage() {
           description="Faci parte din echipa agenției. Prezentările tale publice afișează identitatea acesteia."
         />
         <div className="agency-quick-links">
-          <Link className="button primary" href="/panou">
+          <Link className="button primary" href={accountPaths.home}>
             Proprietățile mele
           </Link>
           {isAgencyPublicSlug(access.agency.public_slug) && (
@@ -132,7 +141,10 @@ export function AgencyWorkspacePage() {
               Vezi proprietățile <ArrowUpRight size={16} />
             </Link>
           )}
-          <Link className="button secondary" href="/panou/mesaje">
+          <Link
+            className="button secondary"
+            href={`${accountPaths.home}/mesaje`}
+          >
             Mesaje, Calendar și CRM
           </Link>
         </div>
@@ -188,7 +200,8 @@ export function AgencyWorkspacePage() {
 function AgencyManagement({ agency }: { agency: Agency }) {
   const fileStatusId = useId();
   const { refresh } = useAgencyWorkspace();
-  const { uploadAvatar, notify, pendingRegistration } = useWorkspace();
+  const { uploadAvatar, notify, pendingRegistration, managedOwnerId } =
+    useWorkspace();
   const [tab, setTab] = useState<(typeof tabs)[number]["key"]>("team");
   const [team, setTeam] = useState<AgencyTeam | null>(null);
   const [revision, setRevision] = useState(0);
@@ -217,6 +230,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
       "white_label_team",
       undefined,
       controller.signal,
+      managedOwnerId,
     )
       .then((result) => {
         if (!controller.signal.aborted) setTeam(result);
@@ -228,7 +242,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [agency.id, revision]);
+  }, [agency.id, managedOwnerId, revision]);
 
   useEffect(() => {
     if (!file) {
@@ -250,10 +264,15 @@ function AgencyManagement({ agency }: { agency: Agency }) {
     setBusy(true);
     setError("");
     try {
-      await whiteLabelRequest("white_label_manage", {
-        p_action: action,
-        ...(typeof params === "function" ? await params() : params),
-      });
+      await whiteLabelRequest(
+        "white_label_manage",
+        {
+          p_action: action,
+          ...(typeof params === "function" ? await params() : params),
+        },
+        undefined,
+        managedOwnerId,
+      );
       if (action === "brand") refresh();
       else setRevision((value) => value + 1);
       notify(message);
@@ -279,7 +298,7 @@ function AgencyManagement({ agency }: { agency: Agency }) {
     setBusy(true);
     setError("");
     try {
-      const result = await sendAgencyInvitation(input);
+      const result = await sendAgencyInvitation(input, managedOwnerId);
       setRevision((value) => value + 1);
       if (result.emailed) notify("Invitația a fost trimisă prin e-mail.");
       else
@@ -425,7 +444,11 @@ function AgencyManagement({ agency }: { agency: Agency }) {
                         </div>
                         <Link
                           className="text-button"
-                          href={agencyAgentPath(member.id)}
+                          href={
+                            managedOwnerId
+                              ? propertyWorkspacePaths(member.id).home
+                              : agencyAgentPath(member.id)
+                          }
                         >
                           Vezi spațiul de lucru <ArrowUpRight size={15} />
                         </Link>

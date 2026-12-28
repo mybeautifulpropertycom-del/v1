@@ -35,6 +35,8 @@ export type AgencyInvitationPreview = {
   existing_account: boolean;
 };
 export const agencyPath = "/panou/agentie";
+export const managedAgencyPath = (owner: string) =>
+  `/panou/cont/${owner}/agentie`;
 export const agencyProfilePath = "/panou/profil";
 export const agencyAgentPath = (id: string) => `${agencyPath}/agenti/${id}`;
 export const agencyPropertyPath = (agent: string, id: string) =>
@@ -75,6 +77,7 @@ export function agencyInvitationUrl(origin: string, id: string, proof: string) {
 
 export async function sendAgencyInvitation(
   input: { email: string } | { invitationId: string },
+  managedOwnerId?: string,
 ) {
   const supabase = getSupabase();
   const session = (await supabase?.auth.getSession())?.data.session;
@@ -86,7 +89,11 @@ export async function sendAgencyInvitation(
       Authorization: `Bearer ${session.access_token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ ...input, requestId: crypto.randomUUID() }),
+    body: JSON.stringify({
+      ...input,
+      requestId: crypto.randomUUID(),
+      ...(managedOwnerId ? { owner: managedOwnerId } : {}),
+    }),
     signal: AbortSignal.timeout(60000),
   });
   const result = await response.json();
@@ -119,17 +126,25 @@ export async function whiteLabelRequest<T>(
     | "white_label_accept",
   params?: Record<string, unknown>,
   signal?: AbortSignal,
+  managedOwnerId?: string,
 ): Promise<T> {
   const supabase = getSupabase();
   if (!supabase) throw new Error("Conectează-te pentru a accesa agenția.");
-  const request = supabase.rpc(method, params);
+  const request = managedOwnerId
+    ? supabase.rpc("admin_white_label_workspace", {
+        p_owner: managedOwnerId,
+        p_method: method,
+        p_params: params ?? {},
+      })
+    : supabase.rpc(method, params);
   const { data, error } = await (signal
     ? request.abortSignal(signal)
     : request);
   if (error) {
     const messages: Record<string, string> = {
-      PGRST202:
-        "Funcția White Label va fi disponibilă după actualizarea Supabase.",
+      PGRST202: managedOwnerId
+        ? "Aplică actualizarea Supabase pentru accesul de Administrator la White Label."
+        : "Funcția White Label va fi disponibilă după actualizarea Supabase.",
       "42501": "Contul tău nu are acces la această acțiune.",
       P0404: "Contul sau invitația nu mai este disponibilă.",
       P0423: "Accesul White Label al agenției este suspendat.",

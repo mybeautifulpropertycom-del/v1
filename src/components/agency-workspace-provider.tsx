@@ -33,6 +33,7 @@ export function useAgencyWorkspace() {
 
 export function AgencyWorkspaceProvider({
   accountId,
+  managedOwnerId,
   pendingRegistration,
   invitationId,
   pendingEmail,
@@ -40,6 +41,7 @@ export function AgencyWorkspaceProvider({
   children,
 }: {
   accountId: string | undefined;
+  managedOwnerId?: string;
   pendingRegistration: boolean;
   invitationId: string | null;
   pendingEmail?: string;
@@ -76,8 +78,10 @@ export function AgencyWorkspaceProvider({
         "white_label_access",
         undefined,
         signal,
+        managedOwnerId,
       );
       if (
+        managedOwnerId ||
         pendingRegistration ||
         !invitationId ||
         !current?.invitations?.some((invite) => invite.id === invitationId)
@@ -100,7 +104,7 @@ export function AgencyWorkspaceProvider({
       );
     }
     const preview =
-      pendingEmail && invitationId
+      !managedOwnerId && pendingEmail && invitationId
         ? whiteLabelRequest<AgencyInvitationPreview | null>(
             "white_label_invitation_preview",
             { p_invitation: invitationId },
@@ -110,7 +114,7 @@ export function AgencyWorkspaceProvider({
     void Promise.all([loadAccess(), preview])
       .then(([result, invitation]) => {
         if (signal.aborted) return;
-        if (result?.agency) onAgencyAccess();
+        if (result?.agency && !managedOwnerId) onAgencyAccess();
         setAccess(result);
         setPendingAgencyName(
           invitation &&
@@ -129,6 +133,7 @@ export function AgencyWorkspaceProvider({
     return () => controller.abort();
   }, [
     accountId,
+    managedOwnerId,
     pendingRegistration,
     pendingEmail,
     invitationId,

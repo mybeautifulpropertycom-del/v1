@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Building2, X } from "lucide-react";
-import { whiteLabelRequest, type AgencyGrant } from "@/lib/white-label";
+import Link from "next/link";
+import {
+  managedAgencyPath,
+  whiteLabelRequest,
+  type AgencyGrant,
+} from "@/lib/white-label";
 
 export function WhiteLabelGrant({
   account,
@@ -122,10 +127,19 @@ export function WhiteLabelGrant({
             </label>
           )}
           {grant?.active && (
-            <p>
-              Suspendarea oprește accesul la echipă și afișarea logo-ului pe
-              prezentări.
-            </p>
+            <>
+              <Link
+                className="button primary"
+                href={managedAgencyPath(account.id)}
+                onClick={onClose}
+              >
+                Deschide White Label
+              </Link>
+              <p>
+                Suspendarea oprește accesul la echipă și afișarea logo-ului pe
+                prezentări.
+              </p>
+            </>
           )}
           <button
             type="submit"

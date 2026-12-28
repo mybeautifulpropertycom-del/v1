@@ -18,6 +18,7 @@ import {
   type AgencyAccess,
   type AgencyTeam,
 } from "@/lib/white-label";
+import { managedOwner } from "@/lib/platform-admin";
 
 export async function POST(request: Request) {
   try {
@@ -34,6 +35,19 @@ export async function POST(request: Request) {
       typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const invitationId = body?.invitationId;
     const requestId = body?.requestId;
+    const owner =
+      body?.owner === undefined ? undefined : managedOwner(body.owner, user.id);
+    const agencyRequest = (
+      method: "white_label_access" | "white_label_manage" | "white_label_team",
+      params?: Record<string, unknown>,
+    ) =>
+      owner
+        ? db.rpc("admin_white_label_workspace", {
+            p_owner: owner,
+            p_method: method,
+            p_params: params ?? {},
+          })
+        : db.rpc(method, params);
     if (
       typeof requestId !== "string" ||
       !UUID.test(requestId) ||
@@ -44,7 +58,9 @@ export async function POST(request: Request) {
       throw new BillingError("Verifică datele invitației.", 400);
 
     const { data: access, error: accessError } =
-      await db.rpc("white_label_access");
+      await agencyRequest("white_label_access");
+    if (accessError?.code === "42501")
+      throw new BillingError("Este necesar accesul de administrator.", 403);
     if (accessError)
       throw new BillingError("Accesul la agenție nu a putut fi verificat.");
     const agency = (access as AgencyAccess | null)?.agency;
@@ -60,7 +76,7 @@ export async function POST(request: Request) {
       );
 
     if (!invitationId) {
-      const { error } = await db.rpc("white_label_manage", {
+      const { error } = await agencyRequest("white_label_manage", {
         p_action: "invite",
         p_email: email,
       });
@@ -80,7 +96,8 @@ export async function POST(request: Request) {
         throw new BillingError("Invitația nu a putut fi înregistrată.");
     }
 
-    const { data: team, error: teamError } = await db.rpc("white_label_team");
+    const { data: team, error: teamError } =
+      await agencyRequest("white_label_team");
     if (teamError && invitationId)
       throw new BillingError("Invitația nu a putut fi verificată.");
     if (teamError)
