@@ -1000,3 +1000,42 @@ commit;
 select 'MBP_WELCOME_EMAILS_READY' as status, pg_temp.ensure_welcome_email_scheduler() as worker_programat;
 `,
 );
+
+const promotionEmails = await readFile(
+  new URL("202612290001_promotion_followup_emails.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-promotion-emails.sql", import.meta.url),
+  `-- Promotion follow-up: 24 hours after successful welcome email delivery.
+-- Uses the existing verified Resend sender and minute notification worker. Includes only recent welcomes still within their 24-hour waiting period.
+begin;
+${promotionEmails.trim()}
+
+create or replace function pg_temp.ensure_promotion_email_scheduler() returns boolean
+language plpgsql as $$
+declare scheduled_job bigint;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.secrets') is null
+    or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return false;
+  end if;
+  if not exists(select 1 from vault.secrets where name='mbp_higgsfield_site')
+    or not exists(select 1 from vault.secrets where name='mbp_higgsfield_worker') then
+    return false;
+  end if;
+  scheduled_job := cron.schedule('mbp-lead-email-worker','* * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_site') || '/api/notifications/worker',
+      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_worker')),
+      body := '{}'::jsonb, timeout_milliseconds := 60000
+    );
+  $job$);
+  perform cron.alter_job(scheduled_job, active := true);
+  return true;
+end;
+$$;
+commit;
+select 'MBP_PROMOTION_EMAILS_READY' as status, pg_temp.ensure_promotion_email_scheduler() as worker_programat;
+`,
+);

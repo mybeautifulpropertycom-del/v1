@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { POST } from "../src/app/api/notifications/worker/route";
 
-test("the shared notification worker authenticates before access and isolates welcome queue failures", async () => {
+test("the shared notification worker authenticates before access and isolates onboarding queue failures", async () => {
   const keys = [
     "CRON_SECRET",
     "RESEND_API_KEY",
@@ -18,6 +18,7 @@ test("the shared notification worker authenticates before access and isolates we
   const calls: string[] = [];
   const secret = "test-worker-secret-with-at-least-32-characters";
   let welcomeFailure = false;
+  let promotionFailure = false;
   Object.assign(process.env, {
     CRON_SECRET: secret,
     RESEND_API_KEY: "test-resend-key",
@@ -32,6 +33,8 @@ test("the shared notification worker authenticates before access and isolates we
     if (!url.startsWith("https://worker-test.supabase.co/rest/v1/rpc/claim_"))
       throw new Error("Unexpected request; no provider delivery is allowed.");
     if (welcomeFailure && url.endsWith("claim_welcome_emails"))
+      return Response.json({ code: "test-error" }, { status: 500 });
+    if (promotionFailure && url.endsWith("claim_promotion_emails"))
       return Response.json({ code: "test-error" }, { status: 500 });
     return Response.json([]);
   };
@@ -48,12 +51,24 @@ test("the shared notification worker authenticates before access and isolates we
     assert.equal(calls.length, 0);
     const result = await POST(request(true));
     assert.equal(result.status, 200);
-    assert.deepEqual((await result.json()).welcome, {
+    const success = await result.json();
+    assert.deepEqual(success.welcome, {
       configured: true,
       processed: 0,
       sent: 0,
     });
-    for (const queue of ["lead", "inquiry", "publication", "welcome"])
+    assert.deepEqual(success.promotion, {
+      configured: true,
+      processed: 0,
+      sent: 0,
+    });
+    for (const queue of [
+      "lead",
+      "inquiry",
+      "publication",
+      "welcome",
+      "promotion",
+    ])
       assert.ok(calls.some((url) => url.endsWith(`claim_${queue}_emails`)));
     welcomeFailure = true;
     const isolated = await POST(request(true));
@@ -66,6 +81,17 @@ test("the shared notification worker authenticates before access and isolates we
       sent: 0,
     });
     assert.equal(body.inquiry.configured, true);
+    welcomeFailure = false;
+    promotionFailure = true;
+    const promotionIsolated = await POST(request(true));
+    assert.equal(promotionIsolated.status, 200);
+    const promotionBody = await promotionIsolated.json();
+    assert.deepEqual(promotionBody.promotion, { error: "queue_unavailable" });
+    assert.deepEqual(promotionBody.welcome, {
+      configured: true,
+      processed: 0,
+      sent: 0,
+    });
   } finally {
     globalThis.fetch = originalFetch;
     for (const key of keys) {

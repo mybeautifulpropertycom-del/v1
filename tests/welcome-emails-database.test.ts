@@ -76,7 +76,7 @@ test("welcome emails follow the first confirmation email by five hours, includin
       grant select,insert,delete on storage.objects to authenticated;
       create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;`);
     for (const name of (await readdir(directory))
-      .filter((n) => n.endsWith(".sql") && n !== migration)
+      .filter((n) => n.endsWith(".sql") && n < migration)
       .sort())
       await db.exec(await readFile(new URL(name, directory), "utf8"));
     const historical = await create("historical@example.com", false, true);
@@ -90,6 +90,10 @@ test("welcome emails follow the first confirmation email by five hours, includin
       "utf8",
     );
     await db.exec(installer);
+    for (const name of (await readdir(directory))
+      .filter((n) => n.endsWith(".sql") && n > migration)
+      .sort())
+      await db.exec(await readFile(new URL(name, directory), "utf8"));
     await db.exec(installer);
     assert.equal(
       (

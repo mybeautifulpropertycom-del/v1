@@ -19,6 +19,7 @@ export function emailActionButton(
   href: string,
   label: string,
   secondary = false,
+  { wrapLabel = false }: { wrapLabel?: boolean } = {},
 ) {
   const url = new URL(href);
   if (url.protocol !== "https:" || url.username || url.password)
@@ -26,7 +27,7 @@ export function emailActionButton(
   const background = secondary ? "#ffffff" : "#d96947";
   const border = secondary ? "#d6dfd6" : "#d96947";
   const color = secondary ? "#264c39" : "#ffffff";
-  return `<td valign="middle" bgcolor="${background}" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="${escapeHtml(url.href)}" style="display:inline-block;padding:14px 16px;border:1px solid ${border};border-radius:8px;color:${color};text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap">${escapeHtml(label)}</a></td>`;
+  return `<td valign="middle" bgcolor="${background}" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="${escapeHtml(url.href)}" style="display:inline-block;padding:14px 16px;border:1px solid ${border};border-radius:8px;color:${color};text-decoration:none;font-size:14px;font-weight:600;${wrapLabel ? "white-space:normal;line-height:1.5" : "white-space:nowrap"}">${escapeHtml(label)}</a></td>`;
 }
 
 // introHtml and bodyRows are server-rendered, escaped fragments from the email builders.
