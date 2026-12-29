@@ -62,7 +62,6 @@ export function welcomeEmailPayload(
     introduction,
     ...paragraphs,
     reminder,
-    "Publică primul tău anunț.",
     `Publică primul tău anunț: ${link}`,
     "Cu drag,\nEchipa Următoarea Proprietate",
     footer,
@@ -80,7 +79,6 @@ export function welcomeEmailPayload(
     introHtml: `<p style="margin:0 0 12px;font-size:15px;line-height:1.7;word-break:break-word;overflow-wrap:anywhere">${escapeHtml(greeting)}</p><p style="margin:0;font-size:15px;line-height:1.7">${escapeHtml(introduction)}</p>`,
     bodyRows: `<tr><td style="padding:0 28px 6px">${paragraphs.map((paragraph) => `<p style="margin:0 0 18px;font-size:15px;line-height:1.8;color:#59695e">${escapeHtml(paragraph)}</p>`).join("")}
 ${reminder ? `<p style="margin:3px 0 22px;padding:14px 16px;border:1px solid #e4e9dc;border-radius:10px;background:#eef1e8;color:#59695e;font-size:13px;line-height:1.7">${escapeHtml(reminder)}</p>` : ""}
-<p style="margin:6px 0 16px;font-size:17px;font-weight:600;line-height:1.5;color:#253d32">Publică primul tău anunț.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${emailActionButton(link, "Publică primul tău anunț")}</tr></table>
 <p style="margin:20px 0 5px;color:#788174;font-size:12px;line-height:1.6">Poți deschide formularul și folosind linkul complet:</p><p style="margin:0 0 25px;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a href="${escapeHtml(link)}" style="color:#264c39;text-decoration:underline;word-break:break-all">${escapeHtml(link)}</a></p>
 <p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#253d32">Cu drag,<br><strong style="font-weight:600">Echipa Următoarea Proprietate</strong></p></td></tr>`,

@@ -44,7 +44,7 @@ test("welcome letter keeps the requested story, personal greeting, branded frame
     "Ne-am dorit să creăm o platformă în care proprietarii și agenții imobiliari să aibă libertatea de a prezenta fiecare locuință într-un mod care să îi reflecte personalitatea. Un loc în care cei care caută o proprietate să poată descoperi nu doar detaliile acesteia, ci și cum ar putea arăta viața lor acolo.",
     "De astăzi, ai la dispoziție trei stiluri de prezentare, fiecare oferind o perspectivă diferită asupra proprietății tale, cu posibilitatea de a schimba oricând stilul ales.",
     "Contul tău este activ, iar noi suntem bucuroși să facem parte din povestea următoarei tale proprietăți.",
-    "Publică primul tău anunț.",
+    "Publică primul tău anunț:",
     "Cu drag,\nEchipa Următoarea Proprietate",
   ])
     assert.ok(payload.text.includes(paragraph), paragraph);
