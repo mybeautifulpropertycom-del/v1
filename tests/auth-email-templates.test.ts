@@ -21,7 +21,7 @@ test("Supabase Auth templates use the shared design and remain synchronized with
       "background:#193f31",
       "background:#f4f3ed",
       "max-width:640px",
-      "font-size:29px",
+      "font-size:24px",
       'bgcolor="#d96947"',
       "Următoarea<br>Proprietate",
       "mso-hide:all",

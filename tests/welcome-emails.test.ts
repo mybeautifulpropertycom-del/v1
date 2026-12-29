@@ -130,7 +130,7 @@ test("welcome and publication share the same shell and action styles", () => {
     "background:#193f31",
     "max-width:640px",
     "border-radius:20px",
-    "font-size:29px",
+    "font-size:24px",
     "/icon.png",
   ])
     assert.ok(frame.includes(token) && payload.html.includes(token));
