@@ -407,7 +407,7 @@ export function Auth({
             }
           >
             {resetPassword
-              ? "Un nou început."
+              ? "Resetează parola"
               : !supabase
                 ? "Descoperă aplicația."
                 : mode === "signup"

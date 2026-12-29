@@ -29,7 +29,7 @@ test("Supabase Auth templates use the shared design and remain synchronized with
       assert.ok(template.html.includes(style), `${template.id}: ${style}`);
     assert.doesNotMatch(
       template.html,
-      /<script|<iframe|fonts\.google|auth-template\.invalid/,
+      /<script|<iframe|fonts\.google|auth-template\.invalid|Dacă butonul nu se deschide|folosește linkul complet/,
     );
     assert.ok(Buffer.byteLength(template.html) < 100 * 1024);
   }
@@ -41,7 +41,7 @@ test("signup, anonymous conversion, email change and recovery keep their origina
   );
   const signup =
     "{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=signup";
-  assert.equal(templates["confirm-signup"].split(signup).length - 1, 3); // button, fallback href and fallback text
+  assert.equal(templates["confirm-signup"].split(signup).length - 1, 1); // button only
   assert.doesNotMatch(templates["confirm-signup"], /ConfirmationURL/);
   const change = templates["confirm-email-change"];
   assert.ok(change.startsWith("{{ if .Email }}"));

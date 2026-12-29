@@ -35,8 +35,7 @@ function authEmail({
     heading: heading.replaceAll("e-mail", "e‑mail"),
     introHtml: `<p style="margin:0;font-size:15px;line-height:1.7">${escapeHtml(introduction)}</p>`,
     bodyRows: `<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${emailActionButton(placeholder, label, false, { wrapLabel: true })}</tr></table>
-<p style="margin:20px 0 5px;color:#788174;font-size:12px;line-height:1.6">Dacă butonul nu se deschide, folosește linkul complet:</p><p style="margin:0 0 24px;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a href="${placeholder}" style="color:#264c39;text-decoration:underline;word-break:break-all">${placeholder}</a></p>
-<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#788174">${escapeHtml(notice)}</p>
+<p style="margin:24px 0 20px;font-size:13px;line-height:1.7;color:#788174">${escapeHtml(notice)}</p>
 <p style="margin:0;font-size:15px;line-height:1.7">Cu drag,<br><strong style="font-weight:600">Echipa Următoarea Proprietate</strong></p></td></tr>`,
     footer:
       "Acesta este un mesaj despre contul tău de pe Următoarea Proprietate.",
