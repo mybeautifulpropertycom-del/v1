@@ -14,6 +14,8 @@ Sunt reutilizate `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (implicit `contact@urmato
 
 ## Conținut și livrabilitate
 
+Antetul, cadrul și butoanele sunt partajate cu emailul de bun venit prin `src/lib/transactional-email.ts`, pentru o identitate vizuală consecventă. Conținutul și regulile de trimitere ale fiecărei notificări rămân independente.
+
 Emailul are subiect, preheader ascuns, corp HTML cu tabele și stiluri inline, variantă text simplu, copertă JPEG, detalii și dotări, date de contact și două butoane alăturate: „Vezi detalii” și „Intră în cont”. Primul buton și linkul complet de sub butoane duc la aceeași pagină publică a proprietății. „Intră în cont” duce la `/panou`, cu autentificarea normală a platformei. Modelul de prezentare nu este afișat în email. Nu se includ date de card, informații de autentificare sau parametri de acces privat. Textele utilizatorilor sunt escapate, iar URL-ul public trebuie să rămână pe originea configurată a platformei.
 
 Se folosește expeditorul verificat deja în Resend; confirmarea este tranzacțională și nu conține reclamă, scripturi, fonturi externe sau pixeli de urmărire adăugați de aplicație. În Resend/DNS trebuie să rămână valide SPF și DKIM, iar politica DMARC trebuie să fie aliniată cu expeditorul. Acceptarea de către Resend nu garantează Inbox: reputația domeniului, filtrele și preferințele destinatarului decid destinația finală. Verifică Resend Logs pentru livrare, respingeri și bounce-uri; integrarea nu schimbă automat DNS sau setările contului Resend.

@@ -961,3 +961,42 @@ await writeFile(
   new URL("../supabase/sql-editor-optional-video.sql", import.meta.url),
   `-- Existing free-photo publication and video upgrade installation. Historical payments are preserved.\nbegin;\n${optionalVideo.trim()}\n\n${freePhotoEditing.trim()}\ncommit;\nselect 'MBP_OPTIONAL_VIDEO_READY' as status;\n`,
 );
+
+const welcomeEmails = await readFile(
+  new URL("202612280001_welcome_emails.sql", directory),
+  "utf8",
+);
+await writeFile(
+  new URL("../supabase/sql-editor-welcome-emails.sql", import.meta.url),
+  `-- Welcome emails for future registrations: five hours after the initial confirmation email.
+-- Uses the existing verified Resend sender and minute notification worker. No historical enrollment.
+begin;
+${welcomeEmails.trim()}
+
+create or replace function pg_temp.ensure_welcome_email_scheduler() returns boolean
+language plpgsql as $$
+declare scheduled_job bigint;
+begin
+  if to_regclass('cron.job') is null or to_regclass('vault.secrets') is null
+    or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then
+    return false;
+  end if;
+  if not exists(select 1 from vault.secrets where name='mbp_higgsfield_site')
+    or not exists(select 1 from vault.secrets where name='mbp_higgsfield_worker') then
+    return false;
+  end if;
+  scheduled_job := cron.schedule('mbp-lead-email-worker','* * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_site') || '/api/notifications/worker',
+      headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='mbp_higgsfield_worker')),
+      body := '{}'::jsonb, timeout_milliseconds := 60000
+    );
+  $job$);
+  perform cron.alter_job(scheduled_job, active := true);
+  return true;
+end;
+$$;
+commit;
+select 'MBP_WELCOME_EMAILS_READY' as status, pg_temp.ensure_welcome_email_scheduler() as worker_programat;
+`,
+);
