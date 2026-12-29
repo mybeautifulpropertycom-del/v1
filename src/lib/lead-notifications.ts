@@ -1,6 +1,13 @@
 import { PLATFORM_CONTACT_EMAIL, PLATFORM_NAME } from "./platform-brand";
 // Server routes only. Resend and Supabase service credentials never reach clients.
 import { createClient } from "@supabase/supabase-js";
+import { escapeHtml } from "./email-format";
+import {
+  emailActionButton,
+  transactionalEmailLayout,
+  transactionalEmailSite,
+} from "./transactional-email";
+export { escapeHtml } from "./email-format";
 
 // The new domain is verified. Frozen retry payloads keep their original sender.
 
@@ -27,15 +34,6 @@ type Job = {
   lease_token: string;
   email_payload: LeadEmailPayload | null;
 };
-export const escapeHtml = (text: string) =>
-  text.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
-
 export const emailAddressPattern = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 
 export function leadEmailConfiguration(
@@ -81,6 +79,7 @@ export function leadEmailPayload(
   // A per-inquiry link keeps repeated Gmail notifications from sharing an
   // identical action block. This remains an authenticated inbox URL.
   const messageUrl = new URL(inboxUrl);
+  const site = transactionalEmailSite(messageUrl.origin);
   messageUrl.searchParams.set("solicitare", job.inquiry_id);
   const inboxLink = messageUrl.toString();
   const visitorEmail = d.email.trim() || "Nu a fost furnizată";
@@ -94,7 +93,18 @@ export function leadEmailPayload(
     ...(emailAddressPattern.test(d.email) ? { reply_to: d.email } : {}),
     subject,
     text,
-    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#253c30;max-width:600px;margin:auto;padding:28px"><p style="font-size:12px;letter-spacing:2px">${PLATFORM_NAME.toLocaleUpperCase("ro-RO")}</p><h1 style="font-size:26px">Un mesaj nou. O nouă posibilitate.</h1><p>Bună, ${escapeHtml(d.agentName || "")},</p><p>Ai o solicitare nouă pentru <strong>${escapeHtml(d.propertyTitle)}</strong>.</p><p><strong>Nume:</strong> ${escapeHtml(d.name)}<br><strong>Email:</strong> ${escapeHtml(visitorEmail)}<br><strong>Telefon:</strong> ${escapeHtml(d.phone || "Necompletat")}</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr><td><p style="white-space:pre-wrap;background:#f7f7f1;padding:18px;border-radius:8px">${escapeHtml(d.message)}</p><p><a href="${escapeHtml(inboxLink)}" style="display:inline-block;background:#d96947;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px">Deschide mesajele</a></p></td></tr></table><p style="font-size:12px;color:#727a70">Ai primit această notificare deoarece cineva te-a contactat prin site-ul proprietății.</p></div>`,
+    html: transactionalEmailLayout({
+      siteOrigin: site.origin,
+      subject,
+      preheader: `Ai primit o solicitare nouă pentru ${d.propertyTitle}.`,
+      kicker: "SOLICITARE NOUĂ",
+      heading: "Un mesaj nou. O nouă posibilitate.",
+      introHtml: `<p style="margin:0 0 12px;font-size:15px;line-height:1.7;overflow-wrap:anywhere">Bună, ${escapeHtml(d.agentName || "")},</p><p style="margin:0;font-size:15px;line-height:1.7;overflow-wrap:anywhere">Ai o solicitare nouă pentru <strong>${escapeHtml(d.propertyTitle)}</strong>.</p>`,
+      bodyRows: `<tr><td style="padding:0 28px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1e8;border:1px solid #e4e9dc;border-radius:12px"><tr><td style="padding:18px 20px;font-size:14px;line-height:1.9;word-break:break-word;overflow-wrap:anywhere"><strong>Nume:</strong> ${escapeHtml(d.name)}<br><strong>Email:</strong> ${escapeHtml(visitorEmail)}<br><strong>Telefon:</strong> ${escapeHtml(d.phone || "Necompletat")}</td></tr></table><p style="margin:20px 0 0;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere">${escapeHtml(d.message)}</p></td></tr>
+<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${emailActionButton(inboxLink, "Deschide mesajele", false, { wrapLabel: true })}</tr></table></td></tr>`,
+      footer:
+        "Ai primit această notificare deoarece cineva te-a contactat prin site-ul proprietății.",
+    }),
   };
 }
 

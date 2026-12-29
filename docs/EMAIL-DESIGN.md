@@ -1,0 +1,11 @@
+# Design comun pentru emailurile platformei
+
+Toate emailurile definite în aplicație folosesc `transactionalEmailLayout` și `emailActionButton`: confirmările de cont, schimbarea adresei, resetarea parolei, mesajele de bun venit și promovare, confirmările de publicare, notificările de solicitări, confirmările și revenirile pentru contact/vizionare și invitațiile în echipa unei agenții. Culorile, antetul cu sigla, lățimea de 640px, titlul de 29px, tipografia, butonul portocaliu și footerul provin din `src/lib/transactional-email.ts`.
+
+Conținutul operațional rămâne specific fiecărui mesaj: detaliile proprietății și solicitării, data preferată, datele de contact și acțiunile sunt păstrate. Linkurile și destinațiile de autentificare nu sunt schimbate. Etichetele lungi ale butoanelor pot trece pe două rânduri pe ecrane înguste. Textele introduse de utilizatori sunt escapate prin `src/lib/email-format.ts`; acest modul independent evită dependențele circulare între generarea layoutului și livrarea emailurilor.
+
+Emailurile aplicației primesc noul aspect după publicarea codului. Conținutul deja înghețat pentru reîncercarea unui mesaj păstrează același HTML și aceeași cheie Resend, pentru a proteja deduplicarea. Nu se modifică timpii de trimitere, destinatarii, reply-to, joburile, plățile sau cheile providerului.
+
+Cele trei șabloane Supabase Auth sunt generate prin `npm run emails:prepare-auth` în `supabase/email-templates`. Trebuie copiate manual în Authentication → Emails → șablon → Body / Source, deoarece proiectul găzduit nu citește aceste fișiere din Vercel. Vezi `supabase/email-templates/README.md` pentru corespondența subiectelor și setările existente. Noul cont început prin autentificare anonimă utilizează ramura `else` a **Change email address**; un cont existent folosește ramura `if .Email`. Confirmarea obișnuită păstrează `TokenHash` cu `type=signup`; conversia anonimă păstrează `type=email_change`; schimbarea adresei și resetarea păstrează `ConfirmationURL`.
+
+Verificările automate păstrează intacte expresiile Go, ambele ramuri și URL-urile de autentificare; verifică sincronizarea fișierelor generate, datele private, escaparea, acțiunile, reply-to și payloadurile stabile la reîncercare. Previzualizările folosesc exclusiv date și linkuri fictive, fără trimiterea de emailuri reale.

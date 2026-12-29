@@ -4,6 +4,18 @@ Aceste fișiere se copiază în proiectul Supabase existent, la Authentication �
 Emails → șablonul dorit → Body → Source. Publicarea lor în GitHub/Vercel nu
 modifică automat configurația Supabase găzduită.
 
+Cele trei șabloane folosesc acum cadrul comun al emailurilor de bun venit,
+promovare și confirmare a publicării: antet verde, fundal crem, card alb,
+tipografie de 29px pentru titlu și buton portocaliu. Sunt generate cu
+`npm run emails:prepare-auth` din `src/lib/auth-email-templates.ts` și
+`src/lib/transactional-email.ts`. Actualizează sursa, apoi regenerează HTML-ul.
+Variabilele Go și ramurile de autentificare sunt păstrate.
+
+Actualizează **toate cele trei** șabloane din tabel. **Change email address**
+este folosit și la crearea unui cont nou în fluxul public `/adauga-anunt`, nu
+doar la schimbarea adresei unui cont existent. Păstrează integral ramurile
+`{{ if .Email }}`, `{{ else }}` și `{{ end }}` când copiezi acest șablon.
+
 | Șablon Supabase | Subject | Body |
 | --- | --- | --- |
 | Reset password | Resetează parola | reset-password.html |

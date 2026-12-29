@@ -164,7 +164,7 @@ test("a verified new-domain sender applies to new messages and invalid sender co
     payload!.from,
     "Următoarea Proprietate <contact@urmatoarea-proprietate.ro>",
   );
-  assert.ok(String(payload!.html).includes("URMĂTOAREA PROPRIETATE"));
+  assert.ok(String(payload!.html).includes("Următoarea<br>Proprietate"));
   assert.ok(!String(payload!.html).includes("MY BEAUTIFUL PROPERTY"));
   let calls = 0;
   const invalid = await runLeadEmailWorker({

@@ -1,4 +1,4 @@
-import { escapeHtml } from "./lead-notifications";
+import { escapeHtml } from "./email-format";
 import { PLATFORM_NAME } from "./platform-brand";
 
 export function transactionalEmailSite(origin: string) {
@@ -60,7 +60,7 @@ export function transactionalEmailLayout({
 <tr><td style="padding:25px 28px;background:#193f31;border-radius:20px 20px 0 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44"><img src="${escapeHtml(new URL("/icon.png", site).href)}" alt="" width="40" height="40" style="display:block;border:0;border-radius:10px"></td><td style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:600;line-height:1.2">Următoarea<br>Proprietate</td></tr></table></td></tr>
 <tr><td style="padding:30px 28px 20px"><p style="margin:0 0 12px;color:#73816e;font-size:10px;line-height:1.5;letter-spacing:1.8px;font-weight:600">${escapeHtml(kicker)}</p>
-<h1 style="margin:0 0 22px;font-family:'Nunito Sans',Arial,sans-serif;font-size:29px;font-weight:600;line-height:1.2;letter-spacing:-0.8px;color:#253d32">${escapeHtml(heading)}</h1>
+<h1 style="margin:0 0 22px;font-family:'Nunito Sans',Arial,sans-serif;font-size:29px;font-weight:600;line-height:1.2;letter-spacing:-0.8px;color:#253d32;word-break:break-word;overflow-wrap:anywhere">${escapeHtml(heading)}</h1>
 ${introHtml}</td></tr>
 ${bodyRows}
 </table><p style="max-width:580px;margin:20px auto 0;color:#7a8275;font-size:11px;line-height:1.7;text-align:center">${escapeHtml(footer)}<br>${PLATFORM_NAME} · ${escapeHtml(site.hostname)}</p>

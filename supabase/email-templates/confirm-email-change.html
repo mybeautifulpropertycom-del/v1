@@ -1,12 +1,35 @@
 {{ if .Email }}
-<h2>Confirmă schimbarea adresei de e-mail</h2>
-<p>Pentru a continua schimbarea adresei din contul tău Următoarea Proprietate, deschide linkul de mai jos.</p>
-<p><a href="{{ .ConfirmationURL }}">Confirmă schimbarea adresei</a></p>
-<p>Dacă nu ai solicitat această schimbare, poți ignora e-mailul.</p>
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Confirmă schimbarea adresei de e-mail</title></head>
+<body style="margin:0;padding:0;background:#f4f3ed;color:#253d32;font-family:'Nunito Sans',Arial,sans-serif;-webkit-text-size-adjust:100%">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">Pentru a continua schimbarea adresei din contul tău Următoarea Proprietate, deschide linkul de mai jos.&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ed"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:auto;background:#ffffff;border:1px solid #e5e7df;border-radius:20px;overflow:hidden">
+<tr><td style="padding:25px 28px;background:#193f31;border-radius:20px 20px 0 0">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44"><img src="https://urmatoarea-proprietate.ro/icon.png" alt="" width="40" height="40" style="display:block;border:0;border-radius:10px"></td><td style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:600;line-height:1.2">Următoarea<br>Proprietate</td></tr></table></td></tr>
+<tr><td style="padding:30px 28px 20px"><p style="margin:0 0 12px;color:#73816e;font-size:10px;line-height:1.5;letter-spacing:1.8px;font-weight:600">CONTUL TĂU</p>
+<h1 style="margin:0 0 22px;font-family:'Nunito Sans',Arial,sans-serif;font-size:29px;font-weight:600;line-height:1.2;letter-spacing:-0.8px;color:#253d32;word-break:break-word;overflow-wrap:anywhere">Confirmă schimbarea adresei de e‑mail</h1>
+<p style="margin:0;font-size:15px;line-height:1.7">Pentru a continua schimbarea adresei din contul tău Următoarea Proprietate, deschide linkul de mai jos.</p></td></tr>
+<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" bgcolor="#d96947" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 16px;border:1px solid #d96947;border-radius:8px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;white-space:normal;line-height:1.5">Confirmă schimbarea adresei</a></td></tr></table>
+<p style="margin:20px 0 5px;color:#788174;font-size:12px;line-height:1.6">Dacă butonul nu se deschide, folosește linkul complet:</p><p style="margin:0 0 24px;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a href="{{ .ConfirmationURL }}" style="color:#264c39;text-decoration:underline;word-break:break-all">{{ .ConfirmationURL }}</a></p>
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#788174">Dacă nu ai solicitat această schimbare, poți ignora e-mailul.</p>
+<p style="margin:0;font-size:15px;line-height:1.7">Cu drag,<br><strong style="font-weight:600">Echipa Următoarea Proprietate</strong></p></td></tr>
+</table><p style="max-width:580px;margin:20px auto 0;color:#7a8275;font-size:11px;line-height:1.7;text-align:center">Acesta este un mesaj despre contul tău de pe Următoarea Proprietate.<br>Următoarea Proprietate · urmatoarea-proprietate.ro</p>
+</td></tr></table></body></html>
 {{ else }}
-<h2>Confirmă adresa de e-mail</h2>
-<p>Bine ai venit la Următoarea Proprietate.</p>
-<p>Confirmă adresa în următoarele 24 de ore pentru a te putea autentifica ulterior cu e-mailul și parola.</p>
-<p><a href="{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=email_change">Confirmă adresa de e-mail</a></p>
-<p>Dacă nu ai creat acest cont, poți ignora acest e-mail.</p>
+<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Confirmă adresa de e-mail</title></head>
+<body style="margin:0;padding:0;background:#f4f3ed;color:#253d32;font-family:'Nunito Sans',Arial,sans-serif;-webkit-text-size-adjust:100%">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">Bine ai venit la Următoarea Proprietate. Confirmă adresa în următoarele 24 de ore pentru a te putea autentifica ulterior cu e-mailul și parola.&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ed"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:auto;background:#ffffff;border:1px solid #e5e7df;border-radius:20px;overflow:hidden">
+<tr><td style="padding:25px 28px;background:#193f31;border-radius:20px 20px 0 0">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44"><img src="https://urmatoarea-proprietate.ro/icon.png" alt="" width="40" height="40" style="display:block;border:0;border-radius:10px"></td><td style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:600;line-height:1.2">Următoarea<br>Proprietate</td></tr></table></td></tr>
+<tr><td style="padding:30px 28px 20px"><p style="margin:0 0 12px;color:#73816e;font-size:10px;line-height:1.5;letter-spacing:1.8px;font-weight:600">CONTUL TĂU</p>
+<h1 style="margin:0 0 22px;font-family:'Nunito Sans',Arial,sans-serif;font-size:29px;font-weight:600;line-height:1.2;letter-spacing:-0.8px;color:#253d32;word-break:break-word;overflow-wrap:anywhere">Confirmă adresa de e‑mail</h1>
+<p style="margin:0;font-size:15px;line-height:1.7">Bine ai venit la Următoarea Proprietate. Confirmă adresa în următoarele 24 de ore pentru a te putea autentifica ulterior cu e-mailul și parola.</p></td></tr>
+<tr><td style="padding:0 28px 30px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" bgcolor="#d96947" style="border-radius:8px;text-align:center;mso-padding-alt:14px 16px"><a href="{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block;padding:14px 16px;border:1px solid #d96947;border-radius:8px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;white-space:normal;line-height:1.5">Confirmă adresa de e-mail</a></td></tr></table>
+<p style="margin:20px 0 5px;color:#788174;font-size:12px;line-height:1.6">Dacă butonul nu se deschide, folosește linkul complet:</p><p style="margin:0 0 24px;font-size:12px;line-height:1.7;word-break:break-all;overflow-wrap:anywhere"><a href="{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=email_change" style="color:#264c39;text-decoration:underline;word-break:break-all">{{ .SiteURL }}/confirma-email#token_hash={{ .TokenHash }}&amp;type=email_change</a></p>
+<p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#788174">Dacă nu ai creat acest cont, poți ignora acest e-mail.</p>
+<p style="margin:0;font-size:15px;line-height:1.7">Cu drag,<br><strong style="font-weight:600">Echipa Următoarea Proprietate</strong></p></td></tr>
+</table><p style="max-width:580px;margin:20px auto 0;color:#7a8275;font-size:11px;line-height:1.7;text-align:center">Acesta este un mesaj despre contul tău de pe Următoarea Proprietate.<br>Următoarea Proprietate · urmatoarea-proprietate.ro</p>
+</td></tr></table></body></html>
 {{ end }}

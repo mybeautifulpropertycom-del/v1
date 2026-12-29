@@ -17,6 +17,10 @@ import {
 } from "./model";
 import { PLATFORM_CONTACT_EMAIL, PLATFORM_NAME } from "./platform-brand";
 import { viewingDateLabel } from "./viewing-date";
+import {
+  emailActionButton,
+  transactionalEmailLayout,
+} from "./transactional-email";
 
 type Listing = Pick<
   PublicProperty,
@@ -177,27 +181,28 @@ export function inquiryEmailPayload(
   ]
     .filter(Boolean)
     .join("\n\n");
-  const html = `<div lang="ro" style="font:16px/1.6 Arial,sans-serif;color:#253c30;max-width:600px;margin:auto;padding:24px">
-    <p style="font-size:12px;letter-spacing:2px">${escapeHtml(PLATFORM_NAME.toLocaleUpperCase("ro-RO"))}</p>
-    <h1 style="font-size:26px;line-height:1.25">${escapeHtml(subject)}</h1>
-    <p>Bună ziua,</p><p>${escapeHtml(intro)}</p>
-    ${preferredDate ? `<p><strong>Data preferată pentru vizionare</strong> · ${escapeHtml(preferredDate)}</p>` : ""}
-    ${
-      followup
-        ? ""
-        : `<div style="background:#f7f7f1;padding:18px;border-radius:8px">
-      <h2 style="font-size:20px;margin:0 0 12px">${escapeHtml(title)}</h2>
-      <table cellpadding="5" cellspacing="0" width="100%" style="font-size:15px">
-        ${listedFacts.map(([label, value]) => `<tr><th scope="row" align="left">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("")}
-      </table>
-      ${amenities.length ? `<h3 style="font-size:16px">Dotări și facilități</h3><ul>${amenities.map((value) => `<li>${escapeHtml(value)}</li>`).join("")}</ul>` : ""}
-    </div>`
-    }
-    <h2 style="font-size:20px">${contactTitle}</h2>
-    <p>${contactRows.map(escapeHtml).join("<br>")}</p>
-    ${followup ? "" : `<p><a href="${escapeHtml(url)}" style="display:inline-block;background:#253c30;color:#fff;padding:12px 20px;text-decoration:none;border-radius:6px">Vezi proprietatea</a></p>`}
-    <p>Vă mulțumim!</p>
-    </div>`;
+  const html = transactionalEmailLayout({
+    siteOrigin,
+    subject,
+    preheader: intro,
+    kicker: followup ? "DETALIILE SOLICITĂRII TALE" : "CONFIRMAREA SOLICITĂRII",
+    heading: subject,
+    introHtml: `<p style="margin:0 0 12px;font-size:15px;line-height:1.7">Bună ziua,</p><p style="margin:0;font-size:15px;line-height:1.7;overflow-wrap:anywhere">${escapeHtml(intro)}</p>`,
+    bodyRows: `<tr><td style="padding:0 28px 24px">
+${preferredDate ? `<p style="margin:0 0 20px;padding:14px 16px;background:#eef1e8;border:1px solid #e4e9dc;border-radius:10px;font-size:14px;line-height:1.7"><strong>Data preferată pentru vizionare</strong> · ${escapeHtml(preferredDate)}</p>` : ""}
+${
+  followup
+    ? ""
+    : `<h2 style="margin:0 0 14px;font-size:22px;font-weight:600;line-height:1.35;overflow-wrap:anywhere">${escapeHtml(title)}</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.7;table-layout:fixed">${listedFacts.map(([label, value]) => `<tr><th scope="row" align="left" width="46%" style="padding:9px 10px 9px 0;color:#788174;font-size:13px;font-weight:400;border-bottom:1px solid #eef0e9;overflow-wrap:anywhere">${escapeHtml(label)}</th><td style="padding:9px 0;color:#253d32;border-bottom:1px solid #eef0e9;overflow-wrap:anywhere">${escapeHtml(value)}</td></tr>`).join("")}</table>
+${amenities.length ? `<h3 style="margin:25px 0 10px;font-size:16px;font-weight:600">Dotări și facilități</h3><p style="margin:0;font-size:14px;line-height:1.9;color:#59695e;overflow-wrap:anywhere">${amenities.map(escapeHtml).join(" &nbsp;·&nbsp; ")}</p>` : ""}`
+}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;background:#eef1e8;border:1px solid #e4e9dc;border-radius:12px;table-layout:fixed"><tr><td style="padding:18px 20px"><h3 style="margin:0 0 8px;font-size:15px;font-weight:600">${escapeHtml(contactTitle)}</h3><p style="margin:0;font-size:14px;line-height:1.9;overflow-wrap:anywhere">${contactRows.map(escapeHtml).join("<br>")}</p></td></tr></table>
+${followup ? "" : `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr>${emailActionButton(url, "Vezi proprietatea", false, { wrapLabel: true })}</tr></table>`}
+<p style="margin:24px 0 0;font-size:15px;line-height:1.7">Vă mulțumim!</p></td></tr>`,
+    footer:
+      "Ai primit acest email deoarece ai trimis o solicitare prin pagina proprietății.",
+  });
   return {
     from: `${PLATFORM_NAME} <${senderEmail}>`,
     to: [job.recipient],

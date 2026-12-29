@@ -1,10 +1,9 @@
 import {
   emailAddressPattern,
-  escapeHtml,
   leadEmailConfiguration,
   sendLeadEmail,
 } from "@/lib/lead-notifications";
-import { PLATFORM_NAME } from "@/lib/platform-brand";
+import { agencyInvitationEmailPayload } from "@/lib/agency-invitation-emails";
 import { agencyInvitationProof } from "@/lib/agency-invitation-credentials";
 import {
   billingJson,
@@ -131,20 +130,16 @@ export async function POST(request: Request) {
       invitation.id,
       agencyInvitationProof(invitation.id),
     );
-    const intro = `${agencyName} te invită să faci parte din echipa sa în Următoarea Proprietate.`;
-    const instructions =
-      "Deschide invitația ca să îți creezi contul sau să te conectezi la contul existent. Apoi vei ajunge direct la profilul tău de agent.";
     const delivery = await sendLeadEmail(
       config.apiKey,
       `agency-invite-${invitation.id}-${requestId}`,
-      {
-        from: `${PLATFORM_NAME} <${config.senderEmail}>`,
-        to: [invitation.email],
-        reply_to: config.senderEmail,
-        subject: `Invitație în echipa ${agencyName}`,
-        text: `${intro}\n\n${instructions}\n\nDeschide invitația: ${link}`,
-        html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#253c30;max-width:560px;margin:auto;padding:28px"><h1 style="font-size:24px">Invitație în echipă</h1><p>${escapeHtml(intro)}</p><p>${instructions}</p><p><a href="${escapeHtml(link)}" style="display:inline-block;background:#193d2d;color:white;padding:11px 18px;border-radius:6px;text-decoration:none">Deschide invitația</a></p></div>`,
-      },
+      agencyInvitationEmailPayload({
+        agencyName,
+        link,
+        siteOrigin: config.siteOrigin,
+        recipient: invitation.email,
+        senderEmail: config.senderEmail,
+      }),
       fetch,
     );
     if (!delivery.providerId) {
