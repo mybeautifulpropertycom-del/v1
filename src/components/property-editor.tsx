@@ -1180,8 +1180,8 @@ function PropertyEditorForm({
                 <h2 data-guide-design>{t.design}</h2>
               </div>
               <p className="form-intro">
-                Aceeași proprietate. Trei stiluri diferite. Alege-l pe cel care
-                spune povestea ta.
+                Alege din trei modele de prezentare diferite. Poți schimba
+                prezentarea în editor.
               </p>
               <PropertyTemplateChoices
                 value={property.template}
