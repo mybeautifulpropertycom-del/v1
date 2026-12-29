@@ -6,7 +6,7 @@ modifică automat configurația Supabase găzduită.
 
 Cele trei șabloane folosesc acum cadrul comun al emailurilor de bun venit,
 promovare și confirmare a publicării: antet verde, fundal crem, card alb,
-titlu de 24px pe desktop și 22px pe telefon, textul siglei de 16px / 15px și
+titlu de 24px pe desktop și 22px pe telefon, textul siglei de 18px / 15px și
 textul butonului portocaliu de 13px. Sunt generate cu
 `npm run emails:prepare-auth` din `src/lib/auth-email-templates.ts` și
 `src/lib/transactional-email.ts`. Actualizează sursa, apoi regenerează HTML-ul.

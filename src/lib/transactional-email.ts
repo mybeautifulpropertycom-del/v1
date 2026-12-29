@@ -58,7 +58,7 @@ export function transactionalEmailLayout({
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f3ed"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:auto;background:#ffffff;border:1px solid #e5e7df;border-radius:20px;overflow:hidden">
 <tr><td style="padding:25px 28px;background:#193f31;border-radius:20px 20px 0 0">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44"><img src="${escapeHtml(new URL("/icon.png", site).href)}" alt="" width="40" height="40" style="display:block;border:0;border-radius:10px"></td><td class="email-brand" style="padding-left:12px;color:#ffffff;font-size:16px;font-weight:600;line-height:1.25">Următoarea<br>Proprietate</td></tr></table></td></tr>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="44"><img src="${escapeHtml(new URL("/icon.png", site).href)}" alt="" width="40" height="40" style="display:block;border:0;border-radius:10px"></td><td class="email-brand" style="padding-left:12px;color:#ffffff;font-size:18px;font-weight:600;line-height:1.25">Următoarea<br>Proprietate</td></tr></table></td></tr>
 <tr><td style="padding:30px 28px 20px"><p style="margin:0 0 12px;color:#73816e;font-size:10px;line-height:1.5;letter-spacing:1.8px;font-weight:600">${escapeHtml(kicker)}</p>
 <h1 class="email-heading" style="margin:0 0 22px;font-family:'Nunito Sans',Arial,sans-serif;font-size:24px;font-weight:600;line-height:1.25;letter-spacing:-0.5px;color:#253d32;word-break:break-word;overflow-wrap:anywhere">${escapeHtml(heading)}</h1>
 ${introHtml}</td></tr>
